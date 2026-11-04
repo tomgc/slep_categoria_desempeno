@@ -9,7 +9,7 @@ maneja_sensibles: true
 tipo_pendiente: deuda_heredada
 sesion_abierta: false
 maquina: MacBook-Pro-de-Tomas.local
-commit_cierre: e5cccde
+commit_cierre: f5b901f
 traspaso_vigente: traspaso_cierre_v32.md
 cierre_incompleto: no
 insumos_verificados: 2026-09-26
