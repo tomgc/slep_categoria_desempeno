@@ -19,7 +19,7 @@
 ## Entradas
 
 ```
-20_insumos/auxiliares/202602_Listado_SLEP_2026_vf.xlsx    # listado oficial de SLEP 2026, público; 0 coincidencias del patrón de RUT de R3 en 4690 celdas y 0 columnas con nombre MRUN, RUN o RUT, medido en R (readxl, todas las hojas) en el a11b, 2026-09-26, con control positivo
+20_insumos/auxiliares/20261126_directorio_slep_total_comuna.xlsx    # directorio público de SLEP por comuna (reemplaza a 202602_Listado_SLEP_2026_vf.xlsx, sesión 33); 0 coincidencias del patrón de RUT de R3 en 8746 celdas y 0 columnas con nombre MRUN, RUN o RUT, medido en R (readxl, todas las hojas) en la sesión 33, 2026-12-09, con control positivo
 20_insumos/auxiliares/caracterizacion_establecimientos.xlsx    # caracterización pública de los establecimientos del SLEP (la columna DV es el dígito del RBD); 0 coincidencias en 592 celdas y 0 columnas MRUN, RUN o RUT, medido en R en el a11b, 2026-09-26, con control positivo
 20_insumos/auxiliares/diccionario_territorios.xlsx    # catálogo territorial público; 0 coincidencias en 1392 celdas y 0 columnas MRUN, RUN o RUT, medido en R en el a11b, 2026-09-26, con control positivo
 20_insumos/auxiliares/directorio_oficial_ee_publico.csv    # directorio oficial depurado sin MRUN ni RUT_SOSTENEDOR (gobernanza_datos.md); 0 líneas con el patrón de RUT en 16769 líneas y 0 columnas MRUN, RUN o RUT, medido en R en el a11b, 2026-09-26, con control positivo
