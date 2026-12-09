@@ -9,7 +9,7 @@
 #        matricula). Catalogo comuna -> region.
 #
 #   2. sleps_chile.parquet
-#        Desde 202602_Listado_SLEP_2026_vf.xlsx + directorio oficial.
+#        Desde 20261126_directorio_slep_total_comuna.xlsx + directorio oficial.
 #        Una fila por SLEP x RBD. Incluye rama prospectiva (traspaso ANIO+1).
 #
 #   3. establecimientos_chile.parquet
@@ -145,8 +145,9 @@ message(sprintf(
 # ============================================================================
 # Bloque 3 — sleps_chile.parquet
 # ============================================================================
-# Fuente: 202602_Listado_SLEP_2026_vf.xlsx (hoja "Listado SLEP"), provisto
-# por el titular. Una fila por SLEP x comuna, con COD_COM_RBD disponible. Se
+# Fuente: 20261126_directorio_slep_total_comuna.xlsx (hoja "Sheet 1", columnas
+# en minusculas), provisto por el titular el 2026-12-09 (sesion 33); reemplaza a
+# 202602_Listado_SLEP_2026_vf.xlsx. Una fila por SLEP x comuna, con COD_COM_RBD disponible. Se
 # joinea con el directorio oficial para obtener los RBDs de cada SLEP.
 #
 # Esquema del parquet resultante (7 columnas):
@@ -165,37 +166,37 @@ message(sprintf(
 
 message("[3] Construyendo sleps_chile.parquet...")
 
-# ---- 3.1 Leer hoja Listado SLEP ----
+# ---- 3.1 Leer el directorio de SLEP por comuna ----
 ruta_sleps <- here::here(
-  "20_insumos", "auxiliares", "202602_Listado_SLEP_2026_vf.xlsx"
+  "20_insumos", "auxiliares", "20261126_directorio_slep_total_comuna.xlsx"
 )
 
 df_sleps_raw <- readxl::read_excel(
   ruta_sleps,
-  sheet = "Listado SLEP",
+  sheet = "Sheet 1",
   col_types = "text"
 )
 
 cols_slep_req <- c(
-  "COD_SLEP", "NOMBRE_SLEP_FORMATO", "AGNO_TRASPASO_EDUC", "COD_COM_RBD"
+  "cod_slep", "nombre_slep_formato", "agno_traspaso_educ", "cod_com_rbd"
 )
 faltan_slep <- setdiff(cols_slep_req, names(df_sleps_raw))
 stopifnot(
-  "Faltan columnas en 202602_Listado_SLEP_2026_vf.xlsx" =
+  "Faltan columnas en 20261126_directorio_slep_total_comuna.xlsx" =
     length(faltan_slep) == 0
 )
 
 df_slep_comunas <- df_sleps_raw |>
   dplyr::transmute(
-    cod_slep      = as.character(COD_SLEP),
-    nombre_slep   = NOMBRE_SLEP_FORMATO,
-    anio_traspaso = suppressWarnings(as.integer(AGNO_TRASPASO_EDUC)),
-    cod_com_rbd   = as.character(COD_COM_RBD)
+    cod_slep      = as.character(.data$cod_slep),
+    nombre_slep   = .data$nombre_slep_formato,
+    anio_traspaso = suppressWarnings(as.integer(.data$agno_traspaso_educ)),
+    cod_com_rbd   = as.character(.data$cod_com_rbd)
   ) |>
   dplyr::distinct()
 
 message(sprintf(
-  "    Listado SLEP leido: %d SLEPs, %d combinaciones SLEP x comuna.",
+  "    Directorio de SLEP leido: %d SLEPs, %d combinaciones SLEP x comuna.",
   dplyr::n_distinct(df_slep_comunas$cod_slep),
   nrow(df_slep_comunas)
 ))

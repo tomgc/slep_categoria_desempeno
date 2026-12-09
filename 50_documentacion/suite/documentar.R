@@ -95,7 +95,7 @@ cfg <- list(
     list(t='caracterizacion_establecimientos.xlsx', badge='xlsx',
          d='Directorio oficial por RBD<br>nombre · comuna · región · dependencia'),
     list(t='Listado oficial de SLEP', badge='xlsx',
-         d='<span class="code-sm">202602_Listado_SLEP_2026_vf.xlsx</span><br>Asignación de comunas a cada Servicio Local'),
+         d='<span class="code-sm">20261126_directorio_slep_total_comuna.xlsx</span><br>Asignación de comunas a cada Servicio Local'),
     list(t='Matrícula por RBD', badge='2 parquet',
          d='<span class="code-sm">matricula_rbd_*.parquet</span><br>Contexto del establecimiento · <strong>no</strong> pondera la agregación')
   ),
