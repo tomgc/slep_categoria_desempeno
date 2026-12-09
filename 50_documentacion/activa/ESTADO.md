@@ -7,8 +7,8 @@ sesion_actual: v32
 ultima_actividad: 2026-09-26
 maneja_sensibles: true
 tipo_pendiente: deuda_heredada
-sesion_abierta: false
-maquina: MacBook-Pro-de-Tomas.local
+sesion_abierta: true
+maquina: estacion_windows
 commit_cierre: f5b901f
 traspaso_vigente: traspaso_cierre_v32.md
 cierre_incompleto: no
