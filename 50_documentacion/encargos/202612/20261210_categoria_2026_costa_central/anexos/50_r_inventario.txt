@@ -1,0 +1,22 @@
+## Inventario de afirmaciones auditables (FASE R paso 1), derivado del log
+R-01 | §0.3: ningún archivo fuera del repositorio ni de <TMP> leído o escrito por iniciativa propia, salvo las autorizaciones 2 y 4, y ningún .R ni .sh que una fase no ordene | repaso de la lista de llamadas
+R-02 | Arranque: antes de la llamada de mktemp solo hubo la lectura de FASE 0 paso 0, sin la shell | repaso de la lista de llamadas
+R-03 | T1: los diez archivos instalados tienen los md5 «después (T1)» de §3 | re-derivación (d) sobre el blob de HEAD de 33_app.jsx
+R-04 | T1: M-DERIVA distintas 0 (template deriva de la fuente) | medición de T1 paso 5 (log)
+R-05 | T2: insumos 2026 sin RUT, sin columnas MRUN/RUN/RUT, 60 y 13 RBD, 0 excluidos (🔒7) | 🔒7 de nuevo
+R-06 | T2: insumos 2026 versionados (dos archivos en HEAD) | re-derivación (b)
+R-07 | T1: decisión nueva commiteada | re-derivación (c)
+R-08 | T3: pipeline rc 0, 4 pasos OK, 0 avisos, 67 RBD 2026 en el SLEP 503 | medición de T3 paso 2 (log)
+R-09 | T3: payload del resto del país idéntico, agregadas 8 2 73, vigente 2019, parcial 2026 503 Costa Central (🔒1) | re-derivación (a) sobre el blob commiteado
+R-10 | T3: pruebas F1 a F4 y spot-check 8 más 2 en verde | regresión de FASE R paso 5
+R-11 | Commits T1, T2 y T3 con sus asuntos de §6.2 | re-derivación (e)
+R-12 | 🔒1 Cifras 2016-2019 y resto del país sin cambio | comando de §4
+R-13 | 🔒2 Segunda señal y paleta intactas | comando de §4
+R-14 | 🔒3 Sin atribución a la herramienta | comando de §4
+R-15 | 🔒4 Privacidad de lo que entra (rut 0 atribucion 0 antes de cada commit) | líneas del log previas a cada commit
+R-16 | 🔒5 Nada fuera del alcance | comando de §4
+R-17 | 🔒6 Datos versionados de 2016-2019 intactos | comando de §4
+R-18 | 🔒7 Universo y privacidad de los insumos 2026 | comando de §4
+R-19 | Alcance global: arbol 0 y md5 del encargo igual a encargo_md5 | FASE R paso 4
+R-20 | Regresión: parse_ok | FASE R paso 5
+R-21 | Errores propios EP-01 a EP-05 (forma del protocolo) | registro del log
