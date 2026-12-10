@@ -91,25 +91,25 @@ primaria. Fuentes: registro de cada sesión.
 
 | Categoría | N | % | Descripción |
 |---|---|---|---|
-| Diseño UI — Motor base y diseño | 17 | 16 | Diseño de visualización (v01, c.11); motor HTML paso 33 base + iteraciones UI 1-4 (v03, c.17-21); publicación Pages en el generador (v04, c.26); tarjetas de modo territorio con estudiantes + % (v10, c.49); estandarización tipográfica por tokens (v10, c.54); convivencia año de matrícula (v12, c.59); desglose por grado en motor (v12, c.61); bloque narrativo territorial parcial (v12, c.62); D21 template regenerado desde referencia UI (v13, c.63) |
-| Scaffold e inicialización | 12 | 12 | Estructura, scaffold, utils, escáner, gitignore, rproj/readme, protocolo, decisiones, git (v01, c.1-9 salvo orquestación); auditoría seguridad, gobernanza, LICENSE, CI, README migración (v04, c.22-25,27) |
-| Diseño UI — Hoja comparativa | 9 | 9 | Comparativa, multi-selección, límites, lotes visuales (v05, c.28,30-35); botón limpiar (v07, c.41); N EE + tooltip de estudiantes/% (v10, c.50) |
-| Documentación de proyecto | 12 | 11 | Decisiones (v01, c.8); 5 archivos de decisión (v06, c.37); reconciliación de taxonomía (v07, c.42); decisión taxonomía-meta (v08, c.44); materialización del backlog v10 (v11, c.56); backlog consolidado in extenso 1-66 (v14, c.67); consolidación 67-69 + renombre del backlog sin rango (v15, c.70); nota de verificación de cifras en README, D23 (v15, c.72); suite de documentación con suitedoc, 4 HTML + documentar.R (v15, c.73); consolidación del backlog 81-82 sobre 82 (v18, c.84); actualización de la suite (stack runtime + terminología institucional) (v19, c.86) |
+| Diseño UI — Motor base y diseño | 17 | 15 | Diseño de visualización (v01, c.11); motor HTML paso 33 base + iteraciones UI 1-4 (v03, c.17-21); publicación Pages en el generador (v04, c.26); tarjetas de modo territorio con estudiantes + % (v10, c.49); estandarización tipográfica por tokens (v10, c.54); convivencia año de matrícula (v12, c.59); desglose por grado en motor (v12, c.61); bloque narrativo territorial parcial (v12, c.62); D21 template regenerado desde referencia UI (v13, c.63) |
+| Scaffold e inicialización | 12 | 11 | Estructura, scaffold, utils, escáner, gitignore, rproj/readme, protocolo, decisiones, git (v01, c.1-9 salvo orquestación); auditoría seguridad, gobernanza, LICENSE, CI, README migración (v04, c.22-25,27) |
+| Diseño UI — Hoja comparativa | 9 | 8 | Comparativa, multi-selección, límites, lotes visuales (v05, c.28,30-35); botón limpiar (v07, c.41); N EE + tooltip de estudiantes/% (v10, c.50) |
+| Documentación de proyecto | 13 | 12 | Decisiones (v01, c.8); 5 archivos de decisión (v06, c.37); reconciliación de taxonomía (v07, c.42); decisión taxonomía-meta (v08, c.44); materialización del backlog v10 (v11, c.56); backlog consolidado in extenso 1-66 (v14, c.67); consolidación 67-69 + renombre del backlog sin rango (v15, c.70); nota de verificación de cifras en README, D23 (v15, c.72); suite de documentación con suitedoc, 4 HTML + documentar.R (v15, c.73); consolidación del backlog 81-82 sobre 82 (v18, c.84); actualización de la suite (stack runtime + terminología institucional) (v19, c.86) |
 | Diseño UI — Modo establecimiento | 13 | 12 | Trayectoria EE detallada + lista sin-vigente (v06, c.38); bucket sin-medición (v07, c.39-40); cifra de matrícula vigente y panel expandido enriquecido (v09, c.47-48); evolución de matrícula, panel a dos líneas, aclaración de texto (v10, c.51-53); eliminación del detalle por grado en la ficha (v16, c.74); rediseño D2 de la trayectoria a filas a todo el ancho (v16, c.75); encabezado de columnas por año (v16, c.77); eliminación del sufijo redundante "estudiantes" (v16, c.78) |
-| Datos y normalización | 6 | 6 | Inspección de datos (v01, c.10); esquema xlsx, normalización categoría (v02, c.12-13); insumo de matrícula por tipo de enseñanza (v09, c.45); ampliación cobertura 2016-2025 (v11, c.57); parquet de grado (v12, c.60) |
-| Pipeline R | 6 | 6 | Agregación territorial (v02, c.14); generador del producto (v03, c.16); integración de matrícula al generador (v09, c.46); regeneración con insumo 2016-2025 (v11, c.58); desacople de matrícula por grado del JSON embebido (v17, c.81); internalización de React/ReactDOM inline, alcance A (v18, c.83) |
+| Datos y normalización | 7 | 6 | Inspección de datos (v01, c.10); esquema xlsx, normalización categoría (v02, c.12-13); insumo de matrícula por tipo de enseñanza (v09, c.45); ampliación cobertura 2016-2025 (v11, c.57); parquet de grado (v12, c.60) |
+| Pipeline R | 6 | 5 | Agregación territorial (v02, c.14); generador del producto (v03, c.16); integración de matrícula al generador (v09, c.46); regeneración con insumo 2016-2025 (v11, c.58); desacople de matrícula por grado del JSON embebido (v17, c.81); internalización de React/ReactDOM inline, alcance A (v18, c.83) |
 | Orquestación | 4 | 4 | Stub 00_build.R (v01, c.2); 00_run_all.R (v02, c.15); consolidación paso 33 + archivado de stub (v06, c.36); alias regenerar_motor (v13, c.65) |
 | Validación / integridad | 5 | 5 | Check 6.5 de partición territorial (v13, c.66); auditoría de cifras publicadas por doble cálculo, protocolo 4.5 (v14, c.68); spot-check parametrizado a múltiples celdas ancla, DT-spot-check-cobertura (v15, c.71); certificación de ausencia simétrica en el spot-check, DT-spot-check-ausencia (v16, c.80) |
 | Documentación (en producto) | 2 | 2 | Panel de notas metodológicas (v05, c.29); alineación con fuente oficial (v08, c.43) |
-| Migración y publicación / DevOps | 11 | 10 | Recuperación de la sesión 10 en Git (v11, c.55); higiene de Git, ignore de reporte regenerable + snapshot del escáner (v14, c.69); commit de snapshots del escáner con poda de retención 2 (v16, c.76); commit de snapshots del escáner con poda de retención 2 (v17, c.82); commit de snapshots del escáner con poda de retención 2 (v18, c.85); eliminación de Babel del motor vía C3, motor sin dependencias de red (v21, c.87); reconstrucción y versionado de la fuente JSX del motor 33_app.jsx, recuperación de editabilidad post-C3 (v23, c.88); portabilidad cross-OS del repositorio, .gitattributes con EOL LF (v24, c.89) |
+| Migración y publicación / DevOps | 12 | 11 | Recuperación de la sesión 10 en Git (v11, c.55); higiene de Git, ignore de reporte regenerable + snapshot del escáner (v14, c.69); commit de snapshots del escáner con poda de retención 2 (v16, c.76); commit de snapshots del escáner con poda de retención 2 (v17, c.82); commit de snapshots del escáner con poda de retención 2 (v18, c.85); eliminación de Babel del motor vía C3, motor sin dependencias de red (v21, c.87); reconstrucción y versionado de la fuente JSX del motor 33_app.jsx, recuperación de editabilidad post-C3 (v23, c.88); portabilidad cross-OS del repositorio, .gitattributes con EOL LF (v24, c.89) |
 | Calidad de código / pipeline | 4 | 4 | Warning de readLines silenciado de raíz (v13, c.64); retiro de código muerto de matrícula por grado en el motor (v16, c.79) |
 | Gobernanza de datos | 2 | 2 | Auditoría y saneamiento de incidente PII en `directorio_oficial_ee.csv` (MRUN, RUT_SOSTENEDOR): depuración, repunte de pipeline, reescritura de historial con git-filter-repo, reclasificación de `gobernanza_datos.md` (v27, c.90) |
 | Accesibilidad y usabilidad | 5 | 5 | operación con teclado, foco, contraste figura-fondo y legibilidad del motor, medidos contra WCAG 2.1 AA (ej.: modales operables con teclado y contraste completo de la sesión 30, c.92 y c.93) |
 
-(Nota de conteo: el detalle cronológico es la fuente de verdad y tiene 108 entradas
-(1-108). La tabla temática suma 108, cuadrando con el cronológico, con asignación por
+(Nota de conteo: el detalle cronológico es la fuente de verdad y tiene 111 entradas
+(1-111). La tabla temática suma 111, cuadrando con el cronológico, con asignación por
 intención primaria verificada entrada por entrada. La categoría líder, "Diseño UI —
-Motor base y diseño", queda en 16% (17/108), bajo el umbral de subdivisión del 25%.
+Motor base y diseño", queda en 15% (17/111), bajo el umbral de subdivisión del 25%.
 El v27 suma una entrada: categoría nueva "Gobernanza de datos" (0→1, incidente PII
 c.90). El c.90 es temáticamente distinto de "Migración y publicación / DevOps"
 (donde vive el precedente técnico de git-filter-repo en slep_idps): aquí la
@@ -190,7 +190,8 @@ entrada del detalle cronológico.)
 | 30 | v30 | 7 | no registrado | Alineamiento de usabilidad con slep_idps (adaptado), contraste AA completo con paleta v2, trayectoria cronológica y despliegue |
 | 31 | v31 | 6 | Opus 5.5 | Seis defectos visibles del motor corregidos y publicados, suite al día con renv limpio, y CSS muerto retirado |
 | 32 | v32 | 5 | Opus 5.5 | Repositorio ordenado con PR, datos versionados autorizados, guarda de locale UTF-8 y segunda señal en la trayectoria |
-| **Total** | | **108** | | |
+| 33 | v33 | 3 | Opus 5.5 | Directorio de SLEP actualizado, decisión de granularidad en Markdown, ordenación del repositorio hasta el bloque 5 y recolección de la Categoría 2026 de Costa Central |
+| **Total** | | **111** | | |
 
 ## Detalle cronológico
 
@@ -1025,6 +1026,27 @@ entrada del detalle cronológico.)
     comunica solo por color (WCAG 2.1, criterio 1.4.1). Colores y cifras sin cambio.
     Resuelve el pendiente #7 del traspaso v31. Encargo a14, commits `730a7b6` y `cc10295`.
 
+### Sesión 33 (cambios 109-111) — Directorio de SLEP actualizado, decisión de granularidad en Markdown, ordenación del repositorio hasta el bloque 5 y recolección de la Categoría 2026 de Costa Central
+
+109. **Directorio de SLEP por comuna actualizado (#14)**:
+    `20_insumos/auxiliares/20261126_directorio_slep_total_comuna.xlsx`,
+    `30_procesamiento/30_construir_auxiliares.R`, `50_documentacion/activa/50_datos_versionados_autorizados.md`,
+    `50_documentacion/suite/documentar.R`: el registro de SLEP entregado por el titular reemplaza a
+    `202602_Listado_SLEP_2026_vf.xlsx`; el paso 30 lee la hoja `Sheet 1` por nombre de columna y
+    reproduce sus parquet byte a byte. Autorizado con 0 coincidencias de RUT en 8746 celdas.
+    Resuelve #14 en este repo; los otros siete repos los actualizó el titular. Commit `5c03e19`.
+110. **Decisión de granularidad de matrícula en Markdown**:
+    `50_documentacion/activa/decisiones/20260613_decision_granularidad_matricula.md`: el `.docx`
+    pasa a `.md` legible en git (D-S33-2); el `.docx` queda en `_archivo/20261209/` (D-S33-7).
+    Commit `2898ef6`.
+111. **Ordenación del repositorio, bloques 0 a 5 (SETTINGS §4.7)**:
+    `.gitignore`, `50_documentacion/activa/50_excepciones_estructura.md`, `_archivo/20260925/`,
+    `_archivo/20261209/`, `50_documentacion/activa/50_ordenacion_repositorio.md`: censo de 4
+    desvíos a 0 con 3 excepciones declaradas, `_archivo/` versionado y los tres obsoletos que el
+    a11 dejó fuera de git repuestos desde la historia. El bloque 6 no corrió: el inventario del
+    kit toma en Windows el `bash.exe` de WSL. Encargo `20261209_ordenacion_repositorio`, commits
+    `3068d04` y `2cc303f`; log `59ee6a4`; evaluación `5161fa5`.
+
 ## Delta del backlog
 
 **Consolidación v13 → documento in extenso (v14, cierre de DT-backlog-documental).**
@@ -1212,3 +1234,14 @@ deuda heredada y de norma: ordenación, gobernanza y entorno reproducible; "Gobe
 datos" recibe su segunda entrada y deja de estar en revisión de absorción; "Accesibilidad
 y usabilidad" sigue creciendo con el criterio 1.4.1. Tabla temática reverificada: suma
 108, cuadra con el cronológico.
+
+**Delta v33 (108 → 111).** Entradas nuevas de la sesión 33: 109 a 111. Foco: Directorio
+de SLEP actualizado, decisión de granularidad en Markdown, ordenación del repositorio
+hasta el bloque 5 y recolección de la Categoría 2026 de Costa Central. Reparto: 109 →
+Datos y normalización; 110 → Documentación de proyecto; 111 → Migración y publicación /
+DevOps. Categorías nuevas: ninguna. Reclasificaciones: ninguna. N por categoría: "Datos y
+normalización" 6→7, "Documentación de proyecto" 12→13, "Migración y publicación / DevOps"
+11→12. La categoría líder queda en 15% (17/111), bajo el umbral de subdivisión. Sesión de
+mantenimiento: insumo actualizado, documento legible en git y estructura conforme; el
+producto no cambió y la publicación de 2026 queda para un encargo propio. Tabla temática
+reverificada: suma 111, cuadra con el cronológico.
