@@ -1,57 +1,25 @@
-# Ordenación del repositorio (política v5.5, SETTINGS §4.7)
+# Ordenación del repositorio (POLITICA 6.8, SETTINGS §4.7, v53)
 
-> Marcador de SETTINGS §4.7.3, punto 7. Su existencia apaga el gatillo de
-> SETTINGS §1.2.2, punto 4bis. Escrito en el encargo a11b con datos copiados de
-> los LOG del a11 y del a11b, no de memoria.
+> Marcador de SETTINGS §4.7.3, punto 7. Lo escribió el encargo `20261209_ordenacion_repositorio` con los valores medidos en su ejecución (log del expediente), no de memoria. La ordenación anterior (encargos a11 y a11b, 2026-09-26) está en el historial de este archivo.
 
-- **Fecha:** 2026-09-26. La ordenación se ejecutó el 2026-09-25 (encargo a11). La publicación de la rama, el PR y este marcador son del 2026-09-26 (encargo a11b).
-- **Rama:** `ordenacion/20260925`, rebasada en el a11b sobre `main` (`bdf18aa`).
-- **PR:** #3, <https://github.com/tomgc/slep_categoria_desempeno/pull/3>. El merge lo decide el titular.
-- **LOG:** `50_documentacion/andamios/logs/20260925_ordenacion_repositorio_a11_log.md` (a11) y `50_documentacion/andamios/logs/20260926_autorizacion_datos_y_pr_a11b_log.md` (a11b, en `main`).
+- **Fecha:** 2026-12-10.
+- **Expediente:** `50_documentacion/encargos/202612/20261209_ordenacion_repositorio/` (encargo y log).
+- **Último commit de la ordenación:** `3068d04`.
+- **Censo inicial:** `Censo: perfil=proyecto | versionados: 173 | en_lugar: 86 | excluidos: 83 | exceptuados: 0 | con_desvio: 4 | desvios: 4 (estructurales: 2, menores: 2) | sin_versionar: 5`
+- **Censo final:** `Censo: perfil=proyecto | versionados: 177 | en_lugar: 86 | excluidos: 88 | exceptuados: 3 | con_desvio: 0 | desvios: 0 (estructurales: 0, menores: 0) | sin_versionar: 7`
 
-## Conteo por bloque (hashes tras el rebase)
+## Conteo por bloque
 
 | Bloque | Qué | Archivos | Commit |
 |---|---|---|---|
-| B1 | traspasos y normativos (solo comprobación) | 0 movidos | sin commit |
-| B2 | obsoletos a `_archivo/20260925/` | 4 movidos, 3 de ellos versionados | `509a056` |
-| B3 | nomenclatura de `50_documentacion/activa/` | 1 renombre | `e12a089` |
-| B4 | escáner | 0 movidos, 1 script corregido | `24bb5f3` |
+| 1 | traspasos y normativos (solo comprobación) | 0 movidos | sin commit |
+| 2 | obsoletos | 0 movidos | sin commit |
+| 3 | nomenclatura | 0 renombres (2 exceptuados en el bloque 5) | sin commit |
+| 4 | escáner | 0 cambios (ya excluía node_modules, packrat y venv) | sin commit |
+| 5 | conformidad | 2 movidos a `_archivo/20261209/`, 3 repuestos en `_archivo/20260925/`, 3 excepciones de estructura, retiro de la línea `_archivo/` | `3068d04` |
+| 6 | versionado | no registrado en esta corrida (ver las dudas del log del expediente) | sin registrar |
 
-Los otros commits de la rama son el escáner final del a11 (`2c3ae56`), el LOG del a11 (`eff7299`) y el commit de este marcador con el escáner final del a11b.
+## Detalle
 
-- **B1:** 1 traspaso vigente (`traspaso_cierre_v31.md`). POLITICA y SETTINGS de `activa/` son idénticos a los del kit (`cmp` exit 0).
-- **B2:** los hashes de origen y de destino son idénticos en los 4 archivos.
-  - `50_documentacion/activa/P-matricula-actual_alcance.md` (`71d8fb1a`);
-  - `50_documentacion/activa/P-matricula-grado_alcance.md` (`1449e5ba`);
-  - `20_insumos/auxiliares/prompt_nuevo_proyecto_categoria_desempeno.md` (`3375431a`);
-  - `50_documentacion/traspasos/.Rhistory` (0 bytes, ignorado; no entró a ningún commit).
-- **B3:** `resena_slep_categoria_desempeno.md` pasó a `50_resena_slep_categoria_desempeno.md` con `git mv` (`430074a0`, renombre al 100 %).
-- **B4:** `00_escanear_proyecto.R` tiene dos cambios:
-  - C4a, línea 45: excluye `node_modules`, `packrat` y `venv`;
-  - C4b, líneas 185 y 200: la línea `Raiz` de los snapshots lleva el nombre del proyecto, no la ruta absoluta.
-
-## Filas canceladas
-
-- `20_insumos/auxiliares/31_depurar_directorio_oficial.R` (B2) no se movió. Tiene referencias vivas en `.gitignore:38`, `gobernanza_datos.md:82` y `:101` (que fija su ubicación), y en `30_procesamiento/30_construir_auxiliares.R:56`. Queda como excepción ubicada por gobernanza.
-- `50_documentacion/activa/contrato_categoria_desempeno_v1.md` (B3) no se renombró. Lo fija por nombre `30_procesamiento/34_exportar_contrato_categoria.R:21`, y renombrarlo exige editar el pipeline (SETTINGS §4.7.4).
-
-## Lo que quedó fuera
-
-- Las seis excepciones de POLITICA §2.
-- `decisiones/`, que tiene patrón propio según POLITICA §2.
-- `andamios/`, que está congelado.
-- `P-matricula-*`, que salieron por el Bloque 2.
-- `encargos/` (duda D3).
-- Las cuatro librerías `.js` de `10_utils/` (duda D1) y los reportes con sello de `tests/reportes/` (duda D2).
-
-## Dudas abiertas
-
-- **D1:** ¿las cuatro librerías `.js` de `10_utils/` se mueven a una carpeta propia (por ejemplo, `30_procesamiento/vendor/`) en un encargo aparte que edite `33_generar_html.R` y `00_run_all.R`? (sí / no, se declaran excepción)
-- **D2:** ¿se archivan los reportes con sello de `tests/reportes/` y se conserva solo el alias `auditoria_cifras.md`? (sí / no)
-- **D3:** ¿los encargos de `activa/encargos/` llevan prefijo `50_`? (sí: se renombran en un encargo aparte / no: se declaran excepción, como `decisiones/`)
-
-## D4, resuelta por el a11b
-
-- **Pregunta del a11:** el primer push de la rama se detuvo en el hook global `pre-push` (regla R1: 14 archivos con extensión de datos versionados y sin lista de autorización). ¿Se usaba `--no-verify` o se creaba la lista?
-- **Resolución:** el titular eligió la opción A (sesión 32). El a11b midió en R las 14 rutas, con control positivo: 0 coincidencias del patrón de RUT y 0 columnas MRUN, RUN o RUT. Después creó `50_documentacion/activa/50_datos_versionados_autorizados.md` en `main`, con una entrada por ruta y sin comodines, en el commit `bdf18aa` (`docs(gobernanza): autoriza los 14 archivos de datos públicos versionados (a11b)`). La rama se rebasó sobre ese `main` y se publicó sin `--no-verify`.
+- **Bloque 5:** `50_documentacion/traspasos/.gitkeep` y `50_documentacion/activa/decisiones/20260613_decision_granularidad_matricula.docx` pasan a `_archivo/20261209/` con su ruta relativa (D-S33-2). Los tres obsoletos que el encargo a11 movió a `_archivo/20260925/` cuando esa carpeta estaba ignorada (y que por eso salieron de git en `8d0bddb`) vuelven desde `8d0bddb~1` con sus blobs originales. Excepciones en `50_excepciones_estructura.md`: `docs/` (GitHub Pages, D-S33-3), la librería `react-dom` (D1 del traspaso v32) y `contrato_categoria_desempeno_v1.md` (fijado por nombre en el pipeline).
+- **Bloque 6:** no se registró (sus dudas están en el log del expediente) y la I10 sigue no exigible; si alcanzó a commitearse, ese commit es el último commit de la ordenación que figura arriba.
