@@ -32,8 +32,11 @@
 # Decisiones metodológicas (sesión 3):
 #   - Sin ponderación por matrícula, sin GSE: agregación = conteo de EE.
 #   - Distribución territorial sobre EE categorizados (s/i va aparte).
-#   - Cobertura 2016-2019; año vigente = 2019. Trayectoria sin hueco de
-#     pandemia (no ocurre en el rango). Ver decisiones/.
+#   - Cobertura 2016-2019 y 2026. Año vigente nacional = 2019
+#     (ANIO_VIGENTE_NACIONAL); 2026 con cobertura parcial: vigente solo en los
+#     SLEP de COBERTURA_PARCIAL y sus establecimientos (D-S33-9, sesión 33).
+#     El motor recibe ambos en meta (anio_vigente y cobertura_parcial) y decide
+#     el año vigente de cada territorio. Ver decisiones/.
 #
 # Nota (sesión 17, desacople de grado): el motor dejó de consumir el desglose
 #   por grado en la sesión 16 (c.79, retiro de código muerto). Este generador
@@ -165,17 +168,30 @@ message("[2] Construyendo JSON...")
 anios_disp <- sort(unique(as.integer(df_ter$anio)))
 
 # Anio vigente de matricula (tamano), separado del de categoria. La categoria
-# cubre 2016-2019 (anio_vigente); la matricula viaja 2016-2025 como contexto de
+# cubre 2016-2019 y 2026 (anio_vigente nacional 2019); la matricula viaja
+# 2016-2025 como contexto de
 # tamano. Convivencia (D19, sesion 12): el tamano vigente es el ultimo anio con
 # dato de matricula; dinamico para no tocar codigo al ampliar cobertura (A17).
 anios_mat <- sort(unique(as.integer(df_mat$anio)))
+
+# Cobertura parcial (D-S33-9): un objeto por anio parcial, con los cod_slep
+# declarados y sus nombres (el motor los usa en el aviso de cobertura).
+cobertura_lst <- lapply(names(COBERTURA_PARCIAL), function(a) {
+  cods <- COBERTURA_PARCIAL[[a]]
+  noms <- vapply(cods, function(cd) {
+    n <- unique(df_slep$nombre_slep[as.character(df_slep$cod_slep) == cd])
+    if (length(n) != 1) stop("cod_slep sin nombre unico en sleps_chile: ", cd)
+    n
+  }, character(1), USE.NAMES = FALSE)
+  list(anio = as.integer(a), cod_slep = I(cods), nombre_slep = I(noms))
+})
 
 # Strings no-ASCII con intToUtf8() / \uXXXX para evitar bug de locale C
 # (literales no-ASCII quedan con Encoding desconocido y jsonlite los rompe).
 meta <- list(
   fecha_generacion = format(Sys.Date()),
   anios            = anios_disp,
-  anio_vigente     = max(anios_disp),
+  anio_vigente     = ANIO_VIGENTE_NACIONAL,  # vigente nacional (D-S33-9)
   anio_matricula_vigente = max(anios_mat),  # tamano vigente (convivencia D19)
   niveles = list(
     "basica" = "Educaci\u00f3n B\u00e1sica",
@@ -187,7 +203,8 @@ meta <- list(
   motivos    = MOTIVO_LABELS,
   depe_labels = DEPE_LABELS,
   ense2_labels = ENSE2_LABELS,
-  ense2_a_nivel = ENSE2_A_NIVEL
+  ense2_a_nivel = ENSE2_A_NIVEL,
+  cobertura_parcial = cobertura_lst
 )
 
 # --- Catálogo de comunas ---
@@ -332,7 +349,10 @@ stopifnot(
     all(unique(territorial_lst$categoria) %in% CAT_ORDEN),
   "niveles inesperados" =
     all(unique(territorial_lst$nivel) %in% c("basica", "media")),
-  "nacional ausente" = "nacional" %in% territorial_lst$tipo_entidad
+  "nacional ausente" = "nacional" %in% territorial_lst$tipo_entidad,
+  "anio vigente nacional fuera de los anios" = ANIO_VIGENTE_NACIONAL %in% anios_disp,
+  "anio parcial fuera de los anios" =
+    all(as.integer(names(COBERTURA_PARCIAL)) %in% anios_disp)
 )
 
 # Control: el conteo de filas del JSON calza con los parquets de origen.
@@ -503,7 +523,11 @@ message(sprintf("  SLEPs:         %d (%d RBDs)",
                 dplyr::n_distinct(sleps_lst$cod_slep), nrow(sleps_lst)))
 message(sprintf("  Establec.:     %d RBDs", nrow(establecimientos_lst)))
 message(sprintf("  A\u00f1os:          %s", paste(meta$anios, collapse = ", ")))
-message(sprintf("  A\u00f1o vigente:   %d", meta$anio_vigente))
+message(sprintf("  A\u00f1o vigente:   %d (nacional)", meta$anio_vigente))
+for (cp in cobertura_lst) {
+  message(sprintf("  Cobertura parcial: %d en %s", cp$anio,
+                  paste(cp$nombre_slep, collapse = ", ")))
+}
 message(sprintf("  A\u00f1o matr\u00edcula: %d", meta$anio_matricula_vigente))
 message(sprintf("  Peso HTML:     %.0f KB", tamano_kb))
 message("")
