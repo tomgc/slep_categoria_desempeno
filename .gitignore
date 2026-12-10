@@ -131,3 +131,6 @@ tests/reportes/
 # Retirada por 98_alinear_gitignore.R v1.1 (2026-12-08): SETTINGS_Y_PROMPTS_OPERACIONALES.md (ignoraba copias mecánicas)
 CLAUDE.md
 40_salidas/*.parquet
+# Reapertura de los insumos 2026 de Costa Central (encargo de #15, D-S33-9); filas en 50_datos_versionados_autorizados.md
+!20_insumos/cdb_2026.xlsx
+!20_insumos/cdm_2026.xlsx
