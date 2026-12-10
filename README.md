@@ -63,7 +63,12 @@ Para certificar, corre:
 ```r
 source(here::here("tests", "auditar_cifras.R"))
 source(here::here("tests", "spot_check_publicado.R"))
+source(here::here("tests", "test_alertas.R"))
 ```
+
+`test_alertas.R` prueba las reglas de la pestaña Alertas con casos fijos y
+contrasta el bloque de alertas del HTML publicado con su recálculo desde el
+parquet intermedio `categoria_rbd`.
 
 Conviene que los corras tras cada regeneración del motor (`run_all()` o
 `regenerar_motor()`) y antes de `git push`. Estos scripts **no** son parte de

@@ -923,6 +923,72 @@ code {
   background: var(--cream-200); border: 1px dashed var(--border-2); /* a3-P2 (G2) */
 }
 
+/* #20 (sesión 34): pestaña Alertas. Tarjetas que filtran la tabla; la tarjeta
+   de máxima gravedad va en rojo. Negrita solo en las cifras de las tarjetas,
+   el encabezado de la tabla y el año vigente de la trayectoria. */
+.alertas { margin: 22px 0 0; display: flex; flex-direction: column; gap: 20px; }
+.alertas .terr-narrativa-name { margin: 0; }
+.alertas-intro { margin: -8px 0 0; font-size: var(--fs-body); line-height: 1.55; color: var(--fg-1); max-width: 820px; }
+.alertas-aviso {
+  margin: 0; font-size: var(--fs-body); line-height: 1.55; color: var(--fg-1);
+  padding: 12px 16px; background: var(--cream-50);
+  border: 1px solid var(--border-1); border-left: 4px solid var(--coral);
+  border-radius: var(--radius-3);
+}
+.alertas-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+@media (max-width: 980px) { .alertas-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .alertas-cards { grid-template-columns: 1fr; } }
+.alertas-card {
+  font: inherit; text-align: left; cursor: pointer;
+  display: flex; flex-direction: column; gap: 6px; padding: 16px;
+  background: var(--paper); color: var(--ink);
+  border: 1px solid var(--border-1); border-radius: var(--radius-3);
+}
+.alertas-card:hover { border-color: var(--line-strong); }
+.alertas-card.is-grave { background: var(--cat-insuf-cab); border-color: var(--cat-insuf-cab); color: #FFFFFF; }
+.alertas-card.is-active { box-shadow: 0 0 0 3px var(--ocean); border-color: var(--ocean); }
+.alertas-card-n { font-size: 36px; font-weight: var(--fw-bold); line-height: 1; font-variant-numeric: tabular-nums; }
+.alertas-card-tit { font-size: var(--fs-caption); line-height: 1.3; font-weight: var(--fw-regular); }
+.alertas-card-desc { font-size: var(--fs-overline); line-height: 1.4; color: var(--fg-3); }
+.alertas-card.is-grave .alertas-card-desc { color: var(--cream); }
+.alertas-barra { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+.alertas-resumen { margin: 0; font-size: var(--fs-caption); line-height: 1.5; color: var(--fg-1); max-width: 760px; }
+.alertas-estado { display: flex; align-items: center; gap: 10px; font-size: var(--fs-caption); color: var(--fg-2); }
+.alertas-vacia { margin: 0; font-size: var(--fs-body); color: var(--fg-3); }
+.alertas-tabla-wrap {
+  overflow-x: auto; background: var(--paper);
+  border: 1px solid var(--border-1); border-radius: var(--radius-3);
+}
+.alertas-tabla { border-collapse: collapse; width: 100%; min-width: 860px; font-family: var(--font-body); }
+.alertas-tabla th, .alertas-tabla td {
+  padding: 16px 14px; border-bottom: 1px solid var(--border-1);
+  text-align: center; vertical-align: middle;
+  font-size: var(--fs-caption); font-weight: var(--fw-regular); color: var(--ink);
+}
+.alertas-tabla tbody tr:last-child th, .alertas-tabla tbody tr:last-child td { border-bottom: none; }
+.alertas-tabla thead th {
+  background: var(--cream-200); font-weight: var(--fw-medium); color: var(--fg-1);
+}
+.alertas-tabla .is-ee { text-align: left; width: 28%; }
+.alertas-tabla .is-traj { text-align: left; width: 26%; }
+.alertas-tabla .is-num { width: 10%; }
+.alertas-nom { display: block; }
+.alertas-sub { display: block; margin-top: 8px; font-size: var(--fs-caption); color: var(--fg-3); }
+.alertas-tag { display: inline-block; padding: 3px 9px; border-radius: var(--radius-full); font-size: var(--fs-overline); white-space: nowrap; }
+.alertas-tag.is-seguidas { background: #F7D4D9; color: #7A0A1B; }
+.alertas-tag.is-sincat { background: var(--paper); color: #7A0A1B; box-shadow: inset 0 0 0 1px var(--cat-insuf); }
+.alertas-tag.is-recaida { background: #FBE3D6; color: #7A2E10; }
+.alertas-tag.is-primer { background: #F4E9CC; color: #2E2230; }
+.alertas-tag.is-descenso { background: #D4E4F1; color: #00314F; }
+/* La trayectoria de la tabla marca el año vigente solo con negrita (sin anillo ni color). */
+.alertas-tabla .traj { margin-top: 0; padding-top: 0; border-top: none; justify-content: flex-start; gap: 10px; }
+.alertas-tabla .traj-year-lbl { font-size: 13px; font-weight: var(--fw-regular); }
+.alertas-tabla .traj-year-lbl.is-vigente { color: var(--ink); font-weight: var(--fw-bold); }
+.alertas-tabla .traj-mark.is-vigente { box-shadow: none; }
+.alertas-notas { display: flex; flex-direction: column; gap: 6px; font-size: var(--fs-overline); line-height: 1.5; color: var(--fg-3); }
+.alertas-notas p { margin: 0; }
+.alertas-sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
 </style>
 </head>
 <body>
@@ -1128,6 +1194,29 @@ const CatData = function () {
     });
   }
 
+  // ---- Índice de alertas (#20): rbd|nivel|anio -> fila calculada en R ----
+  // La clasificación vive en 10_utils/10_alertas.R; el motor solo la muestra.
+  // Solo trae años de corte desde anio_alertas_desde (los territorios con un
+  // año vigente anterior muestran un aviso, sin alertas).
+  const ANIO_ALERTAS_DESDE = M.anio_alertas_desde;
+  const AL = DATA.alertas || {
+    rows: 0
+  };
+  const ALERTAS_IX = new Map();
+  for (let i = 0; i < AL.rows; i++) {
+    ALERTAS_IX.set(AL.rbd[i] + "|" + AL.nivel[i] + "|" + AL.anio[i], {
+      alerta: AL.alerta[i],
+      seg: AL.seg[i],
+      tot: AL.tot[i],
+      ev: AL.ev[i],
+      interrupcion: AL.interrupcion[i],
+      peldanos: AL.peldanos[i]
+    });
+  }
+  function getAlerta(rbd, nivel, anio) {
+    return ALERTAS_IX.get(rbd + "|" + nivel + "|" + anio) || null;
+  }
+
   // ---- Índice de matrícula: rbd -> anio -> {ense2: {cod->matricula}, total} ----
   // Grano cod_ense2 (tipo de enseñanza), distinto al de categoría (nivel).
   // ENSE2_A_NIVEL mapea los tipos con categoría (2->básica, 5/7->media); el
@@ -1308,6 +1397,8 @@ const CatData = function () {
   return {
     YEARS,
     YEARS_BASE,
+    ANIO_ALERTAS_DESDE,
+    getAlerta,
     ANIO_VIGENTE,
     COBERTURA,
     aniosParcialesDe,
@@ -2399,6 +2490,241 @@ function ComparativaSheet({
 }
 
 // ============================================================
+// Alertas (#20, sesión 34): establecimientos en las situaciones más críticas
+// ============================================================
+// Las tarjetas filtran la tabla; un segundo clic, o «Quitar filtro», vuelve a
+// mostrar todas. Las reglas de cada alerta están en 10_utils/10_alertas.R.
+const ALERTA_TIPOS = {
+  seguidas: {
+    etiqueta: "Insuficiente sostenido",
+    clase: "is-seguidas",
+    orden: 1
+  },
+  sin_categoria: {
+    etiqueta: "Sin categoría tras Insuficiente sostenido",
+    clase: "is-sincat",
+    orden: 2
+  },
+  recaida: {
+    etiqueta: "Recaída en Insuficiente",
+    clase: "is-recaida",
+    orden: 3
+  },
+  primer_descenso: {
+    etiqueta: "Primer descenso a Insuficiente",
+    clase: "is-primer",
+    orden: 4
+  },
+  descenso_sostenido: {
+    etiqueta: "Descenso sostenido",
+    clase: "is-descenso",
+    orden: 5
+  }
+};
+function alertaFiltros(anio) {
+  return [{
+    id: "c4",
+    titulo: "Insuficiente en 4 o más evaluaciones seguidas",
+    desc: "Máxima gravedad: Insuficiente en " + anio + " después de tres o más evaluaciones seguidas en Insuficiente",
+    ok: f => f.al.alerta === "seguidas" && f.al.seg >= 4,
+    grave: true
+  }, {
+    id: "c3",
+    titulo: "Insuficiente en 3 o más evaluaciones seguidas",
+    desc: "Incluye la anterior",
+    ok: f => f.al.alerta === "seguidas" && f.al.seg >= 3
+  }, {
+    id: "c2",
+    titulo: "Insuficiente en 2 o más evaluaciones seguidas",
+    desc: "Incluye las anteriores",
+    ok: f => f.al.alerta === "seguidas" && f.al.seg >= 2
+  }, {
+    id: "sc",
+    titulo: "Sin categoría en " + anio + " tras Insuficiente sostenido",
+    desc: "Sin categoría (por ejemplo, por baja matrícula) después de 2 o más evaluaciones seguidas en Insuficiente",
+    ok: f => f.al.alerta === "sin_categoria"
+  }, {
+    id: "rec",
+    titulo: "Recaída en Insuficiente",
+    desc: "Insuficiente en " + anio + " tras haber salido de esa categoría",
+    ok: f => f.al.alerta === "recaida"
+  }, {
+    id: "pri",
+    titulo: "Primer descenso a Insuficiente",
+    desc: "Insuficiente en " + anio + " por primera vez en la serie",
+    ok: f => f.al.alerta === "primer_descenso"
+  }, {
+    id: "des",
+    titulo: "Descenso sostenido sin llegar a Insuficiente",
+    desc: "Dos bajas seguidas, o una de dos peldaños, hasta " + anio,
+    ok: f => f.al.alerta === "descenso_sostenido"
+  }];
+}
+const PELDANOS_TXT = {
+  1: "un peldaño",
+  2: "dos peldaños",
+  3: "tres peldaños"
+};
+function alertaDetalle(al, anio) {
+  const inter = al.interrupcion ? " con interrupción" : "";
+  if (al.alerta === "seguidas") return al.seg + " evaluaciones seguidas" + inter + (al.seg >= 4 ? ", máxima gravedad" : "");
+  if (al.alerta === "sin_categoria") return al.seg + " evaluaciones seguidas en Insuficiente" + inter + ", sin categoría en " + anio;
+  if (al.alerta === "recaida") return al.peldanos >= 2 ? "baja " + PELDANOS_TXT[al.peldanos] + " en " + anio : "vuelve a Insuficiente";
+  if (al.alerta === "primer_descenso") return al.peldanos == null ? "Insuficiente en su primera evaluación" : "baja " + PELDANOS_TXT[al.peldanos] + " en " + anio;
+  if (al.alerta === "descenso_sostenido") return al.peldanos >= 2 ? "baja " + PELDANOS_TXT[al.peldanos] + " en " + anio : "segunda baja seguida en " + anio;
+  return "";
+}
+// Nombre de comuna en tipo oración: "VIÑA DEL MAR" -> "Viña del Mar".
+const PARTICULAS = new Set(["de", "del", "la", "las", "los", "el", "y"]);
+function fmtNombrePropio(txt) {
+  if (!txt) return "";
+  return txt.toLowerCase().split(" ").map((w, i) => i > 0 && PARTICULAS.has(w) ? w : w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
+}
+function AlertasSheet({
+  entity,
+  nivel,
+  establecimientos,
+  anio
+}) {
+  const [filtro, setFiltro] = React.useState(null);
+  React.useEffect(() => {
+    setFiltro(null);
+  }, [entity, nivel]);
+  const nomTerr = (entity.kind === "slep" ? "SLEP " : "") + entity.nom;
+  const sujeto = entity.kind === "establecimiento" ? "este establecimiento" : "este territorio";
+  const nivelLbl = CatData.NIVELES[nivel] || nivel;
+  const desde = CatData.ANIO_ALERTAS_DESDE;
+  if (desde == null || anio < desde) {
+    const parciales = CatData.COBERTURA.filter(c => c.anio >= (desde || 0));
+    return /*#__PURE__*/React.createElement("div", {
+      className: "alertas"
+    }, /*#__PURE__*/React.createElement("h2", {
+      className: "terr-narrativa-name"
+    }, "Alertas en " + nomTerr), /*#__PURE__*/React.createElement("p", {
+      className: "alertas-aviso",
+      role: "note"
+    }, "Las alertas se calculan sobre la Categoría de Desempeño " + desde + ". En " + sujeto + " el año vigente es " + anio + ", así que todavía no hay alertas." + (parciales.length > 0 ? " Por ahora la categoría " + desde + " está incorporada solo para " + fmtSleps(parciales[0].nombres) + " y sus establecimientos." : "") + " Las alertas de " + sujeto + " aparecerán cuando se incorpore su base."));
+  }
+  const filas0 = establecimientos.map(ee => ({
+    ee,
+    al: CatData.getAlerta(ee.rbd, nivel, anio)
+  })).filter(f => f.al && f.al.alerta);
+  filas0.sort((a, b) => ALERTA_TIPOS[a.al.alerta].orden - ALERTA_TIPOS[b.al.alerta].orden || b.al.seg - a.al.seg || a.ee.nom.localeCompare(b.ee.nom, "es"));
+  // Denominadores del resumen: establecimientos con categoría en el año de corte.
+  const categorizados = establecimientos.filter(ee => CatData.CATEGORIAS.includes(ee.vigente));
+  const nCat = categorizados.length;
+  const nInsuf = categorizados.filter(ee => ee.vigente === "INSUFICIENTE").length;
+  const nAlguna = categorizados.filter(ee => {
+    const al = CatData.getAlerta(ee.rbd, nivel, anio);
+    return al && al.tot >= 1;
+  }).length;
+  const filtros = alertaFiltros(anio);
+  const activo = filtros.find(x => x.id === filtro) || null;
+  const filas = activo ? filas0.filter(activo.ok) : filas0;
+  return /*#__PURE__*/React.createElement("div", {
+    className: "alertas"
+  }, /*#__PURE__*/React.createElement("h2", {
+    className: "terr-narrativa-name"
+  }, "Alertas en " + nomTerr), /*#__PURE__*/React.createElement("p", {
+    className: "alertas-intro"
+  }, "Establecimientos en las situaciones más críticas según su trayectoria de Categoría de Desempeño en " + nivelLbl + ", al año vigente " + anio + ". Elige una tarjeta para filtrar la tabla."), /*#__PURE__*/React.createElement("div", {
+    className: "alertas-cards",
+    role: "group",
+    "aria-label": "Filtrar la tabla por alerta"
+  }, filtros.map(x => {
+    const n = filas0.filter(x.ok).length;
+    const on = x.id === filtro;
+    return /*#__PURE__*/React.createElement("button", {
+      key: x.id,
+      className: "alertas-card" + (x.grave ? " is-grave" : "") + (on ? " is-active" : ""),
+      "aria-pressed": on,
+      onClick: () => setFiltro(on ? null : x.id)
+    }, /*#__PURE__*/React.createElement("span", {
+      className: "alertas-card-n"
+    }, fmtInt(n)), /*#__PURE__*/React.createElement("span", {
+      className: "alertas-card-tit"
+    }, x.titulo), /*#__PURE__*/React.createElement("span", {
+      className: "alertas-card-desc"
+    }, x.desc));
+  })), /*#__PURE__*/React.createElement("div", {
+    className: "alertas-barra"
+  }, /*#__PURE__*/React.createElement("p", {
+    className: "alertas-resumen"
+  }, nCat === 0 ? (entity.kind === "establecimiento" ? "Este establecimiento no tiene categoría en " : "Ningún establecimiento de este territorio tiene categoría en ") + anio + " en " + nivelLbl + "." : fmtInt(nInsuf) + " de " + fmtInt(nCat) + " establecimientos categorizados en " + anio + " (" + fmtPct1(nInsuf / nCat) + ") están en Insuficiente, y " + fmtInt(nAlguna) + " de " + fmtInt(nCat) + " (" + fmtPct1(nAlguna / nCat) + ") tuvieron al menos una categoría Insuficiente en su trayectoria."), /*#__PURE__*/React.createElement("div", {
+    className: "alertas-estado"
+  }, /*#__PURE__*/React.createElement("span", {
+    role: "status"
+  }, filas0.length === 0 ? "" : activo ? "Mostrando " + fmtInt(filas.length) + " de " + fmtInt(filas0.length) + " en alerta" : "Mostrando " + (filas0.length === 1 ? "el único establecimiento" : "los " + fmtInt(filas0.length) + " establecimientos") + " en alerta"), activo && /*#__PURE__*/React.createElement("button", {
+    className: "cmp-clear-btn",
+    onClick: () => setFiltro(null)
+  }, "Quitar filtro"))), filas.length === 0 ? /*#__PURE__*/React.createElement("p", {
+    className: "alertas-vacia"
+  }, entity.kind === "establecimiento" ? "Este establecimiento no está en " + (activo ? "esta alerta" : "alerta en " + anio) + " en este nivel." : activo ? "Ningún establecimiento de este territorio y nivel está en esta alerta." : "Ningún establecimiento de este territorio y nivel está en alerta en " + anio + ".") : /*#__PURE__*/React.createElement("div", {
+    className: "alertas-tabla-wrap"
+  }, /*#__PURE__*/React.createElement("table", {
+    className: "alertas-tabla"
+  }, /*#__PURE__*/React.createElement("caption", {
+    className: "alertas-sr"
+  }, "Establecimientos en alerta en " + nomTerr + ", " + nivelLbl + ", año vigente " + anio), /*#__PURE__*/React.createElement("thead", null, /*#__PURE__*/React.createElement("tr", null, /*#__PURE__*/React.createElement("th", {
+    scope: "col",
+    className: "is-ee"
+  }, "Establecimiento"), /*#__PURE__*/React.createElement("th", {
+    scope: "col"
+  }, "Alerta"), /*#__PURE__*/React.createElement("th", {
+    scope: "col",
+    className: "is-traj"
+  }, "Trayectoria " + fmtRangoAnios(CatData.aniosDe(entity))), /*#__PURE__*/React.createElement("th", {
+    scope: "col",
+    className: "is-num"
+  }, "Seguidas en Insuficiente"), /*#__PURE__*/React.createElement("th", {
+    scope: "col",
+    className: "is-num"
+  }, "Total en Insuficiente"))), /*#__PURE__*/React.createElement("tbody", null, filas.map(f => /*#__PURE__*/React.createElement("tr", {
+    key: f.ee.rbd
+  }, /*#__PURE__*/React.createElement("th", {
+    scope: "row",
+    className: "is-ee"
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "alertas-nom"
+  }, f.ee.nom), /*#__PURE__*/React.createElement("span", {
+    className: "alertas-sub"
+  }, (f.ee.nom_com ? fmtNombrePropio(f.ee.nom_com) + ", " : "") + "RBD " + f.ee.rbd)), /*#__PURE__*/React.createElement("td", null, /*#__PURE__*/React.createElement("span", {
+    className: "alertas-tag " + ALERTA_TIPOS[f.al.alerta].clase
+  }, ALERTA_TIPOS[f.al.alerta].etiqueta), /*#__PURE__*/React.createElement("span", {
+    className: "alertas-sub"
+  }, alertaDetalle(f.al, anio))), /*#__PURE__*/React.createElement("td", {
+    className: "is-traj"
+  }, /*#__PURE__*/React.createElement(Trayectoria, {
+    serie: f.ee.serie,
+    anioVigente: f.ee.anio_vigente
+  }), /*#__PURE__*/React.createElement("span", {
+    className: "alertas-sr"
+  }, f.ee.serie.slice().sort((a, b) => a.anio - b.anio).map(p => p.anio + ": " + (CatData.CATEGORIAS.includes(p.categoria) ? CatData.CAT_LABELS[p.categoria] : "sin categoría")).join("; "))), /*#__PURE__*/React.createElement("td", {
+    className: "is-num"
+  }, f.al.seg + " de " + f.al.ev), /*#__PURE__*/React.createElement("td", {
+    className: "is-num"
+  }, f.al.tot + " de " + f.al.ev)))))), /*#__PURE__*/React.createElement("div", {
+    className: "alertas-notas"
+  }, /*#__PURE__*/React.createElement("p", null, "Altura y color de la marca: ", /*#__PURE__*/React.createElement("span", {
+    style: {
+      color: "var(--cat-insuf-cab)"
+    }
+  }, "Insuficiente"), ", ", /*#__PURE__*/React.createElement("span", {
+    style: {
+      color: "var(--cat-mbajo-cab)"
+    }
+  }, "Medio-Bajo"), ", ", /*#__PURE__*/React.createElement("span", {
+    style: {
+      color: "var(--cat-medio-cab)"
+    }
+  }, "Medio"), " y ", /*#__PURE__*/React.createElement("span", {
+    style: {
+      color: "var(--cat-alto-cab)"
+    }
+  }, "Alto"), ". Una marca gris es un año sin categoría."), /*#__PURE__*/React.createElement("p", null, "Seguidas: evaluaciones consecutivas en Insuficiente que terminan en la última evaluación con categoría (" + anio + ", salvo en la alerta «sin categoría tras Insuficiente sostenido»). Un año sin categoría dentro de la racha (por baja matrícula, por falta de información o sin registro) la marca «con interrupción» y conserva su gravedad. Total: evaluaciones en Insuficiente de la serie. Entre 2020 y 2025 no hubo categorización, así que 2019 y " + anio + " son evaluaciones seguidas.")));
+}
+
+// ============================================================
 // Notas metodológicas (panel colapsable al pie)
 // ============================================================
 function NotasMetodologicas() {
@@ -2462,6 +2788,8 @@ function NotasMetodologicas() {
     className: "note"
   }, /*#__PURE__*/React.createElement("h4", null, "Categoría vigente"), /*#__PURE__*/React.createElement("p", null, "La categoría que se muestra para cada establecimiento es la del", /*#__PURE__*/React.createElement("b", null, " año vigente del territorio consultado"), " (", textoVigencia, "). La trayectoria histórica a la derecha de cada fila muestra la categoría año a año."), /*#__PURE__*/React.createElement("p", null, "Los establecimientos ", /*#__PURE__*/React.createElement("b", null, "sin categoría en el año vigente"), " (por ejemplo, los que no rindieron las evaluaciones requeridas ese año) se reportan aparte y", " ", /*#__PURE__*/React.createElement("b", null, "no entran en el denominador"), " de la distribución. Por eso cada territorio informa, junto a su total categorizado, el número de establecimientos sin categoría vigente.")), /*#__PURE__*/React.createElement("div", {
     className: "note"
+  }, /*#__PURE__*/React.createElement("h4", null, "Alertas"), /*#__PURE__*/React.createElement("p", null, "La pestaña ", /*#__PURE__*/React.createElement("b", null, "Alertas"), " reúne a los establecimientos en las situaciones más críticas según su trayectoria: Insuficiente en ", /*#__PURE__*/React.createElement("b", null, "2 o más evaluaciones seguidas"), " ", "(con tarjetas para 3 y para 4 o más), sin categoría en el año vigente tras 2 o más evaluaciones seguidas en Insuficiente, recaída en Insuficiente, primer descenso a Insuficiente y descenso sostenido sin llegar a Insuficiente. Cada establecimiento entra en una sola alerta por nivel."), /*#__PURE__*/React.createElement("p", null, "Las evaluaciones se cuentan sobre la serie del establecimiento. Como entre 2020 y 2025 no hubo categorización, ", /*#__PURE__*/React.createElement("b", null, "2019 y 2026 son evaluaciones seguidas"), ". Un año sin categoría dentro de una racha de Insuficiente no la corta: la marca", " ", /*#__PURE__*/React.createElement("b", null, "con interrupción"), " y conserva su gravedad. Las alertas se calculan desde la Categoría de Desempeño ", CatData.ANIO_ALERTAS_DESDE, "; en los territorios con un año vigente anterior se muestra un aviso.")), /*#__PURE__*/React.createElement("div", {
+    className: "note"
   }, /*#__PURE__*/React.createElement("h4", null, "Cobertura temporal"), /*#__PURE__*/React.createElement("p", null, "La serie cubre ", /*#__PURE__*/React.createElement("b", null, fmtRangoAnios(CatData.YEARS)), ". La Categoría de Desempeño en enseñanza básica está disponible desde 2016 y en enseñanza media desde 2017. La enseñanza básica y la media ", /*#__PURE__*/React.createElement("b", null, "nunca se combinan"), " en una misma cifra: el selector de nivel gobierna toda la vista."), parciales.map(c => /*#__PURE__*/React.createElement("p", {
     key: c.anio
   }, "El año ", /*#__PURE__*/React.createElement("b", null, c.anio), " tiene ", /*#__PURE__*/React.createElement("b", null, "cobertura parcial"), ": en esta versión incluye solo ", fmtSleps(c.nombres), ", con la categoría recopilada desde la ficha de cada establecimiento en el portal de la Agencia. El resto del país se incorporará cuando se disponga de la base nacional.")), /*#__PURE__*/React.createElement("p", null, "El ", /*#__PURE__*/React.createElement("b", null, "Simce 2019"), " se aplicó sin condiciones óptimas (estallido social) y se mantuvo la última categoría sin consecuencias. En ", /*#__PURE__*/React.createElement("b", null, "2020"), " se repitió la categoría de 2019 (misma base de cálculo) y ", /*#__PURE__*/React.createElement("b", null, "entre 2021 y 2025 no hubo una nueva categorización"), "; el ", /*#__PURE__*/React.createElement("b", null, "Simce 2022"), ", aunque se aplicó, no se usó para ordenar. La ", /*#__PURE__*/React.createElement("b", null, "Categoría de Desempeño 2026"), " se calculó con resultados hasta 2025."))), /*#__PURE__*/React.createElement("div", {
@@ -2491,7 +2819,7 @@ function App() {
   const [modal, setModal] = React.useState(false);
   const [comunasOff, setComunasOff] = React.useState(() => new Set());
   const [depesOff, setDepesOff] = React.useState(() => new Set());
-  const [hoja, setHoja] = React.useState("territorio"); // territorio | comparar
+  const [hoja, setHoja] = React.useState("territorio"); // territorio | comparar | alertas
   const [cmpDep, setCmpDep] = React.useState(null); // null = todas las dependencias
 
   const anioVig = CatData.anioVigenteDe(entity); // año vigente de la entidad (D-S33-9)
@@ -2572,9 +2900,12 @@ function App() {
     }, {
       value: "comparar",
       label: "Comparar territorios"
+    }, {
+      value: "alertas",
+      label: "Alertas"
     }],
     onChange: setHoja
-  })), hoja === "territorio" && /*#__PURE__*/React.createElement("div", {
+  })), hoja !== "comparar" && /*#__PURE__*/React.createElement("div", {
     className: "control-group"
   }, /*#__PURE__*/React.createElement("span", {
     className: "control-label"
@@ -2592,7 +2923,14 @@ function App() {
     value: nivel,
     options: nivelOpts,
     onChange: setNivel
-  }))), hoja === "territorio" ? /*#__PURE__*/React.createElement("main", {
+  }))), hoja === "alertas" ? /*#__PURE__*/React.createElement("main", {
+    className: "app-main"
+  }, /*#__PURE__*/React.createElement(AlertasSheet, {
+    entity: entity,
+    nivel: nivel,
+    establecimientos: establecimientos,
+    anio: anioVig
+  })) : hoja === "territorio" ? /*#__PURE__*/React.createElement("main", {
     className: "app-main"
   }, /*#__PURE__*/React.createElement("div", {
     className: "terr-narrativa"
