@@ -1,8 +1,8 @@
 # Estructura actual — slep_categoria_desempeno
 
 - **Raiz:** `slep_categoria_desempeno`
-- **Fecha:** 2026-12-10 08:36:15
-- **Totales:** 34 carpetas, 178 archivos
+- **Fecha:** 2026-12-10 09:49:14
+- **Totales:** 36 carpetas, 184 archivos
 - **Nota:** todos los datos son publicos (Agencia de Calidad) y se versionan en el repo.
 
 ## Arbol
@@ -38,9 +38,11 @@ slep_categoria_desempeno/
 │   ├── cdb_2017.xlsx  (344K)
 │   ├── cdb_2018.xlsx  (390K)
 │   ├── cdb_2019.xlsx  (376K)
+│   ├── cdb_2026.xlsx  (7.31K)
 │   ├── cdm_2017.xlsx  (132K)
 │   ├── cdm_2018.xlsx  (155K)
 │   ├── cdm_2019.xlsx  (151K)
+│   ├── cdm_2026.xlsx  (5.54K)
 │   ├── matricula_rbd_ense.parquet  (767K)
 │   └── matricula_rbd_grado.parquet  (1.47M)
 ├── 30_procesamiento/
@@ -78,7 +80,7 @@ slep_categoria_desempeno/
 │   │   ├── 50_datos_versionados_autorizados.md  (4.48K)
 │   │   ├── 50_excepciones_estructura.md  (813)
 │   │   ├── 50_locale_utf8.md  (6.03K)
-│   │   ├── 50_ordenacion_repositorio.md  (4.35K)
+│   │   ├── 50_ordenacion_repositorio.md  (2.3K)
 │   │   ├── 50_resena_slep_categoria_desempeno.md  (8.14K)
 │   │   ├── backlog_acumulativo.md  (93.8K)
 │   │   ├── contrato_categoria_desempeno_v1.md  (2.85K)
@@ -95,72 +97,78 @@ slep_categoria_desempeno/
 │   │   ├── 20260925_errores_asistente_sesion31.md  (5.2K)
 │   │   ├── 20260925_errores_asistente_sesion32.md  (10.5K)
 │   │   ├── 20260925_plan_alineamiento_motores.md  (33.6K)
-│   │   ├── 20261209_errores_asistente_sesion33.md  (8.95K)
+│   │   ├── 20261209_errores_asistente_sesion33.md  (11K)
 │   │   ├── 20261209_pendientes_sesion33.md  (5.28K)
-│   │   └── compass_artifact_wf-8008ae65-97ae-47c5-9444-499602db7290_text_markdown.md  (21.4K)
+│   │   ├── compass_artifact_wf-8008ae65-97ae-47c5-9444-499602db7290_text_markdown.md  (21.4K)
+│   │   └── paquete_cierre_v33.md  (33.1K)
 │   ├── encargos/
 │   │   ├── 202612/
-│   │   │   └── 20261209_ordenacion_repositorio/
-│   │   │       ├── anexos/
-│   │   │       │   ├── 50_0_alcance.txt  (1.03K)
-│   │   │       │   ├── 50_0_entorno_esperado.txt  (132)
-│   │   │       │   ├── 50_censo_final.md  (2.27K)
-│   │   │       │   ├── 50_censo_inicial.md  (2.15K)
-│   │   │       │   └── 50_versionado_inicial.txt  (2)
-│   │   │       ├── 50_encargo.md  (128K)
-│   │   │       └── 50_log.md  (30.2K)
-│   │   └── historico/
-│   │       ├── 202607/
-│   │       │   ├── activa/
-│   │       │   │   └── encargos/
-│   │       │   │       ├── encargo_auditoria_pii_v1.md  (3.38K)
-│   │       │   │       └── encargo_saneamiento_pii_fase2_v1_retry.md  (8.21K)
-│   │       │   └── andamios/
-│   │       │       └── logs/
-│   │       │           └── 20260701_saneamiento_pii_directorio_log.md  (4.39K)
-│   │       ├── 202609/
-│   │       │   ├── activa/
-│   │       │   │   └── encargos/
-│   │       │   │       ├── encargo_claude_code_categoria_alineamiento_motores_a1.md  (21.2K)
-│   │       │   │       ├── encargo_claude_code_categoria_alineamiento_motores_a2.md  (25.3K)
-│   │       │   │       ├── encargo_claude_code_categoria_ancho_y_despliegue_a7.md  (16.1K)
-│   │       │   │       ├── encargo_claude_code_categoria_autorizacion_datos_y_pr_a11b.md  (30.4K)
-│   │       │   │       ├── encargo_claude_code_categoria_comentarios_huerfanos_a12.md  (18.5K)
-│   │       │   │       ├── encargo_claude_code_categoria_contraste_a3.md  (28.4K)
-│   │       │   │       ├── encargo_claude_code_categoria_css_muerto_a10.md  (15.6K)
-│   │       │   │       ├── encargo_claude_code_categoria_defectos_narrativa_ui_a6.md  (18.6K)
-│   │       │   │       ├── encargo_claude_code_categoria_detalle_y_despliegue_a5.md  (12.4K)
-│   │       │   │       ├── encargo_claude_code_categoria_guarda_locale_a13.md  (16.1K)
-│   │       │   │       ├── encargo_claude_code_categoria_orden_trayectoria_a4.md  (12.3K)
-│   │       │   │       ├── encargo_claude_code_categoria_ordenacion_repositorio_a11.md  (29.4K)
-│   │       │   │       ├── encargo_claude_code_categoria_pestanas_modal_a8.md  (11.1K)
-│   │       │   │       ├── encargo_claude_code_categoria_segunda_senal_a14.md  (16K)
-│   │       │   │       └── encargo_claude_code_categoria_suite_documentacion_a9.md  (15K)
-│   │       │   └── andamios/
-│   │       │       └── logs/
-│   │       │           ├── 20260925_alineamiento_motores_a1_log.md  (27K)
-│   │       │           ├── 20260925_alineamiento_motores_a2_log.md  (40.9K)
-│   │       │           ├── 20260925_ancho_y_despliegue_a7_log.md  (35.7K)
-│   │       │           ├── 20260925_contraste_a3_log.md  (31.2K)
-│   │       │           ├── 20260925_css_muerto_a10_log.md  (25.8K)
-│   │       │           ├── 20260925_defectos_narrativa_ui_a6_log.md  (43.9K)
-│   │       │           ├── 20260925_detalle_y_despliegue_a5_log.md  (13.7K)
-│   │       │           ├── 20260925_orden_trayectoria_a4_log.md  (14.5K)
-│   │       │           ├── 20260925_ordenacion_repositorio_a11_log.md  (37.3K)
-│   │       │           ├── 20260925_pestanas_modal_a8_log.md  (24.2K)
-│   │       │           ├── 20260925_suite_documentacion_a9_log.md  (28.6K)
-│   │       │           ├── 20260926_autorizacion_datos_y_pr_a11b_log.md  (44.7K)
-│   │       │           ├── 20260926_comentarios_huerfanos_css_a12_log.md  (31K)
-│   │       │           ├── 20260926_guarda_locale_a13_log.md  (34.9K)
-│   │       │           └── 20260926_segunda_senal_a14_log.md  (33.4K)
-│   │       └── 50_migracion_rutas.md  (7.36K)
+│   │   │   ├── 20261209_ordenacion_repositorio/
+│   │   │   │   ├── anexos/
+│   │   │   │   │   ├── 50_0_alcance.txt  (1.03K)
+│   │   │   │   │   ├── 50_0_entorno_esperado.txt  (132)
+│   │   │   │   │   ├── 50_censo_final.md  (2.27K)
+│   │   │   │   │   ├── 50_censo_inicial.md  (2.15K)
+│   │   │   │   │   ├── 50_r_inventario.txt  (1.63K)
+│   │   │   │   │   └── 50_versionado_inicial.txt  (2)
+│   │   │   │   ├── 50_encargo.md  (128K)
+│   │   │   │   ├── 50_evaluacion.md  (2.66K)
+│   │   │   │   └── 50_log.md  (57K)
+│   │   │   └── 20261210_categoria_2026_costa_central/
+│   │   │       └── anexos/
+│   │   ├── historico/
+│   │   │   ├── 202607/
+│   │   │   │   ├── activa/
+│   │   │   │   │   └── encargos/
+│   │   │   │   │       ├── encargo_auditoria_pii_v1.md  (3.38K)
+│   │   │   │   │       └── encargo_saneamiento_pii_fase2_v1_retry.md  (8.21K)
+│   │   │   │   └── andamios/
+│   │   │   │       └── logs/
+│   │   │   │           └── 20260701_saneamiento_pii_directorio_log.md  (4.39K)
+│   │   │   ├── 202609/
+│   │   │   │   ├── activa/
+│   │   │   │   │   └── encargos/
+│   │   │   │   │       ├── encargo_claude_code_categoria_alineamiento_motores_a1.md  (21.2K)
+│   │   │   │   │       ├── encargo_claude_code_categoria_alineamiento_motores_a2.md  (25.3K)
+│   │   │   │   │       ├── encargo_claude_code_categoria_ancho_y_despliegue_a7.md  (16.1K)
+│   │   │   │   │       ├── encargo_claude_code_categoria_autorizacion_datos_y_pr_a11b.md  (30.4K)
+│   │   │   │   │       ├── encargo_claude_code_categoria_comentarios_huerfanos_a12.md  (18.5K)
+│   │   │   │   │       ├── encargo_claude_code_categoria_contraste_a3.md  (28.4K)
+│   │   │   │   │       ├── encargo_claude_code_categoria_css_muerto_a10.md  (15.6K)
+│   │   │   │   │       ├── encargo_claude_code_categoria_defectos_narrativa_ui_a6.md  (18.6K)
+│   │   │   │   │       ├── encargo_claude_code_categoria_detalle_y_despliegue_a5.md  (12.4K)
+│   │   │   │   │       ├── encargo_claude_code_categoria_guarda_locale_a13.md  (16.1K)
+│   │   │   │   │       ├── encargo_claude_code_categoria_orden_trayectoria_a4.md  (12.3K)
+│   │   │   │   │       ├── encargo_claude_code_categoria_ordenacion_repositorio_a11.md  (29.4K)
+│   │   │   │   │       ├── encargo_claude_code_categoria_pestanas_modal_a8.md  (11.1K)
+│   │   │   │   │       ├── encargo_claude_code_categoria_segunda_senal_a14.md  (16K)
+│   │   │   │   │       └── encargo_claude_code_categoria_suite_documentacion_a9.md  (15K)
+│   │   │   │   └── andamios/
+│   │   │   │       └── logs/
+│   │   │   │           ├── 20260925_alineamiento_motores_a1_log.md  (27K)
+│   │   │   │           ├── 20260925_alineamiento_motores_a2_log.md  (40.9K)
+│   │   │   │           ├── 20260925_ancho_y_despliegue_a7_log.md  (35.7K)
+│   │   │   │           ├── 20260925_contraste_a3_log.md  (31.2K)
+│   │   │   │           ├── 20260925_css_muerto_a10_log.md  (25.8K)
+│   │   │   │           ├── 20260925_defectos_narrativa_ui_a6_log.md  (43.9K)
+│   │   │   │           ├── 20260925_detalle_y_despliegue_a5_log.md  (13.7K)
+│   │   │   │           ├── 20260925_orden_trayectoria_a4_log.md  (14.5K)
+│   │   │   │           ├── 20260925_ordenacion_repositorio_a11_log.md  (37.3K)
+│   │   │   │           ├── 20260925_pestanas_modal_a8_log.md  (24.2K)
+│   │   │   │           ├── 20260925_suite_documentacion_a9_log.md  (28.6K)
+│   │   │   │           ├── 20260926_autorizacion_datos_y_pr_a11b_log.md  (44.7K)
+│   │   │   │           ├── 20260926_comentarios_huerfanos_css_a12_log.md  (31K)
+│   │   │   │           ├── 20260926_guarda_locale_a13_log.md  (34.9K)
+│   │   │   │           └── 20260926_segunda_senal_a14_log.md  (33.4K)
+│   │   │   └── 50_migracion_rutas.md  (7.36K)
+│   │   └── 50_indice_encargos.md  (2K)
 │   ├── estructura/
-│   │   ├── 20260926_100331_estructura.md  (14.8K)
-│   │   ├── 20260926_100331_estructura.txt  (14.9K)
 │   │   ├── 20260926_140130_estructura.md  (16.2K)
 │   │   ├── 20260926_140130_estructura.txt  (16.4K)
-│   │   ├── estructura_actual.md  (16.2K)
-│   │   └── estructura_actual.txt  (16.4K)
+│   │   ├── 20261210_083615_estructura.md  (12.6K)
+│   │   ├── 20261210_083615_estructura.txt  (12.8K)
+│   │   ├── estructura_actual.md  (12.6K)
+│   │   └── estructura_actual.txt  (12.8K)
 │   ├── suite/
 │   │   ├── arquitectura_general_slep_categoria_desempeno_standalone.html  (440K)
 │   │   ├── arquitectura_slep_categoria_desempeno_standalone.html  (442K)
@@ -227,12 +235,12 @@ slep_categoria_desempeno/
 
 | Extension | Archivos |
 |---|---|
-| md | 111 |
+| md | 114 |
 | r | 16 |
+| xlsx | 12 |
 | (sin extension) | 10 |
-| xlsx | 10 |
+| txt | 7 |
 | html | 6 |
-| txt | 6 |
 | js | 4 |
 | pdf | 4 |
 | parquet | 2 |
