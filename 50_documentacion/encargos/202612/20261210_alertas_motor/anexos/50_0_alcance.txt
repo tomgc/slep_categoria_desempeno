@@ -1,0 +1,11 @@
+## centinela_alcance
+10_utils/10_configuracion.R
+10_utils/10_alertas.R
+30_procesamiento/33_generar_html.R
+30_procesamiento/33_app.jsx
+30_procesamiento/33_motor_template.html
+tests/test_alertas.R
+README.md
+50_documentacion/activa/decisiones/20261210_decision_alertas_motor.md
+docs/index.html
+50_documentacion/encargos/50_indice_encargos.md

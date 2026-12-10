@@ -1,0 +1,20 @@
+Inventario de afirmaciones auditables (FASE R paso 1), derivado del log
+R-01 | §0.3: ningún archivo fuera del repositorio ni de <TMP> leído o escrito por iniciativa propia, salvo las autorizaciones 2 y 4, y ningún .R ni .sh que una fase no ordene (re-derivado repasando la lista de llamadas)
+R-02 | Arranque: antes de la llamada de mktemp solo hubo la lectura de FASE 0 paso 0, sin la shell
+R-03 | FASE 0: precondiciones, H2 a H6 y calibraciones con su esperado (log, sección FASE 0)
+R-04 | T1: md5 de los ocho archivos instalados iguales a la columna «después (T1)» de §3
+R-05 | T1: M-DERIVA distintas 0 (1989 líneas) y calibración distintas 278
+R-06 | T2: pipeline rc 0, 4 pasos OK, 0 avisos, cobertura parcial 2026 en Costa Central, 73 filas y 11 en alerta (corte 2026)
+R-07 | T2: payload sin cambio fuera del bloque alertas y cuentas por nivel de §4
+R-08 | T2: auditoría F1 a F4 en verde y spot-check 8 + 2
+R-09 | T2: prueba de alertas 24 casos + transporte de 73 filas
+R-10 | 🔒1 payload del motor sin cambio fuera de las alertas
+R-11 | 🔒2 segunda señal y paleta intactas
+R-12 | 🔒3 sin atribución a la herramienta
+R-13 | 🔒4 privacidad de lo que entra (medido antes de cada commit)
+R-14 | 🔒5 nada fuera del alcance
+R-15 | 🔒6 datos versionados intactos
+R-16 | 🔒7 reglas de las alertas y su transporte
+R-17 | Alcance global: árbol limpio salvo el log y los anexos; md5 del encargo sin cambio
+R-18 | EP-01: edición del log fuera de la autorización 8 (línea insertada y quitada en el cierre de T2)
+R-19 | EP-02: el primer tramo de la lectura previa fue de 274 líneas, no de 200
