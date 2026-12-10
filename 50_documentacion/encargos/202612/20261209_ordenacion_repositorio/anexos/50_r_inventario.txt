@@ -1,0 +1,21 @@
+Inventario de afirmaciones auditables (FASE R paso 1), derivado del log
+R-01 | §0.3: ningún archivo fuera del repositorio ni de <TMP> leído o escrito por iniciativa propia, salvo las autorizaciones 2 y 5, y ningún .R ni .sh que una fase no ordene
+R-02 | arranque: antes de la llamada de mktemp solo hubo la lectura de FASE 0 paso 0, sin la shell
+R-03 | T2: las cinco rutas de T2 están versionadas en _archivo/ (re-derivación (a))
+R-04 | T3: ningún binario queda versionado en 20_insumos/auxiliares (re-derivación (b))
+R-05 | T3: CLAUDE.md versionado (re-derivación (c))
+R-06 | T3: .gitignore de T3 igual a gitignore_final (re-derivación (d))
+R-07 | commits de la ordenación: asuntos de T2 y T4 (T3 sin commit por la rama del inventario) (re-derivación (e))
+R-08 | 🔒1 datos versionados intactos (vacío, esperados de T2 por la rama sin bloque 6)
+R-09 | 🔒2 pipeline sin cambios (vacío, esperados de T2)
+R-10 | 🔒3 sin atribución a la herramienta
+R-11 | 🔒4 privacidad de lo que entró (re-derivada sobre el diff hash_inicial..HEAD)
+R-12 | 🔒5 nada fuera del alcance
+R-13 | 🔒6 nada se borra del disco (disco 7)
+R-14 | alcance global: árbol limpio salvo expediente y registros de la sesión 33
+R-15 | md5 del encargo igual a encargo_md5
+R-16 | regresión: censo en cero con exceptuados 3
+R-17 | regresión: I10 (rama sin bloque 6)
+R-18 | control positivo de la auditoría: atrib, staged, alcance y _archivo en el árbol de partida
+R-19 | cifras de las secciones: censo inicial 4 desvíos, censo final 0, inventario inicial no corrió (rama), sello del escáner 20261210_083615
+R-20 | mediciones en tanda (EP-01, EP-02) y lecturas agrupadas

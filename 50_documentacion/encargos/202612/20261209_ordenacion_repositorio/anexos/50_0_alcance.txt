@@ -1,0 +1,21 @@
+## centinela_alcance
+.gitignore
+CLAUDE.md
+20_insumos/auxiliares/31_depurar_directorio_oficial.R
+30_procesamiento/31_depurar_directorio_oficial.R
+20_insumos/auxiliares/condiciones_uso_bd.doc
+20_insumos/auxiliares/glosas_directorio_oficial_ee.pdf
+20_insumos/auxiliares/rex_1440.pdf
+20_insumos/auxiliares/rex_1459.pdf
+20_insumos/auxiliares/rex_589.pdf
+50_documentacion/traspasos/.gitkeep
+_archivo/20261209/50_documentacion/traspasos/.gitkeep
+50_documentacion/activa/decisiones/20260613_decision_granularidad_matricula.docx
+_archivo/20261209/50_documentacion/activa/decisiones/20260613_decision_granularidad_matricula.docx
+_archivo/20260925/50_documentacion/activa/P-matricula-actual_alcance.md
+_archivo/20260925/50_documentacion/activa/P-matricula-grado_alcance.md
+_archivo/20260925/20_insumos/auxiliares/prompt_nuevo_proyecto_categoria_desempeno.md
+50_documentacion/activa/50_excepciones_estructura.md
+50_documentacion/activa/50_excepciones_versionado.md
+50_documentacion/activa/50_ordenacion_repositorio.md
+50_documentacion/encargos/50_indice_encargos.md
