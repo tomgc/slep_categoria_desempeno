@@ -9,7 +9,8 @@
 # Insumos : 10_utils/10_locale.R (copia identica de la plantilla del kit).
 # Salidas : ninguna; deja el proceso y su entorno en locale UTF-8, o aborta.
 # Declara ademas la vigencia de la Categoria por territorio (D-S33-9), que
-# leen 31, 32 y 33 y la auditoria de cifras.
+# leen 31, 32 y 33 y la auditoria de cifras, y el primer anio de las alertas
+# del motor (#20), que leen 10_utils/10_alertas.R, 33 y tests/test_alertas.R.
 # =============================================================================
 
 # Guarda de locale UTF-8: va ANTES que todo. Un proceso en locale C escribe
@@ -34,3 +35,8 @@ ANIO_VIGENTE_NACIONAL <- 2019L
 COBERTURA_PARCIAL <- list(
   "2026" = c("503")  # SLEP Costa Central (recoleccion por ficha, sesion 33)
 )
+
+# Alertas del motor (#20, sesion 34): se calculan solo para los anios de corte
+# desde este anio (el vigente nacional y los parciales). Un territorio cuyo anio
+# vigente es anterior muestra un aviso, sin alertas (decision del titular).
+ANIO_ALERTAS_DESDE <- 2026L

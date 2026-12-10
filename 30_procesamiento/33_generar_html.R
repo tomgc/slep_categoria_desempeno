@@ -20,8 +20,8 @@
 #
 # Flujo:
 #   1. Lee los 6 parquets.
-#   2. Construye el JSON: meta + catálogos + tres bloques columnares
-#      (territorial, sin_vigente, rbd).
+#   2. Construye el JSON: meta + catálogos + bloques columnares
+#      (territorial, sin_vigente, rbd, matricula y alertas).
 #   3. Comprime gzip + base64; el template descomprime en cliente con pako.
 #   4. Reemplaza placeholders __D3_INLINE__, __PAKO_INLINE__, __JSON_DATA__,
 #      __REACT_INLINE__, __REACTDOM_INLINE__ (React/ReactDOM internalizados en
@@ -52,6 +52,7 @@
 
 library(here)
 source(here::here("10_utils", "10_configuracion.R"))  # guarda de locale UTF-8 (POLITICA 5.2bis)
+source(here::here("10_utils", "10_alertas.R"))        # reglas de las alertas (#20)
 
 
 # ============================================================================
@@ -204,7 +205,8 @@ meta <- list(
   depe_labels = DEPE_LABELS,
   ense2_labels = ENSE2_LABELS,
   ense2_a_nivel = ENSE2_A_NIVEL,
-  cobertura_parcial = cobertura_lst
+  cobertura_parcial = cobertura_lst,
+  anio_alertas_desde = ANIO_ALERTAS_DESDE  # primer anio de corte de las alertas (#20)
 )
 
 # --- Catálogo de comunas ---
@@ -315,6 +317,27 @@ rbd_lst <- list(
   motivo      = df_rbd_ord$motivo_sin_categoria  # solo poblado en filas s/i (NA -> null)
 )
 
+# --- Alertas por establecimiento (#20, sesión 34) ---
+# Una fila por rbd x nivel con fila en el año de corte (categoría o s/i); alerta
+# NA si no está en ninguna. Los cortes, el universo y las reglas están en
+# 10_utils/10_alertas.R (alertas_de_cortes()).
+df_alertas <- alertas_de_cortes(df_rbd, df_slep)
+cortes <- sort(unique(df_alertas$anio))
+
+# I(): con una sola fila, auto_unbox convertiria cada vector en escalar.
+alertas_lst <- list(
+  rows         = nrow(df_alertas),
+  rbd          = I(df_alertas$rbd),
+  nivel        = I(df_alertas$nivel),
+  anio         = I(as.integer(df_alertas$anio)),
+  alerta       = I(df_alertas$alerta),          # NA -> null: sin alerta
+  seg          = I(as.integer(df_alertas$seg)),
+  tot          = I(as.integer(df_alertas$tot)),
+  ev           = I(as.integer(df_alertas$ev)),
+  interrupcion = I(df_alertas$interrupcion),
+  peldanos     = I(as.integer(df_alertas$peldanos))
+)
+
 # --- Matrícula por establecimiento × año × tipo de enseñanza ---
 # Grano distinto al de categoría (cod_ense2, no nivel). El cliente cruza este
 # bloque con rbd_lst: cod_ense2 2 -> categoría básica; 5,7 -> categoría media
@@ -375,6 +398,21 @@ chk_total_ee <- df_mat_ord |>
   dplyr::filter(n_tot > 1)
 stopifnot("matricula_total_ee no es constante dentro de rbd×anio" = nrow(chk_total_ee) == 0)
 
+# Control del bloque alertas (#20): dominio de la alerta, cortes declarados,
+# una fila por rbd x nivel x anio y conteos coherentes (seg y tot <= ev, salvo
+# seg en sin_categoria, que cuenta la racha previa al corte, tambien <= ev).
+stopifnot(
+  "alertas: alerta fuera del dominio" =
+    all(is.na(df_alertas$alerta) | df_alertas$alerta %in%
+          c("seguidas", "sin_categoria", "recaida", "primer_descenso", "descenso_sostenido")),
+  "alertas: anio antes de ANIO_ALERTAS_DESDE" = all(df_alertas$anio >= ANIO_ALERTAS_DESDE),
+  "alertas: filas duplicadas" =
+    !anyDuplicated(df_alertas[, c("rbd", "nivel", "anio")]),
+  "alertas: seg o tot mayores que ev" =
+    all(df_alertas$seg <= df_alertas$ev & df_alertas$tot <= df_alertas$ev),
+  "alertas: filas no calzan con el bloque" = alertas_lst$rows == nrow(df_alertas)
+)
+
 
 # ============================================================================
 # Bloque 5 — Serializar y comprimir
@@ -389,7 +427,8 @@ json_root <- list(
   territorial      = territorial_lst,
   sin_vigente      = sin_vigente_lst,
   rbd              = rbd_lst,
-  matricula        = matricula_lst
+  matricula        = matricula_lst,
+  alertas          = alertas_lst
 )
 
 json_str <- jsonlite::toJSON(
@@ -529,6 +568,9 @@ for (cp in cobertura_lst) {
                   paste(cp$nombre_slep, collapse = ", ")))
 }
 message(sprintf("  A\u00f1o matr\u00edcula: %d", meta$anio_matricula_vigente))
+message(sprintf("  Alertas:       %d filas, %d en alerta (cortes: %s)",
+                alertas_lst$rows, sum(!is.na(df_alertas$alerta)),
+                if (length(cortes) == 0) "ninguno" else paste(cortes, collapse = ", ")))
 message(sprintf("  Peso HTML:     %.0f KB", tamano_kb))
 message("")
 message(sprintf("33_generar_html.R: OK. Producto en %s, copia en docs/index.html",
