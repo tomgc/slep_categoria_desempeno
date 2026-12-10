@@ -17,6 +17,8 @@
 #   - slep:     EE en algun SLEP (join con sleps_chile). Un RBD <= 1 SLEP.
 #   - nacional: TODOS los EE (con y sin match territorial).
 #   - Distribucion: SOLO las 4 categorias reales. s/i va aparte.
+#   - Anios de cobertura parcial (COBERTURA_PARCIAL, 10_configuracion.R, que
+#     carga el orquestador): solo las celdas de los SLEP declarados (D-S33-9).
 #   - Llaves siempre character.
 #
 # Convenciones del proyecto: dplyr:: prefijado, here::, pipe nativo, .by=.
@@ -41,6 +43,30 @@ AUD_TOL_PCT <- 1e-9
 # hermano): una celda conocida que debe mantenerse estable entre builds.
 AUD_REF_ENTIDAD <- "Costa Central"
 AUD_REF_NIVEL   <- "basica"
+
+
+# --- Cobertura parcial (D-S33-9). La declaracion es la de 10_configuracion.R
+#     (dato, no logica); el filtro se escribe aqui con codigo distinto al de
+#     filtrar_cobertura() del paso 32 (semi_join en vez de paste + %in%). -------
+aud_anios_parciales <- function() as.integer(names(COBERTURA_PARCIAL))
+
+aud_quitar_parciales <- function(df) {
+  anios_p <- aud_anios_parciales()
+  if (length(anios_p) == 0) return(df)
+  permitidas <- tibble::tibble(
+    tipo_entidad = "slep",
+    cod_entidad  = unlist(COBERTURA_PARCIAL, use.names = FALSE),
+    anio         = rep(anios_p, lengths(COBERTURA_PARCIAL))
+  )
+  dplyr::bind_rows(
+    dplyr::filter(df, !(.data$anio %in% anios_p)),
+    dplyr::semi_join(
+      dplyr::filter(df, .data$anio %in% anios_p),
+      permitidas,
+      by = c("tipo_entidad", "cod_entidad", "anio")
+    )
+  )
+}
 
 
 # --- Mapa de region (replica del paso 32; un EE conserva su region aunque no
@@ -158,7 +184,8 @@ aud_construir_territorial_B <- function(df_cat, df_com, df_slep) {
     ) |>
     aud_recalcular_distribucion()
 
-  dplyr::bind_rows(b_comuna, b_slep, b_region, b_nacional)
+  dplyr::bind_rows(b_comuna, b_slep, b_region, b_nacional) |>
+    aud_quitar_parciales()
 }
 
 
@@ -231,7 +258,8 @@ aud_construir_sin_vigente_B <- function(df_cat, df_com, df_slep) {
     ) |>
     contar_sv()
 
-  dplyr::bind_rows(sv_comuna, sv_slep, sv_region, sv_nacional)
+  dplyr::bind_rows(sv_comuna, sv_slep, sv_region, sv_nacional) |>
+    aud_quitar_parciales()
 }
 
 

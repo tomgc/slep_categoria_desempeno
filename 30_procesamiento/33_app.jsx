@@ -42,7 +42,18 @@
 const CatData = (function () {
   const M = DATA.meta;
   const YEARS = M.anios.slice().sort((a, b) => a - b);
-  const ANIO_VIGENTE = M.anio_vigente;
+  const ANIO_VIGENTE = M.anio_vigente; // vigente nacional
+  // Cobertura parcial (D-S33-9): un año con datos solo para algunos SLEP. Ahí y
+  // en sus establecimientos ese año es el vigente; en comunas, regiones, el país
+  // y los demás SLEP manda el vigente nacional (ANIO_VIGENTE).
+  const COBERTURA = (M.cobertura_parcial || []).map((c) => ({
+    anio: c.anio,
+    sleps: new Set((c.cod_slep || []).map(String)),
+    nombres: (c.nombre_slep || []).slice(),
+  }));
+  const ANIOS_PARCIALES = new Set(COBERTURA.map((c) => c.anio));
+  // Años con cobertura nacional completa: la serie común a todo territorio.
+  const YEARS_BASE = YEARS.filter((y) => !ANIOS_PARCIALES.has(y));
   // Anio vigente de matricula (tamano), separado del de categoria. La tarjeta
   // de tamano de la fila de EE usa este; la trayectoria/serie usan ANIO_VIGENTE.
   const ANIO_MAT_VIGENTE = M.anio_matricula_vigente || M.anio_vigente;
@@ -97,6 +108,35 @@ const CatData = (function () {
     });
     return Array.from(by.values()).sort((a, b) => a.nom.localeCompare(b.nom, "es"));
   })();
+
+  // RBD -> años parciales que lo cubren (por su SLEP declarado).
+  const RBD_PARCIALES = new Map();
+  (DATA.sleps || []).forEach((r) => {
+    COBERTURA.forEach((c) => {
+      if (!c.sleps.has(String(r.cod_slep))) return;
+      const k = String(r.rbd);
+      if (!RBD_PARCIALES.has(k)) RBD_PARCIALES.set(k, []);
+      if (!RBD_PARCIALES.get(k).includes(c.anio)) RBD_PARCIALES.get(k).push(c.anio);
+    });
+  });
+
+  // Años parciales que cubren por completo a una entidad: un SLEP declarado o
+  // un establecimiento de uno. Comunas y regiones nunca (D-S33-9, opción A).
+  function aniosParcialesDe(entity) {
+    if (!entity) return [];
+    if (entity.kind === "slep")
+      return COBERTURA.filter((c) => c.sleps.has(String(entity.cod))).map((c) => c.anio);
+    if (entity.kind === "establecimiento")
+      return (RBD_PARCIALES.get(String(entity.cod)) || []).slice();
+    return [];
+  }
+  // Años de la serie de una entidad y su año vigente (el más reciente).
+  function aniosDe(entity) {
+    return YEARS_BASE.concat(aniosParcialesDe(entity)).sort((a, b) => a - b);
+  }
+  function anioVigenteDe(entity) {
+    return Math.max(ANIO_VIGENTE, ...aniosParcialesDe(entity));
+  }
 
   // ---- Índice territorial: (tipo|cod|nivel|anio) -> {categoria: {n_ee, pct}, total} ----
   const T = DATA.territorial;
@@ -245,11 +285,11 @@ const CatData = (function () {
     return out.sort((a, b) => a.cod_ense2.localeCompare(b.cod_ense2));
   }
 
-  // Serie de matrícula del nivel (básica|media) a lo largo de todos los años
-  // disponibles, ascendente. Cada item: {anio, mat} (mat puede ser null si el EE
-  // no tiene ese nivel ese año). Insumo para la evolución de tamaño en la ficha.
+  // Serie de matrícula del nivel (básica|media) a lo largo de los años con
+  // cobertura nacional, ascendente. Cada item: {anio, mat} (mat puede ser null si
+  // el EE no tiene ese nivel ese año). Insumo para la evolución de tamaño.
   function matriculaSerieNivel(rbd, nivel) {
-    return YEARS.map((y) => ({
+    return YEARS_BASE.map((y) => ({
       anio: y,
       mat: matriculaNivel(rbd, nivel, y),
     }));
@@ -289,21 +329,24 @@ const CatData = (function () {
   })();
 
   // Lista de EE de una entidad en un nivel, con categoría vigente y trayectoria.
-  // Solo EE que tienen alguna medición en ese nivel.
+  // Solo EE que tienen alguna medición en ese nivel. Años y vigente son los de
+  // la entidad consultada (D-S33-9).
   function getEstablecimientos(entity, nivel) {
     const rbds = rbdsDeEntidad(entity);
+    const anios = aniosDe(entity);
+    const anioVig = anioVigenteDe(entity);
     const out = [];
     rbds.forEach((rbd) => {
       const traj = RBD_TRAJ.get(rbd + "|" + nivel);
       if (!traj) return; // este EE no rinde este nivel
       const mtraj = RBD_MOTIVO.get(rbd + "|" + nivel) || null;
       const m = RBD_META.get(rbd);
-      const serie = YEARS.map((y) => ({
+      const serie = anios.map((y) => ({
         anio: y,
         categoria: traj.has(y) ? traj.get(y) : null,
         motivo: mtraj && mtraj.has(y) ? mtraj.get(y) : null,
       }));
-      const vigente = traj.has(ANIO_VIGENTE) ? traj.get(ANIO_VIGENTE) : null;
+      const vigente = traj.has(anioVig) ? traj.get(anioVig) : null;
       out.push({
         rbd,
         nom: m.nom || "RBD " + rbd,
@@ -311,6 +354,7 @@ const CatData = (function () {
         cod_com: m.cod_com,
         cod_depe2: m.cod_depe2,
         vigente,
+        anio_vigente: anioVig,
         serie,
         nivel,
         mat_nivel_vig: matriculaNivel(rbd, nivel, ANIO_MAT_VIGENTE),
@@ -353,7 +397,12 @@ const CatData = (function () {
   }
   return {
     YEARS,
+    YEARS_BASE,
     ANIO_VIGENTE,
+    COBERTURA,
+    aniosParcialesDe,
+    aniosDe,
+    anioVigenteDe,
     ANIO_MAT_VIGENTE,
     CATEGORIAS,
     CAT_COLORS,
@@ -389,6 +438,26 @@ function fmtInt(v) {
   if (v == null) return "—";
   return v.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
 }
+// Años como tramos: [2016, 2017, 2018, 2019, 2026] -> "2016–2019 y 2026".
+function fmtRangoAnios(anios) {
+  const tramos = [];
+  anios
+    .slice()
+    .sort((a, b) => a - b)
+    .forEach((y) => {
+      const t = tramos[tramos.length - 1];
+      if (t && y === t[1] + 1) t[1] = y;
+      else tramos.push([y, y]);
+    });
+  const txt = tramos.map((t) => (t[0] === t[1] ? String(t[0]) : t[0] + "–" + t[1]));
+  if (txt.length <= 1) return txt[0] || "";
+  return txt.slice(0, -1).join(", ") + " y " + txt[txt.length - 1];
+}
+// Nombres de SLEP en prosa: "el SLEP A" o "los SLEP A y B".
+function fmtSleps(nombres) {
+  if (nombres.length === 1) return "el SLEP " + nombres[0];
+  return "los SLEP " + nombres.slice(0, -1).join(", ") + " y " + nombres[nombres.length - 1];
+}
 
 // ============================================================
 // Narrativa territorial — arma el párrafo de resumen por composición.
@@ -396,13 +465,20 @@ function fmtInt(v) {
 // <strong>). Maneja casos borde: categorías con 0 EE se omiten; el sujeto
 // cambia según el tipo de entidad. La matrícula contrasta desempeño "Medio
 // o Alto" vs "Insuficiente" (Medio-Bajo se omite del párrafo de matrícula);
-// anclada a la matrícula vigente (2025), la categoría sigue siendo 2019.
+// anclada a la matrícula vigente (2025); la categoría es la del año vigente de
+// la entidad (2026 en un SLEP con cobertura parcial, 2019 en el resto).
 // Los porcentajes de matrícula se calculan sobre el total del nivel, así que
 // al omitir Medio-Bajo los dos tramos no suman 100% (queda implícito).
 // ============================================================
 function narrativaTerritorial(entity, nivel, dist, porCat) {
   const nivelLbl = CatData.NIVELES[nivel] || nivel;
-  const anioCat = CatData.ANIO_VIGENTE; // 2019
+  const anioCat = CatData.anioVigenteDe(entity);
+  // Cola de la frase 1: fuera de la cobertura parcial, el año vigente ya no es
+  // el más reciente con alguna clasificación, sino el último nacional.
+  const colaAnio =
+    CatData.COBERTURA.length > 0 && CatData.aniosParcialesDe(entity).length === 0
+      ? ", el último año con categorización para todo el país."
+      : ", el año más reciente para el cual existe una clasificación.";
   const anioMat = CatData.ANIO_MAT_VIGENTE; // 2025
   const total = dist.total;
   let kk = 0;
@@ -466,7 +542,7 @@ function narrativaTerritorial(entity, nivel, dist, porCat) {
     bNom(entity.nom),
     " tiene " + nivelLbl + " categorizada al año ",
     b(anioCat),
-    ", el año más reciente para el cual existe una clasificación.",
+    colaAnio,
   ] : [
     sujetoPre,
     bNom(entity.nom),
@@ -480,7 +556,7 @@ function narrativaTerritorial(entity, nivel, dist, porCat) {
       (total === 1 ? "categorizado" : "categorizados") +
       " al año ",
     b(anioCat),
-    ", el año más reciente para el cual existe una clasificación.",
+    colaAnio,
   ];
 
   // Frase 2: distribución por categoría, omitiendo las de 0 EE.
@@ -593,7 +669,9 @@ function Header() {
             <span className="app-title-sub"> — distribución de establecimientos</span>
           </h1>
           <p className="app-subtitle">
-            Datos 2016–2019 · Sistema de Aseguramiento de la Calidad de la Educación
+            {"Datos " +
+              fmtRangoAnios(CatData.YEARS) +
+              " · Sistema de Aseguramiento de la Calidad de la Educación"}
           </p>
           <p className="app-objective">
             Herramienta de análisis interno del SLEP Costa Central para visualizar cómo se
@@ -601,6 +679,19 @@ function Header() {
             Medio, Medio-Bajo, Insuficiente), comparando comunas, SLEPs, regiones o un
             establecimiento individual.
           </p>
+          {/* #15 (D-S33-9): aviso de cobertura parcial, uno por año parcial */}
+          {CatData.COBERTURA.map((c) => (
+            <p key={c.anio} className="app-aviso-cobertura" role="note">
+              <strong>{"Cobertura parcial de " + c.anio + ":"}</strong>
+              {" la Categoría de Desempeño " +
+                c.anio +
+                " está incorporada solo para " +
+                fmtSleps(c.nombres) +
+                " y sus establecimientos, donde es el año vigente. El resto del país, incluidas sus comunas y regiones, mantiene " +
+                CatData.ANIO_VIGENTE +
+                " como año vigente hasta que se incorpore la base nacional."}
+            </p>
+          ))}
         </div>
       </div>
     </header>
@@ -961,7 +1052,7 @@ function alturaTrayectoria(categoria) {
   const i = CatData.CATEGORIAS.indexOf(categoria);
   return TRAJ_ALTURA_BASE + (i < 0 ? 0 : i) * TRAJ_ALTURA_PASO;
 }
-function Trayectoria({ serie }) {
+function Trayectoria({ serie, anioVigente }) {
   // a4-O1: orden cronológico ascendente: el año más antiguo primero, el vigente al final.
   const ordenada = serie.slice().sort((a, b) => a.anio - b.anio);
   return (
@@ -969,7 +1060,7 @@ function Trayectoria({ serie }) {
       {ordenada.map((p, idx) => {
         const esSi = p.categoria == null || p.categoria === "s/i";
         const color = esSi ? null : CatData.CAT_COLORS[p.categoria];
-        const esVigente = p.anio === CatData.ANIO_VIGENTE;
+        const esVigente = p.anio === anioVigente;
         return (
           <span key={p.anio} className="traj-year">
             <span className={"traj-year-lbl" + (esVigente ? " is-vigente" : "")}>{p.anio}</span>
@@ -1063,7 +1154,7 @@ function EeRow({ ee }) {
             )}
           </span>
         </span>
-        <Trayectoria serie={ee.serie} />
+        <Trayectoria serie={ee.serie} anioVigente={ee.anio_vigente} />
       </div>
       {open && (
         <div className="ee-detail">
@@ -1073,7 +1164,7 @@ function EeRow({ ee }) {
               const sinMedicion = p.categoria == null;
               const esSi = sinMedicion || p.categoria === "s/i";
               const color = esSi ? null : CatData.CAT_COLORS[p.categoria];
-              const esVigente = p.anio === CatData.ANIO_VIGENTE;
+              const esVigente = p.anio === ee.anio_vigente;
               let txt;
               if (sinMedicion) txt = "Sin medición";
               else if (p.categoria === "s/i")
@@ -1249,7 +1340,7 @@ function CatColumn({ categoria, stat, establecimientos, matTotal }) {
 // ============================================================
 // Sección sin categoría vigente
 // ============================================================
-function SinVigente({ sv, listaEE, listaSinMedicion }) {
+function SinVigente({ sv, listaEE, listaSinMedicion, anio }) {
   const motivos = Object.keys(sv);
   const total = motivos.reduce((a, m) => a + sv[m], 0);
   const lista = listaEE || [];
@@ -1261,7 +1352,7 @@ function SinVigente({ sv, listaEE, listaSinMedicion }) {
       <p className="sin-vigente-sub">
         {/* a1-F01: plural concordante */}
         {fmtInt(total)} {total === 1 ? "establecimiento" : "establecimientos"} sin categoría en{" "}
-        {CatData.ANIO_VIGENTE} (conteo oficial).{" "}
+        {anio} (conteo oficial).{" "}
         {total === 1 ? "No entra" : "No entran"} en la distribución de las cuatro categorías.
       </p>
       {motivos.length > 0 && (
@@ -1289,7 +1380,7 @@ function SinVigente({ sv, listaEE, listaSinMedicion }) {
       {listaSM.length > 0 && (
         <div className="sin-vigente-lista">
           <span className="sin-vigente-lista-head">
-            Sin categoría de desempeño en {CatData.ANIO_VIGENTE} ({fmtInt(listaSM.length)}) · click
+            Sin categoría de desempeño en {anio} ({fmtInt(listaSM.length)}) · click
             para ver su trayectoria
           </span>
           <ul className="cat-col-list sin-vigente-ul">
@@ -1408,6 +1499,7 @@ function distEntidadComparativa(entity, nivel, depActiva) {
     total: categorizados,
     sinVigente,
     matTotalNivel,
+    anio: CatData.anioVigenteDe(entity), // año vigente de la entidad (D-S33-9)
   };
 }
 function ComparativaSheet({ nivel, depActiva, onDepChange }) {
@@ -1567,7 +1659,7 @@ function ComparativaSheet({ nivel, depActiva, onDepChange }) {
                   >
                     {col.entity.nom}
                     <span className="cmp-th-kind">
-                      {KIND_LBL[col.entity.kind] || col.entity.kind}
+                      {(KIND_LBL[col.entity.kind] || col.entity.kind) + " · " + col.dist.anio}
                     </span>
                   </th>
                 ))}
@@ -1649,7 +1741,7 @@ function ComparativaSheet({ nivel, depActiva, onDepChange }) {
                 >
                   {/* a2-T2.2 (F09-B): esta fila suma s/i y sin medición; su rótulo lo dice
                       (la caja de la vista por territorio sigue siendo el conteo oficial). */}
-                  Sin categoría en {CatData.ANIO_VIGENTE} (incluye sin medición)
+                  Sin categoría en el año vigente (incluye sin medición)
                 </td>
                 {cols.map((col, ci) => (
                   <td
@@ -1698,6 +1790,15 @@ function ComparativaSheet({ nivel, depActiva, onDepChange }) {
 // ============================================================
 function NotasMetodologicas() {
   const [abierto, setAbierto] = React.useState(false);
+  // Texto de la vigencia por territorio (D-S33-9) y de la cobertura parcial.
+  const parciales = CatData.COBERTURA;
+  const textoVigencia =
+    parciales.length === 0
+      ? String(CatData.ANIO_VIGENTE)
+      : parciales.map((c) => c.anio + " en " + fmtSleps(c.nombres) + " y sus establecimientos").join("; ") +
+        "; " +
+        CatData.ANIO_VIGENTE +
+        " en el resto del país";
   return (
     <footer className="app-footer">
       <button
@@ -1827,12 +1928,12 @@ function NotasMetodologicas() {
             <div className="note">
               <h4>Categoría vigente</h4>
               <p>
-                La categoría que se muestra para cada establecimiento es la de su
-                <b> último año disponible</b> ({CatData.ANIO_VIGENTE}). La trayectoria histórica a
-                la derecha de cada fila muestra la categoría año a año.
+                La categoría que se muestra para cada establecimiento es la del
+                <b> año vigente del territorio consultado</b> ({textoVigencia}). La trayectoria
+                histórica a la derecha de cada fila muestra la categoría año a año.
               </p>
               <p>
-                Los establecimientos <b>sin categoría en el último año</b> (por ejemplo, los que no
+                Los establecimientos <b>sin categoría en el año vigente</b> (por ejemplo, los que no
                 rindieron las evaluaciones requeridas ese año) se reportan aparte y{" "}
                 <b>no entran en el denominador</b> de la distribución. Por eso cada territorio
                 informa, junto a su total categorizado, el número de establecimientos sin categoría
@@ -1842,25 +1943,37 @@ function NotasMetodologicas() {
             <div className="note">
               <h4>Cobertura temporal</h4>
               <p>
-                La serie cubre <b>2016 a 2019</b>. La Categoría de Desempeño en enseñanza básica
-                está disponible desde 2016 y en enseñanza media desde 2017. La enseñanza básica y la
-                media <b>nunca se combinan</b> en una misma cifra: el selector de nivel gobierna
-                toda la vista.
+                La serie cubre <b>{fmtRangoAnios(CatData.YEARS)}</b>. La Categoría de Desempeño en
+                enseñanza básica está disponible desde 2016 y en enseñanza media desde 2017. La
+                enseñanza básica y la media <b>nunca se combinan</b> en una misma cifra: el
+                selector de nivel gobierna toda la vista.
               </p>
+              {parciales.map((c) => (
+                <p key={c.anio}>
+                  El año <b>{c.anio}</b> tiene <b>cobertura parcial</b>: en esta versión incluye
+                  solo {fmtSleps(c.nombres)}, con la categoría recopilada desde la ficha de cada
+                  establecimiento en el portal de la Agencia. El resto del país se incorporará
+                  cuando se disponga de la base nacional.
+                </p>
+              ))}
               <p>
                 El <b>Simce 2019</b> se aplicó sin condiciones óptimas (estallido social) y se
-                mantuvo la última categoría sin consecuencias. En{" "}
-                <b>2020 y 2021 no hubo categorización</b> por la suspensión del Simce durante la
-                pandemia, y el{" "}<b>Simce 2022</b>, aunque se aplicó, no se usó para ordenar. La
-                próxima categorización se realizará con los <b>resultados del Simce 2025</b>, una
-                vez que la Agencia de Calidad los procese y publique.
+                mantuvo la última categoría sin consecuencias. En <b>2020</b> se repitió la
+                categoría de 2019 (misma base de cálculo) y <b>entre 2021 y 2025 no hubo una
+                nueva categorización</b>; el <b>Simce 2022</b>, aunque se aplicó, no se usó para
+                ordenar. La <b>Categoría de Desempeño 2026</b> se calculó con resultados hasta
+                2025.
               </p>
             </div>
           </div>
           <div className="notes-sources">
-            Fuente: Agencia de Calidad de la Educación, Categoría de Desempeño por establecimiento
-            (enseñanza básica y media), 2016–2019. Información pública disponible en el portal de la
-            Agencia.
+            {"Fuente: Agencia de Calidad de la Educación, Categoría de Desempeño por establecimiento (enseñanza básica y media), " +
+              fmtRangoAnios(CatData.YEARS_BASE) +
+              ", bases públicas" +
+              parciales
+                .map((c) => "; " + c.anio + ", ficha de cada establecimiento en el portal de la Agencia, recopilada para " + fmtSleps(c.nombres))
+                .join("") +
+              ". Información pública disponible en el portal de la Agencia."}
           </div>
         </div>
       )}
@@ -1893,7 +2006,8 @@ function App() {
   const [hoja, setHoja] = React.useState("territorio"); // territorio | comparar
   const [cmpDep, setCmpDep] = React.useState(null); // null = todas las dependencias
 
-  const sv = CatData.getSinVigente(entity.kind, entity.cod, nivel, CatData.ANIO_VIGENTE);
+  const anioVig = CatData.anioVigenteDe(entity); // año vigente de la entidad (D-S33-9)
+  const sv = CatData.getSinVigente(entity.kind, entity.cod, nivel, anioVig);
   const establecimientos = CatData.getEstablecimientos(entity, nivel);
 
   // Comunas presentes en la entidad (para el filtro).
@@ -1953,8 +2067,8 @@ function App() {
   // Población coherente con el conteo del parquet.
   const sinVigenteEE = eeVisibles.filter((ee) => ee.vigente === "s/i");
 
-  // EE sin medición en el año vigente (vigente null: no tienen fila 2019 en su
-  // trayectoria). Bucket distinto de "s/i"; no entra en el conteo del parquet
+  // EE sin medición en el año vigente (vigente null: no tienen fila de ese año
+  // en su trayectoria). Bucket distinto de "s/i"; no entra en el conteo del parquet
   // ni en la distribución de las cuatro categorías. Solo navegación.
   const sinMedicionEE = eeVisibles.filter((ee) => ee.vigente === null);
   const toggle = (setter) => (cod) =>
@@ -2023,7 +2137,7 @@ function App() {
           />
           <div className="traj-legend">
             <span className="traj-legend-head">
-              Trayectoria {CatData.YEARS[0]}–{CatData.YEARS[CatData.YEARS.length - 1]}
+              {"Trayectoria " + fmtRangoAnios(CatData.aniosDe(entity))}
             </span>
             <div className="traj-legend-items">
               {CatData.CATEGORIAS.map((c) => (
@@ -2059,7 +2173,12 @@ function App() {
               />
             ))}
           </div>
-          <SinVigente sv={sv} listaEE={sinVigenteEE} listaSinMedicion={sinMedicionEE} />
+          <SinVigente
+            sv={sv}
+            listaEE={sinVigenteEE}
+            listaSinMedicion={sinMedicionEE}
+            anio={anioVig}
+          />
         </main>
       ) : (
         <main className="app-main">
@@ -2067,7 +2186,7 @@ function App() {
             <span className="terr-summary-name">Comparación entre territorios</span>
             <span className="terr-summary-meta">
               Distribución de establecimientos por categoría · conteo de EE ·{" "}
-              {CatData.NIVELES[nivel]} · año {CatData.ANIO_VIGENTE}
+              {CatData.NIVELES[nivel]} · año vigente de cada territorio (bajo su nombre)
             </span>
           </div>
           <ComparativaSheet nivel={nivel} depActiva={cmpDep} onDepChange={setCmpDep} />

@@ -29,6 +29,8 @@
 
 library(here)
 
+# Guarda de locale y declaracion de la cobertura parcial (COBERTURA_PARCIAL).
+source(here::here("10_utils", "10_configuracion.R"))
 source(here::here("tests", "auditar_cifras_helpers.R"))
 
 
@@ -135,7 +137,8 @@ aud_familia("F3", "Cierre por-EE: nacional = EE distintos del crudo", function()
                      n_ee_A = as.integer(n_ee))
 
   nac_C <- df_cat |>
-    dplyr::filter(.data$categoria %in% AUD_CAT_REALES) |>
+    dplyr::filter(.data$categoria %in% AUD_CAT_REALES,
+                  !(.data$anio %in% aud_anios_parciales())) |>
     dplyr::summarise(n_ee_C = dplyr::n_distinct(rbd),
                      .by = c(nivel, anio, categoria)) |>
     dplyr::mutate(anio = as.integer(anio))
@@ -153,7 +156,7 @@ aud_familia("F3", "Cierre por-EE: nacional = EE distintos del crudo", function()
     estado  = if (nrow(disc) == 0) "OK" else "FALLA",
     n_disc  = nrow(disc),
     detalle = if (nrow(disc) > 0) utils::head(disc, 20) else NULL,
-    nota    = "n_distinct(rbd) por nivel x anio x categoria == n_ee nacional del parquet."
+    nota    = "n_distinct(rbd) por nivel x anio x categoria == n_ee nacional del parquet (sin los anios de cobertura parcial, sin celda nacional)."
   )
 })
 

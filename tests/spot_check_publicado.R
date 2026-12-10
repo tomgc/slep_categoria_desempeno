@@ -28,14 +28,17 @@ library(here)
 
 # --- Celdas ancla a verificar (lista de constantes nombradas) ---------------
 # Cobertura representativa: ambos niveles (basica/media), extremos del rango
-# temporal (2016 y 2019) y varias categorias. Todas de tipo "slep".
+# temporal (2016 y 2019), el anio de cobertura parcial 2026 (D-S33-9) y varias
+# categorias. Todas de tipo "slep".
 SPOT_CELDAS <- list(
   list(tipo = "slep", nom = "Costa Central", nivel = "basica", anio = 2019L, categoria = "MEDIO"),
   list(tipo = "slep", nom = "Costa Central", nivel = "basica", anio = 2019L, categoria = "INSUFICIENTE"),
   list(tipo = "slep", nom = "Costa Central", nivel = "basica", anio = 2016L, categoria = "MEDIO"),
   list(tipo = "slep", nom = "Costa Central", nivel = "media",  anio = 2019L, categoria = "MEDIO"),
   list(tipo = "slep", nom = "Costa Central", nivel = "media",  anio = 2019L, categoria = "ALTO"),
-  list(tipo = "slep", nom = "Costa Central", nivel = "media",  anio = 2019L, categoria = "INSUFICIENTE")
+  list(tipo = "slep", nom = "Costa Central", nivel = "media",  anio = 2019L, categoria = "INSUFICIENTE"),
+  list(tipo = "slep", nom = "Costa Central", nivel = "basica", anio = 2026L, categoria = "MEDIO"),
+  list(tipo = "slep", nom = "Costa Central", nivel = "media",  anio = 2026L, categoria = "MEDIO-BAJO")
 )
 
 SPOT_CAT_REALES <- c("ALTO", "MEDIO", "MEDIO-BAJO", "INSUFICIENTE")
@@ -47,7 +50,9 @@ SPOT_CAT_REALES <- c("ALTO", "MEDIO", "MEDIO-BAJO", "INSUFICIENTE")
 # No llevan campo `categoria`: se verifica la ausencia del nivel/anio completo,
 # no de una categoria puntual.
 SPOT_AUSENCIAS <- list(
-  list(tipo = "slep", nom = "Costa Central", nivel = "media", anio = 2016L)
+  list(tipo = "slep", nom = "Costa Central", nivel = "media", anio = 2016L),
+  # 2026 tiene cobertura parcial: un SLEP no declarado no tiene datos ni celda.
+  list(tipo = "slep", nom = "Marga Marga", nivel = "basica", anio = 2026L)
 )
 
 

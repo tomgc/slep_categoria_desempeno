@@ -1,13 +1,15 @@
 # 31_leer_normalizar.R
 # ----------------------------------------------------------------------------
-# Lee los 7 xlsx de Categoria de Desempeno en 20_insumos/ (cdb 2016-2019,
-# cdm 2017-2019), normaliza la categoria a 5 valores, cruza con el directorio
-# oficial para recuperar territorio y dependencia, y emite el parquet unico:
+# Lee los 9 xlsx de Categoria de Desempeno en 20_insumos/ (cdb 2016-2019 y
+# 2026, cdm 2017-2019 y 2026), normaliza la categoria a 5 valores, cruza con el
+# directorio oficial para recuperar territorio y dependencia, y emite el
+# parquet unico:
 #
 #   40_salidas/intermedios/categoria_rbd.parquet
 #
 # Esquema final (9 columnas):
-#   anio                  integer    2016-2019 (basica) / 2017-2019 (media)
+#   anio                  integer    2016-2019 y 2026 (basica) / 2017-2019 y
+#                                    2026 (media); 2026 con cobertura parcial
 #   nivel                 character  "basica" | "media"
 #   rbd                   character
 #   categoria             character  ALTO | MEDIO | MEDIO-BAJO | INSUFICIENTE | s/i
@@ -20,9 +22,16 @@
 # Llave del dato: rbd x nivel x anio (una fila por combinacion). Los niveles
 # basica y media NUNCA se mezclan (invariante 0).
 #
-# Lectura por HEADER, jamas por posicion. Los 7 archivos tienen dos ordenes
-# de columnas distintos (esquema A: 2016-2018; esquema B: 2019), pero todos
-# con headers correctos. clean_names() + seleccion por nombre resuelve ambos.
+# Lectura por HEADER, jamas por posicion. Los archivos tienen dos ordenes
+# de columnas distintos (esquema A: 2016-2018; esquema B: 2019 y 2026), pero
+# todos con headers correctos. clean_names() + seleccion por nombre resuelve
+# ambos.
+#
+# Anios con cobertura parcial (COBERTURA_PARCIAL, 10_configuracion.R; D-S33-9):
+# 2026 solo trae los establecimientos de los SLEP declarados (recoleccion por
+# ficha, sesion 33). La validacion 6.6 detiene el paso si un RBD de ese anio no
+# pertenece a un SLEP declarado, y el bloque 1 lo detiene si aparece en
+# 20_insumos/ un anio que ANIOS_* no declara.
 #
 # RBDs sin match en el directorio (EE cerrado en 2025, ausente del snapshot)
 # NO se descartan: se marcan con sin_match_directorio implicito (territorio NA)
@@ -43,9 +52,10 @@ library(fs)
 # Constantes y parametros
 # ============================================================================
 
-# Cobertura esperada por nivel (traspaso v01, seccion 9).
-ANIOS_BASICA <- 2016:2019
-ANIOS_MEDIA  <- 2017:2019
+# Cobertura esperada por nivel (traspaso v01, seccion 9; 2026 desde el
+# traspaso v33, con cobertura parcial segun COBERTURA_PARCIAL).
+ANIOS_BASICA <- c(2016:2019, 2026L)
+ANIOS_MEDIA  <- c(2017:2019, 2026L)
 
 # Mapeo de categoria cruda -> categoria normalizada (5 valores).
 # Decision 4: MEDIO-BAJO (NUEVO) colapsa en MEDIO-BAJO (antiguedad del EE, no
@@ -76,6 +86,15 @@ df_estab <- arrow::read_parquet(ruta_estab) |>
   dplyr::mutate(rbd = as.character(rbd))
 
 message(sprintf("    OK: %d establecimientos en el directorio.", nrow(df_estab)))
+
+# Mapa RBD -> SLEP, solo para validar los anios de cobertura parcial (6.6).
+ruta_slep <- here::here("40_salidas", "intermedios", "sleps_chile.parquet")
+if (!file.exists(ruta_slep)) {
+  stop("Falta sleps_chile.parquet. Corre antes 30_construir_auxiliares.R.")
+}
+mapa_slep <- arrow::read_parquet(ruta_slep) |>
+  dplyr::transmute(rbd = as.character(rbd), cod_slep = as.character(cod_slep)) |>
+  dplyr::distinct()
 
 
 # ============================================================================
@@ -115,6 +134,17 @@ if (length(faltan_basica) > 0) {
 }
 if (length(faltan_media) > 0) {
   stop(sprintf("Media: faltan anios %s", paste(faltan_media, collapse = ", ")))
+}
+
+# Un anio presente que ANIOS_* no declara se detiene: se publicaria como
+# vigente nacional sin decision (traspaso v33, seccion 12).
+sobran_basica <- setdiff(basica_presentes, ANIOS_BASICA)
+sobran_media  <- setdiff(media_presentes,  ANIOS_MEDIA)
+if (length(sobran_basica) + length(sobran_media) > 0) {
+  stop(sprintf(
+    "Anios no declarados en 20_insumos/ (basica: %s; media: %s). Declaralos en ANIOS_* y, si su cobertura es parcial, en COBERTURA_PARCIAL.",
+    paste(sobran_basica, collapse = ", "), paste(sobran_media, collapse = ", ")
+  ))
 }
 
 message(sprintf(
@@ -184,10 +214,10 @@ leer_un_cd <- function(path, nivel, anio, archivo) {
 
 
 # ============================================================================
-# Bloque 4 — Iterar sobre los 7 archivos
+# Bloque 4 — Iterar sobre los archivos del manifiesto
 # ============================================================================
 
-message("[2] Procesando 7 xlsx (lectura por header)...")
+message(sprintf("[2] Procesando %d xlsx (lectura por header)...", nrow(manifiesto)))
 
 df_cat <- purrr::pmap_dfr(
   manifiesto[, c("path", "nivel", "anio", "archivo")],
@@ -292,6 +322,25 @@ if (n_sin_match > 0) {
 n_cat_na <- sum(is.na(df_cat$categoria))
 n_rbd_na <- sum(is.na(df_cat$rbd))
 message(sprintf("    NAs criticos: categoria %d, rbd %d.", n_cat_na, n_rbd_na))
+
+# 6.6 — Anios de cobertura parcial: todo RBD pertenece a un SLEP declarado en
+# COBERTURA_PARCIAL. Un RBD de otro territorio detiene el paso (D-S33-9).
+for (anio_p in names(COBERTURA_PARCIAL)) {
+  rbd_anio <- unique(df_cat$rbd[df_cat$anio == as.integer(anio_p)])
+  rbd_cubiertos <- mapa_slep$rbd[mapa_slep$cod_slep %in% COBERTURA_PARCIAL[[anio_p]]]
+  fuera <- setdiff(rbd_anio, rbd_cubiertos)
+  if (length(fuera) > 0) {
+    stop(sprintf(
+      "Anio %s (cobertura parcial): %d RBD fuera de los SLEP declarados (%s). Muestra: %s",
+      anio_p, length(fuera), paste(COBERTURA_PARCIAL[[anio_p]], collapse = ", "),
+      paste(utils::head(fuera, 5), collapse = ", ")
+    ))
+  }
+  message(sprintf(
+    "    OK: anio %s con cobertura parcial: %d RBD, todos en los SLEP declarados (%s).",
+    anio_p, length(rbd_anio), paste(COBERTURA_PARCIAL[[anio_p]], collapse = ", ")
+  ))
+}
 
 
 # ============================================================================

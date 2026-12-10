@@ -29,6 +29,11 @@
 # "sin categoria vigente" del motor. Asi un territorio con muchos s/i no diluye
 # las proporciones de las categorias reales.
 #
+# Cobertura parcial (D-S33-9; COBERTURA_PARCIAL en 10_configuracion.R): las
+# celdas de un anio con cobertura parcial se publican solo para los SLEP
+# declarados; las de comuna, region, nacional y otros SLEP de ese anio se
+# descartan, porque contarian solo una parte de sus establecimientos.
+#
 # Invariantes:
 #   - Niveles basica y media NUNCA se mezclan.
 #   - Agregacion = CONTEO de EE. Sin matricula, sin GSE.
@@ -42,6 +47,22 @@ library(here)
 source(here::here("10_utils", "10_configuracion.R"))  # guarda de locale UTF-8 (POLITICA 5.2bis)
 
 CAT_REALES <- c("ALTO", "MEDIO", "MEDIO-BAJO", "INSUFICIENTE")
+
+# Anios con cobertura parcial y sus celdas publicables (slep x anio).
+ANIOS_PARCIALES <- as.integer(names(COBERTURA_PARCIAL))
+CELDAS_PARCIALES <- tibble::tibble(
+  anio     = rep(ANIOS_PARCIALES, lengths(COBERTURA_PARCIAL)),
+  cod_slep = unlist(COBERTURA_PARCIAL, use.names = FALSE)
+)
+
+# Descarta las filas de un anio parcial que no son de un SLEP declarado.
+filtrar_cobertura <- function(df) {
+  es_parcial <- df$anio %in% ANIOS_PARCIALES
+  cubierta <- df$tipo_entidad == "slep" &
+    paste(df$anio, df$cod_entidad) %in%
+      paste(CELDAS_PARCIALES$anio, CELDAS_PARCIALES$cod_slep)
+  df[!es_parcial | cubierta, ]
+}
 
 
 # ============================================================================
@@ -253,7 +274,12 @@ message("[5] Apilando y validando...")
 
 df_territorial <- dplyr::bind_rows(
   df_comuna, df_slep_agg, df_region, df_nacional
-)
+) |>
+  filtrar_cobertura()
+
+# Vistas publicadas por tipo (ya sin las celdas parciales descartadas).
+df_nacional_pub <- dplyr::filter(df_territorial, .data$tipo_entidad == "nacional")
+df_comuna_pub   <- dplyr::filter(df_territorial, .data$tipo_entidad == "comuna")
 
 # 6.1 — Cada celda (entidad x nivel x anio) suma exactamente 4 categorias.
 celdas_mal <- df_territorial |>
@@ -284,15 +310,16 @@ if (any(df_territorial$n_ee > df_territorial$n_categorizados)) {
 }
 
 # 6.4 — Cruce de control: nacional basica debe contar todos los EE
-# categorizados del pais por anio. Comparar contra df_cat directo.
+# categorizados del pais por anio. Comparar contra df_cat directo. Los anios
+# de cobertura parcial no tienen celda nacional y quedan fuera del control.
 control_nac <- df_cat |>
-  dplyr::filter(categoria %in% CAT_REALES) |>
+  dplyr::filter(categoria %in% CAT_REALES, !(anio %in% ANIOS_PARCIALES)) |>
   dplyr::count(nivel, anio, name = "n_control")
-nac_check <- df_nacional |>
+nac_check <- df_nacional_pub |>
   dplyr::distinct(nivel, anio, n_categorizados) |>
   dplyr::left_join(control_nac, by = c("nivel", "anio")) |>
   dplyr::mutate(dif = .data$n_categorizados - .data$n_control)
-if (any(nac_check$dif != 0)) {
+if (any(is.na(nac_check$dif) | nac_check$dif != 0)) {
   warning("Nacional no cuadra con el conteo directo de df_cat.")
   print(nac_check)
 } else {
@@ -305,17 +332,43 @@ if (any(nac_check$dif != 0)) {
 # en nacional), de modo que la suma comunal puede ser menor o igual al
 # nacional, jamas mayor. n_categorizados es constante por celda comunal, por
 # eso se toma distinct antes de sumar (evita multiplicar por las 4 categorias).
-suma_comunal <- df_comuna |>
+suma_comunal <- df_comuna_pub |>
   dplyr::distinct(cod_entidad, nivel, anio, n_categorizados) |>
   dplyr::summarise(n_sub = sum(n_categorizados), .by = c(nivel, anio))
 part_check <- suma_comunal |>
   dplyr::left_join(control_nac, by = c("nivel", "anio")) |>
   dplyr::mutate(exceso = .data$n_sub - .data$n_control)
-if (any(part_check$exceso > 0)) {
-  warning("Suma comunal de EE excede el total nacional (particion imposible).")
-  print(dplyr::filter(part_check, .data$exceso > 0))
+if (any(is.na(part_check$exceso) | part_check$exceso > 0)) {
+  warning("Suma comunal de EE excede el total nacional, o hay comunas sin total nacional (particion imposible).")
+  print(dplyr::filter(part_check, is.na(.data$exceso) | .data$exceso > 0))
 } else {
   message("    OK: suma comunal <= nacional por nivel x anio (particion valida).")
+}
+
+# 6.6 — Cobertura parcial: las celdas de un anio parcial son solo de los SLEP
+# declarados, y cada SLEP declarado tiene al menos una celda en ese anio.
+celdas_parc <- df_territorial |>
+  dplyr::filter(.data$anio %in% ANIOS_PARCIALES) |>
+  dplyr::distinct(tipo_entidad, cod_entidad, anio)
+fuera_parc <- celdas_parc |>
+  dplyr::filter(
+    .data$tipo_entidad != "slep" |
+      !(paste(.data$anio, .data$cod_entidad) %in%
+          paste(CELDAS_PARCIALES$anio, CELDAS_PARCIALES$cod_slep))
+  )
+sin_celda <- CELDAS_PARCIALES |>
+  dplyr::filter(!(paste(.data$anio, .data$cod_slep) %in%
+                    paste(celdas_parc$anio, celdas_parc$cod_entidad)))
+if (nrow(fuera_parc) > 0 || nrow(sin_celda) > 0) {
+  stop(sprintf(
+    "Cobertura parcial: %d celdas fuera de los SLEP declarados y %d SLEP declarados sin celda.",
+    nrow(fuera_parc), nrow(sin_celda)
+  ))
+} else if (length(ANIOS_PARCIALES) > 0) {
+  message(sprintf(
+    "    OK: anios parciales (%s) publicados solo en los SLEP declarados.",
+    paste(ANIOS_PARCIALES, collapse = ", ")
+  ))
 }
 
 
@@ -375,6 +428,7 @@ sv_nacional <- df_cat |>
   contar_sin_vigente()
 
 df_sin_vigente <- dplyr::bind_rows(sv_comuna, sv_slep, sv_region, sv_nacional) |>
+  filtrar_cobertura() |>
   dplyr::arrange(tipo_entidad, cod_entidad, nivel, anio, motivo_sin_categoria)
 
 message(sprintf(

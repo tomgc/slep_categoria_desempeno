@@ -8,6 +8,8 @@
 # (./20_insumos, raiz unificada), asi que no hay raiz de datos externa.
 # Insumos : 10_utils/10_locale.R (copia identica de la plantilla del kit).
 # Salidas : ninguna; deja el proceso y su entorno en locale UTF-8, o aborta.
+# Declara ademas la vigencia de la Categoria por territorio (D-S33-9), que
+# leen 31, 32 y 33 y la auditoria de cifras.
 # =============================================================================
 
 # Guarda de locale UTF-8: va ANTES que todo. Un proceso en locale C escribe
@@ -20,3 +22,15 @@ asegurar_locale_utf8("10_configuracion")
 # portabilidad (10_validar_portabilidad.R) sondea este accesor y toma
 # dirname() de su valor, es decir, la raiz del repositorio.
 ruta_insumos <- function(...) here::here("20_insumos", ...)
+
+# Vigencia de la Categoria por territorio (D-S33-9, sesion 33). El anio vigente
+# nacional es ANIO_VIGENTE_NACIONAL. Un anio con cobertura parcial solo es
+# vigente en los SLEP declarados en COBERTURA_PARCIAL (cod_slep, character):
+# ahi y en sus establecimientos manda ese anio; en comunas, regiones, el pais y
+# los demas SLEP sigue el nacional, y sus agregados de ese anio no se publican.
+# Cuando la Agencia publique la base nacional del anio, este pasa a ser el
+# nacional y su entrada sale de la lista.
+ANIO_VIGENTE_NACIONAL <- 2019L
+COBERTURA_PARCIAL <- list(
+  "2026" = c("503")  # SLEP Costa Central (recoleccion por ficha, sesion 33)
+)
