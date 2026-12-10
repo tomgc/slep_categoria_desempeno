@@ -1,0 +1,17 @@
+## centinela_alcance
+.gitignore
+10_utils/10_configuracion.R
+30_procesamiento/31_leer_normalizar.R
+30_procesamiento/32_agregar_territorial.R
+30_procesamiento/33_generar_html.R
+30_procesamiento/33_app.jsx
+30_procesamiento/33_motor_template.html
+tests/auditar_cifras.R
+tests/auditar_cifras_helpers.R
+tests/spot_check_publicado.R
+50_documentacion/activa/50_datos_versionados_autorizados.md
+50_documentacion/activa/decisiones/20261210_decision_vigencia_por_territorio.md
+20_insumos/cdb_2026.xlsx
+20_insumos/cdm_2026.xlsx
+docs/index.html
+50_documentacion/encargos/50_indice_encargos.md
