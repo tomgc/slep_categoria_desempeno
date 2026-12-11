@@ -197,6 +197,10 @@ body {
   background: rgba(255,246,224,0.08);
 }
 .app-aviso-cobertura strong { font-weight: var(--fw-bold); }
+.app-enlace { margin: var(--space-3) 0 0; font-size: var(--fs-body); }
+.app-enlace a { color: var(--cream); text-decoration: underline; text-underline-offset: 3px; }
+.app-enlace a:hover { color: var(--paper); }
+.app-enlace a:focus-visible { outline: 2px solid var(--coral); outline-offset: 2px; }
 
 /* Main */
 .app-main { flex: 1; max-width: 1600px; margin: 0 auto; width: 100%; }
@@ -1916,7 +1920,11 @@ function Header() {
     className: "app-subtitle"
   }, "Datos " + fmtRangoAnios(CatData.YEARS) + " · Sistema de Aseguramiento de la Calidad de la Educación"), /*#__PURE__*/React.createElement("p", {
     className: "app-objective"
-  }, "Herramienta de análisis interno del SLEP Costa Central para visualizar cómo se distribuyen los establecimientos según su ", /*#__PURE__*/React.createElement("strong", null, "Categoría de Desempeño"), " (Alto, Medio, Medio-Bajo, Insuficiente), comparando comunas, SLEPs, regiones o un establecimiento individual."), CatData.COBERTURA.map(c => /*#__PURE__*/React.createElement("p", {
+  }, "Herramienta de análisis interno del SLEP Costa Central para visualizar cómo se distribuyen los establecimientos según su ", /*#__PURE__*/React.createElement("strong", null, "Categoría de Desempeño"), " (Alto, Medio, Medio-Bajo, Insuficiente), comparando comunas, SLEPs, regiones o un establecimiento individual."), /*#__PURE__*/React.createElement("p", {
+    className: "app-enlace"
+  }, /*#__PURE__*/React.createElement("a", {
+    href: "trayectorias.html"
+  }, "Ver las trayectorias de los Servicios Locales")), CatData.COBERTURA.map(c => /*#__PURE__*/React.createElement("p", {
     key: c.anio,
     className: "app-aviso-cobertura",
     role: "note"
