@@ -17,6 +17,11 @@
 #        region y dependencia agrupada. Es la fuente del cruce territorial
 #        de 31_leer_normalizar.R y del popup "ver establecimientos" del motor.
 #
+# Nombres canonicos (bloque 1b): las comunas toman nom_comuna_formato de
+# 20261126_directorio_slep_total_comuna.xlsx y los establecimientos del SLEP
+# Costa Central, el nombre de caracterizacion_establecimientos.xlsx; el resto
+# de los establecimientos del pais conserva NOM_RBD del directorio oficial.
+#
 # A diferencia del proyecto madre (slep_simce_adecuado), este pipeline NO
 # construye slep_cc_establecimientos.parquet (caracterizacion + flag SIMCE):
 # este proyecto no segmenta por SIMCE ni usa IVE. Ese bloque se omite.
@@ -92,6 +97,73 @@ message(sprintf(
 
 
 # ============================================================================
+# Bloque 1b — Nombres canonicos de comunas y de establecimientos de Costa Central
+# ============================================================================
+# Fuentes canonicas del proyecto (decision de la sesion 34, 2026-12-10):
+#   - Comunas: columna nom_comuna_formato de
+#     20261126_directorio_slep_total_comuna.xlsx (una fila por comuna del pais).
+#   - Establecimientos del SLEP Costa Central: columna "Nombre del
+#     establecimiento" de caracterizacion_establecimientos.xlsx (hoja "Datos
+#     oficiales SLEP CC"). El resto del pais no tiene fuente canonica y
+#     conserva NOM_RBD del directorio oficial.
+
+message("[1b] Leyendo nombres canonicos...")
+
+df_nom_comunas <- readxl::read_excel(
+  here::here("20_insumos", "auxiliares", "20261126_directorio_slep_total_comuna.xlsx"),
+  sheet = "Sheet 1",
+  col_types = "text"
+) |>
+  dplyr::transmute(
+    cod_com_rbd = as.character(.data$cod_com_rbd),
+    nom_canon   = .data$nom_comuna_formato
+  ) |>
+  dplyr::distinct()
+stopifnot(
+  "Una comuna con mas de un nombre canonico" =
+    !anyDuplicated(df_nom_comunas$cod_com_rbd),
+  "Comuna sin nombre canonico en el directorio de SLEP" =
+    !anyNA(df_nom_comunas$nom_canon)
+)
+nom_com_canon <- stats::setNames(df_nom_comunas$nom_canon, df_nom_comunas$cod_com_rbd)
+
+df_nom_cc <- readxl::read_excel(
+  here::here("20_insumos", "auxiliares", "caracterizacion_establecimientos.xlsx"),
+  sheet = "Datos oficiales SLEP CC",
+  col_types = "text"
+)
+stopifnot(
+  "Faltan columnas en caracterizacion_establecimientos.xlsx" =
+    all(c("RBD", "Nombre del establecimiento") %in% names(df_nom_cc))
+)
+df_nom_cc <- df_nom_cc |>
+  dplyr::transmute(
+    rbd       = as.character(.data$RBD),
+    nom_canon = .data[["Nombre del establecimiento"]]
+  )
+stopifnot(
+  "RBD repetido en caracterizacion_establecimientos.xlsx" =
+    !anyDuplicated(df_nom_cc$rbd),
+  "Establecimiento sin nombre en caracterizacion_establecimientos.xlsx" =
+    !anyNA(df_nom_cc$nom_canon)
+)
+nom_rbd_canon <- stats::setNames(df_nom_cc$nom_canon, df_nom_cc$rbd)
+
+# Comuna: siempre el nombre canonico (la cobertura se valida en el bloque 2).
+nombre_comuna <- function(cod) unname(nom_com_canon[as.character(cod)])
+# Establecimiento: el canonico si el RBD esta en la caracterizacion; si no,
+# el nombre del directorio oficial.
+nombre_establecimiento <- function(rbd, nom) {
+  dplyr::coalesce(unname(nom_rbd_canon[as.character(rbd)]), nom)
+}
+
+message(sprintf(
+  "    OK: %d comunas y %d establecimientos de Costa Central con nombre canonico.",
+  length(nom_com_canon), length(nom_rbd_canon)
+))
+
+
+# ============================================================================
 # Bloque 2 — comunas_chile.parquet
 # ============================================================================
 
@@ -121,7 +193,7 @@ df_comunas <- df_dir_raw |>
   dplyr::filter(.data$ESTADO_ESTAB == 1, .data$MATRICULA == 1) |>
   dplyr::transmute(
     cod_com_rbd = as.character(COD_COM_RBD),
-    nom_com_rbd = NOM_COM_RBD,
+    nom_com_rbd = nombre_comuna(COD_COM_RBD),
     cod_reg_rbd = as.character(COD_REG_RBD),
     nom_reg_rbd = dplyr::recode(
       as.character(COD_REG_RBD),
@@ -130,6 +202,11 @@ df_comunas <- df_dir_raw |>
     )
   ) |>
   dplyr::distinct()
+
+stopifnot(
+  "Comuna del directorio oficial sin nombre canonico" = !anyNA(df_comunas$nom_com_rbd),
+  "Una comuna con mas de una fila en comunas_chile" = !anyDuplicated(df_comunas$cod_com_rbd)
+)
 
 ruta_comunas <- here::here(
   "40_salidas", "intermedios", "comunas_chile.parquet"
@@ -239,7 +316,7 @@ df_dir_slep <- df_dir_raw |>
   dplyr::transmute(
     cod_com_rbd = cod_com_rbd,
     rbd         = as.character(RBD),
-    nom_rbd     = NOM_RBD
+    nom_rbd     = nombre_establecimiento(RBD, NOM_RBD)
   )
 
 # Expandir SLEP x comuna a SLEP x RBD mediante inner_join. El inner_join
@@ -326,9 +403,9 @@ df_establecimientos <- df_dir_raw |>
   dplyr::filter(.data$ESTADO_ESTAB == 1, .data$MATRICULA == 1) |>
   dplyr::transmute(
     rbd         = as.character(RBD),
-    nom_rbd     = NOM_RBD,
+    nom_rbd     = nombre_establecimiento(RBD, NOM_RBD),
     cod_com_rbd = as.character(COD_COM_RBD),
-    nom_com_rbd = NOM_COM_RBD,
+    nom_com_rbd = nombre_comuna(COD_COM_RBD),
     cod_reg_rbd = as.character(COD_REG_RBD),
     cod_depe2   = as.character(COD_DEPE2)
   ) |>
