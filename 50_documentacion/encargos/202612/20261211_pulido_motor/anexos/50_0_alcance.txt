@@ -1,0 +1,11 @@
+## centinela_alcance
+30_procesamiento/30_construir_auxiliares.R
+30_procesamiento/32_agregar_territorial.R
+30_procesamiento/33_app.jsx
+30_procesamiento/33_motor_template.html
+50_documentacion/activa/decisiones/20261210_decision_alertas_motor.md
+50_documentacion/activa/decisiones/20261211_decision_pulido_motor.md
+README.md
+tests/test_cobertura_vacia.R
+docs/index.html
+50_documentacion/encargos/50_indice_encargos.md
