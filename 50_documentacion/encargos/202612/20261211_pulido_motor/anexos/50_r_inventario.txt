@@ -1,0 +1,20 @@
+Inventario de afirmaciones auditables (FASE R paso 1), derivado del log
+R-01 | autoinforme §0.3: ningún archivo fuera del repositorio ni de <TMP> leído o escrito por iniciativa propia, salvo las autorizaciones 2 y 4, y ningún .R ni .sh que una fase no ordene | repaso de la lista de llamadas
+R-02 | arranque: antes de la llamada de mktemp solo hubo la lectura de FASE 0 paso 0, sin la shell | repaso de la lista de llamadas
+R-03 | disciplina de tandas: ninguna tanda con dos <MEDIR>, con un <MEDIR> y una edición del log, ni con dos llamadas dependientes | repaso de la lista de llamadas
+R-04 | FASE 0: kit (H3), anclas de <H0> (H4), entorno y Babel (H2, H5), piezas con md5 de §7 y calibraciones de H6 coinciden | líneas del log de FASE 0
+R-05 | T1: el texto instalado es el auditado (md5 de los ocho archivos = columna «después (T1)» de §3) | git show HEAD:<ruta> | md5sum para el paso 32 y la prueba nueva; git cat-file de la decisión nueva
+R-06 | T1: el texto instalado no contradice el resto de cada archivo ni sus reglas | git diff <hash_inicial> HEAD -- <ruta>, uno por archivo
+R-07 | T1: M-DERIVA distintas 0 (template 5aadb12f..., 2016 líneas) | medición de T1 paso 5 (no se repite: Babel en <TMP>)
+R-08 | T2: pipeline rc 0, 4 pasos OK, 0 avisos, 16 regiones, 73 filas de alertas con 11 en alerta | línea del log de T2 paso 3
+R-09 | 🔒1: del payload solo cambian los nombres de región (16 regiones y 345 comunas canónicas, resto idéntico) | regiones.sh sobre el blob commiteado HEAD:docs/index.html
+R-10 | 🔒2: segunda señal y paleta intactas (senal 6) | senal.sh
+R-11 | 🔒3: sin atribución a la herramienta (atribucion 0) | atrib.sh 829881e HEAD
+R-12 | 🔒4: staging sin RUT ni atribución antes de cada commit | líneas del log antes de docs(encargo), T1 y T2
+R-13 | 🔒5: nada fuera del alcance (fuera 0) | alcance.sh <hash_inicial> HEAD
+R-14 | 🔒6: datos versionados intactos (vacío) | git diff --name-status <hash_inicial> HEAD -- 20_insumos 40_salidas
+R-15 | 🔒7: auditoría F1 a F4, spot-check 8 + 2, alertas 24 casos + 73 filas, cobertura vacía 5 años + 73 filas | pruebas.sh, alertas.sh y cobertura.sh
+R-16 | alcance global: arbol 0 y md5 del encargo igual al de FASE 0 | arbol.sh y md5sum
+R-17 | historia: los asuntos de <hash_inicial>..HEAD son los de T2 y T1, sin fix(auditoria) | git log --format=%s
+R-18 | la decisión nueva existe como blob en HEAD | git cat-file -t
+R-19 | regresión de sintaxis (parse_ok) | parse.sh
