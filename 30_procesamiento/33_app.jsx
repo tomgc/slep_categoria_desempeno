@@ -758,6 +758,14 @@ function enfocablesModal(m) {
   );
 }
 
+// Texto para buscar sin distinguir tildes, eñes ni mayúsculas: «basica» encuentra
+// «Escuela Básica» y «vina», «Viña del Mar» (los nombres canónicos llevan tildes).
+function paraBuscar(txt) {
+  return String(txt || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+}
 function EntityModal({
   onSelect,
   onCancel,
@@ -769,7 +777,7 @@ function EntityModal({
   const [tab, setTab] = React.useState("comuna");
   const [q, setQ] = React.useState("");
   const [sel, setSel] = React.useState([]); // selección acumulada (solo modo múltiple)
-  const ql = q.trim().toLowerCase();
+  const ql = paraBuscar(q.trim());
   const claveDe = (it) => it.kind + "|" + it.cod;
   const yaSet = new Set(yaElegidas.map(claveDe));
   const selSet = new Set(sel.map(claveDe));
@@ -859,7 +867,7 @@ function EntityModal({
   let list = [];
   if (tab === "comuna") {
     list = DATA.comunas
-      .filter((c) => !ql || c.nom.toLowerCase().includes(ql))
+      .filter((c) => !ql || paraBuscar(c.nom).includes(ql))
       .map((c) => ({
         kind: "comuna",
         cod: String(c.cod),
@@ -867,7 +875,7 @@ function EntityModal({
         sub: c.nom_reg,
       }));
   } else if (tab === "slep") {
-    list = CatData.SLEPS.filter((s) => !ql || s.nom.toLowerCase().includes(ql)).map((s) => ({
+    list = CatData.SLEPS.filter((s) => !ql || paraBuscar(s.nom).includes(ql)).map((s) => ({
       kind: "slep",
       cod: s.cod,
       nom: s.nom,
@@ -875,7 +883,7 @@ function EntityModal({
       sub: "Traspaso " + s.anio_traspaso,
     }));
   } else if (tab === "region") {
-    list = CatData.REGIONES.filter((r) => !ql || r.nom.toLowerCase().includes(ql)).map((r) => ({
+    list = CatData.REGIONES.filter((r) => !ql || paraBuscar(r.nom).includes(ql)).map((r) => ({
       kind: "region",
       cod: r.cod,
       nom: r.nom,
@@ -885,7 +893,7 @@ function EntityModal({
     // establecimiento: requiere búsqueda (catálogo grande); limitar resultados.
     list = ql
       ? CatData.ESTAB_CAT.filter(
-          (e) => e.nom.toLowerCase().includes(ql) || String(e.rbd).includes(ql),
+          (e) => paraBuscar(e.nom).includes(ql) || String(e.rbd).includes(ql),
         )
           .slice(0, 60)
           .map((e) => ({
@@ -1886,16 +1894,6 @@ function alertaDetalle(al, anio) {
       : "segunda baja seguida en " + anio;
   return "";
 }
-// Nombre de comuna en tipo oración: "VIÑA DEL MAR" -> "Viña del Mar".
-const PARTICULAS = new Set(["de", "del", "la", "las", "los", "el", "y"]);
-function fmtNombrePropio(txt) {
-  if (!txt) return "";
-  return txt
-    .toLowerCase()
-    .split(" ")
-    .map((w, i) => (i > 0 && PARTICULAS.has(w) ? w : w.charAt(0).toUpperCase() + w.slice(1)))
-    .join(" ");
-}
 function AlertasSheet({ entity, nivel, establecimientos, anio }) {
   const [filtro, setFiltro] = React.useState(null);
   React.useEffect(() => {
@@ -2059,7 +2057,7 @@ function AlertasSheet({ entity, nivel, establecimientos, anio }) {
                   <th scope="row" className="is-ee">
                     <span className="alertas-nom">{f.ee.nom}</span>
                     <span className="alertas-sub">
-                      {(f.ee.nom_com ? fmtNombrePropio(f.ee.nom_com) + ", " : "") + "RBD " + f.ee.rbd}
+                      {(f.ee.nom_com ? f.ee.nom_com + ", " : "") + "RBD " + f.ee.rbd}
                     </span>
                   </th>
                   <td>
