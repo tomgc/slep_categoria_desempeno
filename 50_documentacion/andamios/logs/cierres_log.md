@@ -395,3 +395,108 @@ IE1 pasa · IE2 pasa · IE3 reparada (índice regenerado, 1 fila) · IE4 pasa
 - hash de trabajo: `8833712` (2 rutas: `50_documentacion/andamios/20261209_errores_asistente_sesion33.md`, `50_documentacion/andamios/20261209_pendientes_sesion33.md`)
 - hash de documentación: `ecca893` (traspaso v33, archivado de v32 en `traspasos/archivo/`, backlog, índice de encargos regenerado, snapshots del escáner con poda de 2)
 - push: por publicar
+
+## v34 — 2026-12-11
+
+Instrumento: cierre_sesion_autonomo_cc_v18.md | kit 30dd8bb
+
+kit: sincronizado (fetch + merge --ff-only, sin divergencia: 0 0)
+normativos: al día (POLITICA_PROYECTO.md v6.8, SETTINGS_Y_PROMPTS_OPERACIONALES.md v53, idénticos en kit y `activa/`)
+
+### Tabla de severidades
+
+| condicion | severidad | resultado |
+|---|---|---|
+| F0.0 kit sincronizado (fetch + merge --ff-only) | BLOQUEA | pasa |
+| F0.0 normativos del proyecto al día respecto del kit | REPARA | pasa (sin diferencia, no requirió copia) |
+| F0.1 `.git` y `traspasos/` presentes | BLOQUEA | pasa |
+| F0.1 alias de estación (`slep.estacion` = `estacion_windows`) | BLOQUEA | pasa |
+| F0.2 un solo paquete, delimitadores y cero placeholders | BLOQUEA | pasa |
+| F0.2 campo derivado con valor en el front matter | ADVIERTE | pasa (ninguno) |
+| F0.3 guardia de repo (`raiz_proyecto` = `pwd`) | BLOQUEA | pasa |
+| F0.4 correlativo triple (`traspaso_nuevo` = nombre del paquete = máx(vNN)+1) | BLOQUEA | pasa |
+| F0.5 `n` = `backlog_entradas_nuevas` (5 = 5) | BLOQUEA | pasa |
+| F0.5 numeración provisional contigua ascendente (112-116) | BLOQUEA | pasa |
+| F0.5 desplazamiento `k` | REPARA | pasa (k = 0, sin renumeración) |
+| F0.5 `sesion_nueva` = última sesión en disco + 1 (34) | ADVIERTE | pasa |
+| F0.5 `fecha_cierre` = fecha de la máquina (2026-12-11) | ADVIERTE | pasa |
+| F0.5bis reparto contra disco (5 categorías existentes, control positivo) | BLOQUEA | pasa |
+| F0.5ter recuento temático | REPARA | pasa (`vigente`, no aplica) |
+| F0.6 `settings_version` = encabezado del kit sincronizado | BLOQUEA | pasa |
+| F0.6 `compuerta_dudas` (4 registradas = 4 filas del traspaso) | BLOQUEA | pasa |
+| F0.7 árbol limpio en traspasos/, backlog, ESTADO, log y normativos | BLOQUEA | pasa |
+| F0.7bis archivos fuera de destinos (> 50 MB o datos sensibles) | BLOQUEA | pasa (2 rutas, ninguna > 50 MB ni sensible) |
+| F0.8 marcadores `<<EJECUTOR>>` en ESTADO | BLOQUEA | pasa |
+| F2 encabezados estructurales únicos (Detalle cronológico, Resumen, Delta, Clasificación temática) | BLOQUEA | pasa |
+| F3 catálogo aplicable (R6, R10, R12, R13) | ADVIERTE | pasa (los cuatro dispararon) |
+| F3 cifras sin rótulo en zonas declarativas | ADVIERTE | pasa (ninguna nueva) |
+| F4 I1 numeración 1→116 contigua sin huecos ni duplicados | BLOQUEA | pasa |
+| F4 I2 cuadratura del resumen (suma 116) | BLOQUEA | pasa |
+| F4 I2bis cuadratura temática (columna N suma 116) | BLOQUEA | pasa |
+| F4 I3 filas del resumen (33→34) | BLOQUEA | pasa |
+| F4 I4 magnitudes viejas sobrevivientes | ADVIERTE | pasa (apariciones históricas legítimas, listadas abajo) |
+| F4 I5 autorreferencias de cifras | ADVIERTE | pasa (sin autorreferencia nueva) |
+| F4 I6 gobernanza (RUT, rutas absolutas, credenciales, atribución, placeholders) | BLOQUEA | pasa |
+| F4 I7 exactamente 1 traspaso vigente | BLOQUEA | pasa |
+| F4.1 IE1 archivos de encargo fuera de un expediente | ADVIERTE | pasa (0 rutas; migración declarada) |
+| F4.1 IE2 fichas válidas | ADVIERTE | pasa (fichas: 4, válidas: 4, inválidas: 0, interrumpidas: 0) |
+| F4.1 IE4 raíz de `andamios/` sin archivos de encargo | ADVIERTE | pasa (0 rutas) |
+| F7.1 staging sin rutas excluidas ni disparos de I6 | BLOQUEA | pasa |
+| F7.2 IE3 índice de encargos idéntico al regenerado | REPARA | pasa (índice al día, 0 filas cambiadas) |
+| F8 diff de distribución vacío (TRASPASO, ESTADO, BACKLOG_ENTRADAS) | BLOQUEA | pasa |
+
+renumeracion: sin desplazamiento (112→116, k = 0)
+
+patron de entrada: `^[0-9]+\. \*\*`
+
+### Rótulos
+
+| ID | disparos |
+|---|---|
+| R6 (total del resumen) | 1 |
+| R10 (nota de conteo: "tiene N entradas (1-N)") | 1 |
+| R12 (tabla temática: 12 filas con N o % cambiado; categoría líder en la nota de conteo) | 13 |
+| R13 (nota de conteo: "la tabla temática suma N") | 1 |
+
+catalogo no aplicable: R1, R2, R3, R4, R5, R7, R8, R9, R11 (9 de 13), sin disparos
+
+catalogo aplicable (del cierre v33): R6, R10, R12, R13; los cuatro dispararon.
+
+### Invariantes
+
+I1 pasa · I2 pasa · I2bis pasa (columna N suma 116 exacto; % suma 99 de 100, dentro del redondeo de 14 categorías independientes) · I3 pasa · I4 pasa · I5 pasa · I6 pasa · I7 pasa
+
+IE1 pasa · IE2 pasa · IE3 pasa (índice al día) · IE4 pasa
+
+### Clasificación temática resultante (sobre 116)
+
+| Categoría | N | % |
+|---|---|---|
+| Diseño UI — Motor base y diseño | 18 | 16 |
+| Scaffold e inicialización | 12 | 10 |
+| Diseño UI — Hoja comparativa | 9 | 8 |
+| Documentación de proyecto | 14 | 12 |
+| Diseño UI — Modo establecimiento | 13 | 11 |
+| Datos y normalización | 8 | 7 |
+| Pipeline R | 7 | 6 |
+| Orquestación | 4 | 3 |
+| Validación / integridad | 5 | 4 |
+| Documentación (en producto) | 2 | 2 |
+| Migración y publicación / DevOps | 12 | 10 |
+| Calidad de código / pipeline | 4 | 3 |
+| Gobernanza de datos | 3 | 3 |
+| Accesibilidad y usabilidad | 5 | 4 |
+
+### Apariciones de I4 (backlog tras el cierre)
+
+- línea 193: fila 33 del resumen, histórica
+- línea 1030: encabezado "Sesión 33 (cambios 109-111)", histórica
+- línea 1043: entrada 111, histórica
+- líneas 1276-1285: Delta v33 (108 → 111), nota fechada anterior a este cierre
+- línea 1287: Delta v34 "(111 → 116)", rango de origen del propio delta
+
+### Commits
+
+- hash de trabajo: `745b04f` (2 rutas: `50_documentacion/andamios/20261210_errores_asistente_sesion34.md`, `50_documentacion/andamios/20261210_pendientes_sesion34.md`)
+- hash de documentación: `e6133c7` (traspaso v34, archivado de v33 en `traspasos/archivo/`, backlog, snapshots del escáner con poda de 2)
+- push: por publicar
