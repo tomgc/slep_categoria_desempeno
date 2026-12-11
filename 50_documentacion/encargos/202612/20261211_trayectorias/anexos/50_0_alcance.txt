@@ -1,0 +1,12 @@
+## centinela_alcance
+00_run_all.R
+30_procesamiento/33_app.jsx
+30_procesamiento/33_motor_template.html
+30_procesamiento/35_generar_trayectorias.R
+30_procesamiento/35_trayectorias_template.html
+50_documentacion/activa/decisiones/20261211_decision_trayectorias.md
+README.md
+tests/test_trayectorias.R
+docs/index.html
+docs/trayectorias.html
+50_documentacion/encargos/50_indice_encargos.md

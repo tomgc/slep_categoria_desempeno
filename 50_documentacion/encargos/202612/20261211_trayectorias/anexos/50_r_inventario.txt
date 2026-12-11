@@ -1,0 +1,28 @@
+Inventario de afirmaciones auditables (FASE R paso 1), derivado del log
+R-01 §0.3: ningún archivo fuera del repositorio ni de <TMP> leído o escrito por iniciativa propia, salvo las autorizaciones 2 y 4, y ningún .R ni .sh que una fase no ordene
+R-02 arranque: antes de la llamada de mktemp solo hubo la lectura de FASE 0 paso 0, sin la shell
+R-03 tandas: ninguna tanda con dos <MEDIR>, con un <MEDIR> y una edición del log, ni con dos llamadas dependientes
+R-04 H3: blobs de los cuatro archivos del kit iguales a §3 y sin cambios locales
+R-05 H4: md5 de las 10 rutas en <H0> iguales a §3 y seis parquet intermedios
+R-06 H5: paquetes TRUE, node y npx; Babel rc 0; M-DERIVA sobre <H0> distintas 0
+R-07 piezas: 25 piezas extraídas con el md5 de §7
+R-08 T1: md5 de los ocho archivos instalados iguales a la columna «después (T1)»
+R-09 T1: M-DERIVA tras el parche distintas 0 (template ceac9105b6f3874546f7050c4bbc33a5 2020), calibrada con distintas 6
+R-10 T1: parse_ok
+R-11 T2: pipeline rc 0, 5 pasos OK, 0 avisos, paso 35 con SLEP 36 (filas 254), referente 7 filas
+R-12 🔒1: payload del motor commiteado idéntico al de <H0> (10 bloques)
+R-13 T2: md5 de docs/trayectorias.html commiteado = 493a43975617c9c7b7cc58a653a06e0b
+R-14 T1: la decisión 20261211_decision_trayectorias.md está en HEAD
+R-15 T1: md5 del paso 35 en HEAD = e88bd747e4c49481eba04167b0eae213
+R-16 T1: md5 de tests/test_trayectorias.R en HEAD = ab8ce7a441a7ba0313046d1d3376135f
+R-17 historia: asuntos de d207751..HEAD = deploy(motor) / feat(trayectorias)
+R-18 🔒2: segunda señal y paleta intactas (senal 6)
+R-19 🔒3: sin atribución (atribucion 0)
+R-20 🔒4: rut 0 atribucion 0 raya 0 antes de cada commit (docs(encargo), T1, T2)
+R-21 🔒5: fuera 0
+R-22 🔒6: datos versionados intactos (vacío)
+R-23 🔒7: auditoría, spot-check, alertas, cobertura vacía y trayectorias en verde
+R-24 alcance global: arbol 0 y md5 del encargo igual al de FASE 0
+R-25 texto instalado: el diff de cada archivo de T1 no contradice el resto del archivo ni sus reglas
+R-26 T1: sin nombres de personas en lo que pasó a versionarse
+R-27 T2: el motor publicado enlaza la vista (grep 1)
