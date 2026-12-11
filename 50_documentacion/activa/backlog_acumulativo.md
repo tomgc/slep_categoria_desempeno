@@ -91,25 +91,25 @@ primaria. Fuentes: registro de cada sesión.
 
 | Categoría | N | % | Descripción |
 |---|---|---|---|
-| Diseño UI — Motor base y diseño | 17 | 15 | Diseño de visualización (v01, c.11); motor HTML paso 33 base + iteraciones UI 1-4 (v03, c.17-21); publicación Pages en el generador (v04, c.26); tarjetas de modo territorio con estudiantes + % (v10, c.49); estandarización tipográfica por tokens (v10, c.54); convivencia año de matrícula (v12, c.59); desglose por grado en motor (v12, c.61); bloque narrativo territorial parcial (v12, c.62); D21 template regenerado desde referencia UI (v13, c.63) |
-| Scaffold e inicialización | 12 | 11 | Estructura, scaffold, utils, escáner, gitignore, rproj/readme, protocolo, decisiones, git (v01, c.1-9 salvo orquestación); auditoría seguridad, gobernanza, LICENSE, CI, README migración (v04, c.22-25,27) |
+| Diseño UI — Motor base y diseño | 18 | 16 | Diseño de visualización (v01, c.11); motor HTML paso 33 base + iteraciones UI 1-4 (v03, c.17-21); publicación Pages en el generador (v04, c.26); tarjetas de modo territorio con estudiantes + % (v10, c.49); estandarización tipográfica por tokens (v10, c.54); convivencia año de matrícula (v12, c.59); desglose por grado en motor (v12, c.61); bloque narrativo territorial parcial (v12, c.62); D21 template regenerado desde referencia UI (v13, c.63) |
+| Scaffold e inicialización | 12 | 10 | Estructura, scaffold, utils, escáner, gitignore, rproj/readme, protocolo, decisiones, git (v01, c.1-9 salvo orquestación); auditoría seguridad, gobernanza, LICENSE, CI, README migración (v04, c.22-25,27) |
 | Diseño UI — Hoja comparativa | 9 | 8 | Comparativa, multi-selección, límites, lotes visuales (v05, c.28,30-35); botón limpiar (v07, c.41); N EE + tooltip de estudiantes/% (v10, c.50) |
-| Documentación de proyecto | 13 | 12 | Decisiones (v01, c.8); 5 archivos de decisión (v06, c.37); reconciliación de taxonomía (v07, c.42); decisión taxonomía-meta (v08, c.44); materialización del backlog v10 (v11, c.56); backlog consolidado in extenso 1-66 (v14, c.67); consolidación 67-69 + renombre del backlog sin rango (v15, c.70); nota de verificación de cifras en README, D23 (v15, c.72); suite de documentación con suitedoc, 4 HTML + documentar.R (v15, c.73); consolidación del backlog 81-82 sobre 82 (v18, c.84); actualización de la suite (stack runtime + terminología institucional) (v19, c.86) |
-| Diseño UI — Modo establecimiento | 13 | 12 | Trayectoria EE detallada + lista sin-vigente (v06, c.38); bucket sin-medición (v07, c.39-40); cifra de matrícula vigente y panel expandido enriquecido (v09, c.47-48); evolución de matrícula, panel a dos líneas, aclaración de texto (v10, c.51-53); eliminación del detalle por grado en la ficha (v16, c.74); rediseño D2 de la trayectoria a filas a todo el ancho (v16, c.75); encabezado de columnas por año (v16, c.77); eliminación del sufijo redundante "estudiantes" (v16, c.78) |
-| Datos y normalización | 7 | 6 | Inspección de datos (v01, c.10); esquema xlsx, normalización categoría (v02, c.12-13); insumo de matrícula por tipo de enseñanza (v09, c.45); ampliación cobertura 2016-2025 (v11, c.57); parquet de grado (v12, c.60) |
-| Pipeline R | 6 | 5 | Agregación territorial (v02, c.14); generador del producto (v03, c.16); integración de matrícula al generador (v09, c.46); regeneración con insumo 2016-2025 (v11, c.58); desacople de matrícula por grado del JSON embebido (v17, c.81); internalización de React/ReactDOM inline, alcance A (v18, c.83) |
-| Orquestación | 4 | 4 | Stub 00_build.R (v01, c.2); 00_run_all.R (v02, c.15); consolidación paso 33 + archivado de stub (v06, c.36); alias regenerar_motor (v13, c.65) |
-| Validación / integridad | 5 | 5 | Check 6.5 de partición territorial (v13, c.66); auditoría de cifras publicadas por doble cálculo, protocolo 4.5 (v14, c.68); spot-check parametrizado a múltiples celdas ancla, DT-spot-check-cobertura (v15, c.71); certificación de ausencia simétrica en el spot-check, DT-spot-check-ausencia (v16, c.80) |
+| Documentación de proyecto | 14 | 12 | Decisiones (v01, c.8); 5 archivos de decisión (v06, c.37); reconciliación de taxonomía (v07, c.42); decisión taxonomía-meta (v08, c.44); materialización del backlog v10 (v11, c.56); backlog consolidado in extenso 1-66 (v14, c.67); consolidación 67-69 + renombre del backlog sin rango (v15, c.70); nota de verificación de cifras en README, D23 (v15, c.72); suite de documentación con suitedoc, 4 HTML + documentar.R (v15, c.73); consolidación del backlog 81-82 sobre 82 (v18, c.84); actualización de la suite (stack runtime + terminología institucional) (v19, c.86) |
+| Diseño UI — Modo establecimiento | 13 | 11 | Trayectoria EE detallada + lista sin-vigente (v06, c.38); bucket sin-medición (v07, c.39-40); cifra de matrícula vigente y panel expandido enriquecido (v09, c.47-48); evolución de matrícula, panel a dos líneas, aclaración de texto (v10, c.51-53); eliminación del detalle por grado en la ficha (v16, c.74); rediseño D2 de la trayectoria a filas a todo el ancho (v16, c.75); encabezado de columnas por año (v16, c.77); eliminación del sufijo redundante "estudiantes" (v16, c.78) |
+| Datos y normalización | 8 | 7 | Inspección de datos (v01, c.10); esquema xlsx, normalización categoría (v02, c.12-13); insumo de matrícula por tipo de enseñanza (v09, c.45); ampliación cobertura 2016-2025 (v11, c.57); parquet de grado (v12, c.60) |
+| Pipeline R | 7 | 6 | Agregación territorial (v02, c.14); generador del producto (v03, c.16); integración de matrícula al generador (v09, c.46); regeneración con insumo 2016-2025 (v11, c.58); desacople de matrícula por grado del JSON embebido (v17, c.81); internalización de React/ReactDOM inline, alcance A (v18, c.83) |
+| Orquestación | 4 | 3 | Stub 00_build.R (v01, c.2); 00_run_all.R (v02, c.15); consolidación paso 33 + archivado de stub (v06, c.36); alias regenerar_motor (v13, c.65) |
+| Validación / integridad | 5 | 4 | Check 6.5 de partición territorial (v13, c.66); auditoría de cifras publicadas por doble cálculo, protocolo 4.5 (v14, c.68); spot-check parametrizado a múltiples celdas ancla, DT-spot-check-cobertura (v15, c.71); certificación de ausencia simétrica en el spot-check, DT-spot-check-ausencia (v16, c.80) |
 | Documentación (en producto) | 2 | 2 | Panel de notas metodológicas (v05, c.29); alineación con fuente oficial (v08, c.43) |
-| Migración y publicación / DevOps | 12 | 11 | Recuperación de la sesión 10 en Git (v11, c.55); higiene de Git, ignore de reporte regenerable + snapshot del escáner (v14, c.69); commit de snapshots del escáner con poda de retención 2 (v16, c.76); commit de snapshots del escáner con poda de retención 2 (v17, c.82); commit de snapshots del escáner con poda de retención 2 (v18, c.85); eliminación de Babel del motor vía C3, motor sin dependencias de red (v21, c.87); reconstrucción y versionado de la fuente JSX del motor 33_app.jsx, recuperación de editabilidad post-C3 (v23, c.88); portabilidad cross-OS del repositorio, .gitattributes con EOL LF (v24, c.89) |
-| Calidad de código / pipeline | 4 | 4 | Warning de readLines silenciado de raíz (v13, c.64); retiro de código muerto de matrícula por grado en el motor (v16, c.79) |
-| Gobernanza de datos | 2 | 2 | Auditoría y saneamiento de incidente PII en `directorio_oficial_ee.csv` (MRUN, RUT_SOSTENEDOR): depuración, repunte de pipeline, reescritura de historial con git-filter-repo, reclasificación de `gobernanza_datos.md` (v27, c.90) |
-| Accesibilidad y usabilidad | 5 | 5 | operación con teclado, foco, contraste figura-fondo y legibilidad del motor, medidos contra WCAG 2.1 AA (ej.: modales operables con teclado y contraste completo de la sesión 30, c.92 y c.93) |
+| Migración y publicación / DevOps | 12 | 10 | Recuperación de la sesión 10 en Git (v11, c.55); higiene de Git, ignore de reporte regenerable + snapshot del escáner (v14, c.69); commit de snapshots del escáner con poda de retención 2 (v16, c.76); commit de snapshots del escáner con poda de retención 2 (v17, c.82); commit de snapshots del escáner con poda de retención 2 (v18, c.85); eliminación de Babel del motor vía C3, motor sin dependencias de red (v21, c.87); reconstrucción y versionado de la fuente JSX del motor 33_app.jsx, recuperación de editabilidad post-C3 (v23, c.88); portabilidad cross-OS del repositorio, .gitattributes con EOL LF (v24, c.89) |
+| Calidad de código / pipeline | 4 | 3 | Warning de readLines silenciado de raíz (v13, c.64); retiro de código muerto de matrícula por grado en el motor (v16, c.79) |
+| Gobernanza de datos | 3 | 3 | Auditoría y saneamiento de incidente PII en `directorio_oficial_ee.csv` (MRUN, RUT_SOSTENEDOR): depuración, repunte de pipeline, reescritura de historial con git-filter-repo, reclasificación de `gobernanza_datos.md` (v27, c.90) |
+| Accesibilidad y usabilidad | 5 | 4 | operación con teclado, foco, contraste figura-fondo y legibilidad del motor, medidos contra WCAG 2.1 AA (ej.: modales operables con teclado y contraste completo de la sesión 30, c.92 y c.93) |
 
-(Nota de conteo: el detalle cronológico es la fuente de verdad y tiene 111 entradas
-(1-111). La tabla temática suma 111, cuadrando con el cronológico, con asignación por
+(Nota de conteo: el detalle cronológico es la fuente de verdad y tiene 116 entradas
+(1-116). La tabla temática suma 116, cuadrando con el cronológico, con asignación por
 intención primaria verificada entrada por entrada. La categoría líder, "Diseño UI —
-Motor base y diseño", queda en 15% (17/111), bajo el umbral de subdivisión del 25%.
+Motor base y diseño", queda en 16% (18/116), bajo el umbral de subdivisión del 25%.
 El v27 suma una entrada: categoría nueva "Gobernanza de datos" (0→1, incidente PII
 c.90). El c.90 es temáticamente distinto de "Migración y publicación / DevOps"
 (donde vive el precedente técnico de git-filter-repo en slep_idps): aquí la
@@ -191,7 +191,8 @@ entrada del detalle cronológico.)
 | 31 | v31 | 6 | Opus 5.5 | Seis defectos visibles del motor corregidos y publicados, suite al día con renv limpio, y CSS muerto retirado |
 | 32 | v32 | 5 | Opus 5.5 | Repositorio ordenado con PR, datos versionados autorizados, guarda de locale UTF-8 y segunda señal en la trayectoria |
 | 33 | v33 | 3 | Opus 5.5 | Directorio de SLEP actualizado, decisión de granularidad en Markdown, ordenación del repositorio hasta el bloque 5 y recolección de la Categoría 2026 de Costa Central |
-| **Total** | | **111** | | |
+| 34 | v34 | 5 | Opus 5.5 | Categoría 2026 de Costa Central publicada con año vigente por territorio, pestaña Alertas, presentación de resultados 2026 de la Región de Valparaíso y nombres canónicos en el motor |
+| **Total** | | **116** | | |
 
 ## Detalle cronológico
 
@@ -1047,6 +1048,43 @@ entrada del detalle cronológico.)
     kit toma en Windows el `bash.exe` de WSL. Encargo `20261209_ordenacion_repositorio`, commits
     `3068d04` y `2cc303f`; log `59ee6a4`; evaluación `5161fa5`.
 
+### Sesión 34 (cambios 112-116) — Categoría 2026 de Costa Central publicada con año vigente por territorio, pestaña Alertas, presentación de resultados 2026 de la Región de Valparaíso y nombres canónicos en el motor
+
+112. **Año vigente por territorio y Categoría 2026 de Costa Central publicada (#15, D-S33-9)**:
+    `10_utils/10_configuracion.R`, `30_procesamiento/31_leer_normalizar.R`,
+    `30_procesamiento/32_agregar_territorial.R`, `30_procesamiento/33_generar_html.R`,
+    `30_procesamiento/33_app.jsx`, `30_procesamiento/33_motor_template.html`, `tests/`,
+    `50_documentacion/activa/decisiones/20261210_decision_vigencia_por_territorio.md`,
+    `docs/index.html`: el motor admite un año vigente por territorio; 2026 vigente en Costa
+    Central, 2019 en el resto del país con aviso de cobertura parcial; resto del payload
+    idéntico. Encargo `20261210_categoria_2026_costa_central`, commits `14ba0cc` y `3b4c4ae`;
+    log `9edd5aa`; evaluación `c5a1b16`.
+113. **Insumos 2026 de Costa Central versionados y autorizados**:
+    `.gitignore`, `20_insumos/cdb_2026.xlsx`, `20_insumos/cdm_2026.xlsx`,
+    `50_documentacion/activa/50_datos_versionados_autorizados.md`: reapertura `!` y filas
+    autorizadas de los dos insumos recopilados del portal. Commit `dc460a7`.
+114. **Pestaña Alertas en el motor (#20)**:
+    `10_utils/10_alertas.R`, `10_utils/10_configuracion.R`, `30_procesamiento/33_app.jsx`,
+    `30_procesamiento/33_generar_html.R`, `30_procesamiento/33_motor_template.html`, `README.md`,
+    `tests/test_alertas.R`, `50_documentacion/activa/decisiones/20261210_decision_alertas_motor.md`,
+    `docs/index.html`: siete alertas sobre la serie con su hueco 2020-2025, tarjetas que filtran
+    la tabla y aviso en los territorios con vigente 2019; 73 filas y 11 en alerta en Costa
+    Central. Encargo `20261210_alertas_motor`, commits `71e2d7e` y `061046e`; log `b2afc69`;
+    evaluación `d0a0121`.
+115. **Presentación de resultados 2026 de la Región de Valparaíso (#19)**:
+    `50_documentacion/presentaciones/50_presentacion_categoria_desempeno_2026_region_valparaiso.html`,
+    `50_documentacion/activa/50_excepciones_estructura.md`: HTML autocontenido con seis vistas
+    (Servicios Locales de la región y comunas de Costa Central contra particulares
+    subvencionados), con cifras y nombres verificados contra las fuentes. Commit `791bce4`.
+116. **Nombres canónicos de comunas y establecimientos de Costa Central en el motor (#21)**:
+    `30_procesamiento/30_construir_auxiliares.R`, `30_procesamiento/33_app.jsx`,
+    `30_procesamiento/33_motor_template.html`,
+    `50_documentacion/activa/decisiones/20261210_decision_nombres_canonicos.md`,
+    `docs/index.html`: 345 comunas con `nom_comuna_formato` y 73 establecimientos con el nombre
+    de `caracterizacion_establecimientos.xlsx`; búsqueda sin tildes. Encargo
+    `20261210_nombres_canonicos`, commits `09c3c06` y `a229dd2`; log `f0a6c24`; evaluación
+    `39b3fa8`.
+
 ## Delta del backlog
 
 **Consolidación v13 → documento in extenso (v14, cierre de DT-backlog-documental).**
@@ -1245,3 +1283,16 @@ normalización" 6→7, "Documentación de proyecto" 12→13, "Migración y publi
 mantenimiento: insumo actualizado, documento legible en git y estructura conforme; el
 producto no cambió y la publicación de 2026 queda para un encargo propio. Tabla temática
 reverificada: suma 111, cuadra con el cronológico.
+
+**Delta v34 (111 → 116).** Entradas nuevas de la sesión 34: 112 a 116. Foco: Categoría
+2026 de Costa Central publicada con año vigente por territorio, pestaña Alertas,
+presentación de resultados 2026 de la Región de Valparaíso y nombres canónicos en el
+motor. Reparto: 112 → Pipeline R; 113 → Gobernanza de datos; 114 → Diseño UI — Motor
+base y diseño; 115 → Documentación de proyecto; 116 → Datos y normalización. Categorías
+nuevas: ninguna. Reclasificaciones: ninguna. N por categoría: "Pipeline R" 6→7,
+"Gobernanza de datos" 2→3, "Diseño UI — Motor base y diseño" 17→18, "Documentación de
+proyecto" 13→14, "Datos y normalización" 7→8. La categoría líder queda en 16% (18/116),
+bajo el umbral de subdivisión. Sesión de producto: tres encargos publicados en el motor y
+un entregable para presentar; "Pipeline R" y "Gobernanza de datos" vuelven a crecer con la
+vigencia por territorio y los primeros insumos 2026 autorizados. Tabla temática
+reverificada: suma 116, cuadra con el cronológico.
