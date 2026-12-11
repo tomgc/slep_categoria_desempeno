@@ -955,6 +955,7 @@ code {
 .alertas-resumen { margin: 0; font-size: var(--fs-caption); line-height: 1.5; color: var(--fg-1); max-width: 760px; }
 .alertas-estado { display: flex; align-items: center; gap: 10px; font-size: var(--fs-caption); color: var(--fg-2); }
 .alertas-vacia { margin: 0; font-size: var(--fs-body); color: var(--fg-3); }
+.alertas-mas { display: flex; justify-content: center; }
 .alertas-tabla-wrap {
   overflow-x: auto; background: var(--paper);
   border: 1px solid var(--border-1); border-radius: var(--radius-3);
@@ -1042,6 +1043,17 @@ const CatData = function () {
   const ANIOS_PARCIALES = new Set(COBERTURA.map(c => c.anio));
   // Años con cobertura nacional completa: la serie común a todo territorio.
   const YEARS_BASE = YEARS.filter(y => !ANIOS_PARCIALES.has(y));
+  // Años con categoría en cada nivel, según el bloque territorial: la media
+  // empieza en 2017, así que su trayectoria no muestra 2016 (pendiente #24).
+  const ANIOS_NIVEL = function () {
+    const out = {};
+    const T0 = DATA.territorial;
+    for (let i = 0; i < T0.rows; i++) {
+      if (!out[T0.nivel[i]]) out[T0.nivel[i]] = new Set();
+      out[T0.nivel[i]].add(T0.anio[i]);
+    }
+    return out;
+  }();
   // Anio vigente de matricula (tamano), separado del de categoria. La tarjeta
   // de tamano de la fila de EE usa este; la trayectoria/serie usan ANIO_VIGENTE.
   const ANIO_MAT_VIGENTE = M.anio_matricula_vigente || M.anio_vigente;
@@ -1112,9 +1124,11 @@ const CatData = function () {
     if (entity.kind === "establecimiento") return (RBD_PARCIALES.get(String(entity.cod)) || []).slice();
     return [];
   }
-  // Años de la serie de una entidad y su año vigente (el más reciente).
-  function aniosDe(entity) {
-    return YEARS_BASE.concat(aniosParcialesDe(entity)).sort((a, b) => a - b);
+  // Años de la serie de una entidad en un nivel y su año vigente (el más
+  // reciente). Sin nivel, todos los años de la entidad.
+  function aniosDe(entity, nivel) {
+    const delNivel = nivel ? ANIOS_NIVEL[nivel] : null;
+    return YEARS_BASE.concat(aniosParcialesDe(entity)).filter(y => !delNivel || delNivel.has(y)).sort((a, b) => a - b);
   }
   function anioVigenteDe(entity) {
     return Math.max(ANIO_VIGENTE, ...aniosParcialesDe(entity));
@@ -1332,7 +1346,7 @@ const CatData = function () {
   // la entidad consultada (D-S33-9).
   function getEstablecimientos(entity, nivel) {
     const rbds = rbdsDeEntidad(entity);
-    const anios = aniosDe(entity);
+    const anios = aniosDe(entity, nivel);
     const anioVig = anioVigenteDe(entity);
     const out = [];
     rbds.forEach(rbd => {
@@ -2580,6 +2594,9 @@ function alertaDetalle(al, anio) {
   if (al.alerta === "descenso_sostenido") return al.peldanos >= 2 ? "baja " + PELDANOS_TXT[al.peldanos] + " en " + anio : "segunda baja seguida en " + anio;
   return "";
 }
+// Filas visibles por tramo de la tabla de Alertas: una región o el país pueden
+// sumar cientos (pendiente #24, decisión del titular de la sesión 35).
+const ALERTAS_PASO = 50;
 function AlertasSheet({
   entity,
   nivel,
@@ -2587,9 +2604,13 @@ function AlertasSheet({
   anio
 }) {
   const [filtro, setFiltro] = React.useState(null);
+  const [visibles, setVisibles] = React.useState(ALERTAS_PASO);
   React.useEffect(() => {
     setFiltro(null);
   }, [entity, nivel]);
+  React.useEffect(() => {
+    setVisibles(ALERTAS_PASO);
+  }, [entity, nivel, filtro]);
   const nomTerr = (entity.kind === "slep" ? "SLEP " : "") + entity.nom;
   const sujeto = entity.kind === "establecimiento" ? "este establecimiento" : "este territorio";
   const nivelLbl = CatData.NIVELES[nivel] || nivel;
@@ -2621,6 +2642,8 @@ function AlertasSheet({
   const filtros = alertaFiltros(anio);
   const activo = filtros.find(x => x.id === filtro) || null;
   const filas = activo ? filas0.filter(activo.ok) : filas0;
+  const filasVis = filas.slice(0, visibles);
+  const quedan = filas.length - filasVis.length;
   return /*#__PURE__*/React.createElement("div", {
     className: "alertas"
   }, /*#__PURE__*/React.createElement("h2", {
@@ -2654,7 +2677,7 @@ function AlertasSheet({
     className: "alertas-estado"
   }, /*#__PURE__*/React.createElement("span", {
     role: "status"
-  }, filas0.length === 0 ? "" : activo ? "Mostrando " + fmtInt(filas.length) + " de " + fmtInt(filas0.length) + " en alerta" : "Mostrando " + (filas0.length === 1 ? "el único establecimiento" : "los " + fmtInt(filas0.length) + " establecimientos") + " en alerta"), activo && /*#__PURE__*/React.createElement("button", {
+  }, filas0.length === 0 ? "" : quedan > 0 ? "Mostrando " + fmtInt(filasVis.length) + " de " + fmtInt(filas.length) + (activo ? " en esta alerta (" + fmtInt(filas0.length) + " en alerta)" : " en alerta") : activo ? "Mostrando " + fmtInt(filas.length) + " de " + fmtInt(filas0.length) + " en alerta" : "Mostrando " + (filas0.length === 1 ? "el único establecimiento" : "los " + fmtInt(filas0.length) + " establecimientos") + " en alerta"), activo && /*#__PURE__*/React.createElement("button", {
     className: "cmp-clear-btn",
     onClick: () => setFiltro(null)
   }, "Quitar filtro"))), filas.length === 0 ? /*#__PURE__*/React.createElement("p", {
@@ -2673,13 +2696,13 @@ function AlertasSheet({
   }, "Alerta"), /*#__PURE__*/React.createElement("th", {
     scope: "col",
     className: "is-traj"
-  }, "Trayectoria " + fmtRangoAnios(CatData.aniosDe(entity))), /*#__PURE__*/React.createElement("th", {
+  }, "Trayectoria " + fmtRangoAnios(CatData.aniosDe(entity, nivel))), /*#__PURE__*/React.createElement("th", {
     scope: "col",
     className: "is-num"
   }, "Seguidas en Insuficiente"), /*#__PURE__*/React.createElement("th", {
     scope: "col",
     className: "is-num"
-  }, "Total en Insuficiente"))), /*#__PURE__*/React.createElement("tbody", null, filas.map(f => /*#__PURE__*/React.createElement("tr", {
+  }, "Total en Insuficiente"))), /*#__PURE__*/React.createElement("tbody", null, filasVis.map(f => /*#__PURE__*/React.createElement("tr", {
     key: f.ee.rbd
   }, /*#__PURE__*/React.createElement("th", {
     scope: "row",
@@ -2703,7 +2726,12 @@ function AlertasSheet({
     className: "is-num"
   }, f.al.seg + " de " + f.al.ev), /*#__PURE__*/React.createElement("td", {
     className: "is-num"
-  }, f.al.tot + " de " + f.al.ev)))))), /*#__PURE__*/React.createElement("div", {
+  }, f.al.tot + " de " + f.al.ev)))))), quedan > 0 && /*#__PURE__*/React.createElement("div", {
+    className: "alertas-mas"
+  }, /*#__PURE__*/React.createElement("button", {
+    className: "cmp-clear-btn",
+    onClick: () => setVisibles(visibles + ALERTAS_PASO)
+  }, "Mostrar " + fmtInt(Math.min(ALERTAS_PASO, quedan)) + " más")), /*#__PURE__*/React.createElement("div", {
     className: "alertas-notas"
   }, /*#__PURE__*/React.createElement("p", null, "Altura y color de la marca: ", /*#__PURE__*/React.createElement("span", {
     style: {
@@ -2953,7 +2981,7 @@ function App() {
     className: "traj-legend"
   }, /*#__PURE__*/React.createElement("span", {
     className: "traj-legend-head"
-  }, "Trayectoria " + fmtRangoAnios(CatData.aniosDe(entity))), /*#__PURE__*/React.createElement("div", {
+  }, "Trayectoria " + fmtRangoAnios(CatData.aniosDe(entity, nivel))), /*#__PURE__*/React.createElement("div", {
     className: "traj-legend-items"
   }, CatData.CATEGORIAS.map(c => /*#__PURE__*/React.createElement("span", {
     key: c,

@@ -54,6 +54,17 @@ const CatData = (function () {
   const ANIOS_PARCIALES = new Set(COBERTURA.map((c) => c.anio));
   // Años con cobertura nacional completa: la serie común a todo territorio.
   const YEARS_BASE = YEARS.filter((y) => !ANIOS_PARCIALES.has(y));
+  // Años con categoría en cada nivel, según el bloque territorial: la media
+  // empieza en 2017, así que su trayectoria no muestra 2016 (pendiente #24).
+  const ANIOS_NIVEL = (function () {
+    const out = {};
+    const T0 = DATA.territorial;
+    for (let i = 0; i < T0.rows; i++) {
+      if (!out[T0.nivel[i]]) out[T0.nivel[i]] = new Set();
+      out[T0.nivel[i]].add(T0.anio[i]);
+    }
+    return out;
+  })();
   // Anio vigente de matricula (tamano), separado del de categoria. La tarjeta
   // de tamano de la fila de EE usa este; la trayectoria/serie usan ANIO_VIGENTE.
   const ANIO_MAT_VIGENTE = M.anio_matricula_vigente || M.anio_vigente;
@@ -130,9 +141,13 @@ const CatData = (function () {
       return (RBD_PARCIALES.get(String(entity.cod)) || []).slice();
     return [];
   }
-  // Años de la serie de una entidad y su año vigente (el más reciente).
-  function aniosDe(entity) {
-    return YEARS_BASE.concat(aniosParcialesDe(entity)).sort((a, b) => a - b);
+  // Años de la serie de una entidad en un nivel y su año vigente (el más
+  // reciente). Sin nivel, todos los años de la entidad.
+  function aniosDe(entity, nivel) {
+    const delNivel = nivel ? ANIOS_NIVEL[nivel] : null;
+    return YEARS_BASE.concat(aniosParcialesDe(entity))
+      .filter((y) => !delNivel || delNivel.has(y))
+      .sort((a, b) => a - b);
   }
   function anioVigenteDe(entity) {
     return Math.max(ANIO_VIGENTE, ...aniosParcialesDe(entity));
@@ -354,7 +369,7 @@ const CatData = (function () {
   // la entidad consultada (D-S33-9).
   function getEstablecimientos(entity, nivel) {
     const rbds = rbdsDeEntidad(entity);
-    const anios = aniosDe(entity);
+    const anios = aniosDe(entity, nivel);
     const anioVig = anioVigenteDe(entity);
     const out = [];
     rbds.forEach((rbd) => {
@@ -1894,11 +1909,18 @@ function alertaDetalle(al, anio) {
       : "segunda baja seguida en " + anio;
   return "";
 }
+// Filas visibles por tramo de la tabla de Alertas: una región o el país pueden
+// sumar cientos (pendiente #24, decisión del titular de la sesión 35).
+const ALERTAS_PASO = 50;
 function AlertasSheet({ entity, nivel, establecimientos, anio }) {
   const [filtro, setFiltro] = React.useState(null);
+  const [visibles, setVisibles] = React.useState(ALERTAS_PASO);
   React.useEffect(() => {
     setFiltro(null);
   }, [entity, nivel]);
+  React.useEffect(() => {
+    setVisibles(ALERTAS_PASO);
+  }, [entity, nivel, filtro]);
   const nomTerr = (entity.kind === "slep" ? "SLEP " : "") + entity.nom;
   const sujeto = entity.kind === "establecimiento" ? "este establecimiento" : "este territorio";
   const nivelLbl = CatData.NIVELES[nivel] || nivel;
@@ -1950,6 +1972,8 @@ function AlertasSheet({ entity, nivel, establecimientos, anio }) {
   const filtros = alertaFiltros(anio);
   const activo = filtros.find((x) => x.id === filtro) || null;
   const filas = activo ? filas0.filter(activo.ok) : filas0;
+  const filasVis = filas.slice(0, visibles);
+  const quedan = filas.length - filasVis.length;
   return (
     <div className="alertas">
       <h2 className="terr-narrativa-name">{"Alertas en " + nomTerr}</h2>
@@ -2007,7 +2031,13 @@ function AlertasSheet({ entity, nivel, establecimientos, anio }) {
           <span role="status">
             {filas0.length === 0
               ? ""
-              : activo
+              : quedan > 0
+                ? "Mostrando " +
+                  fmtInt(filasVis.length) +
+                  " de " +
+                  fmtInt(filas.length) +
+                  (activo ? " en esta alerta (" + fmtInt(filas0.length) + " en alerta)" : " en alerta")
+                : activo
                 ? "Mostrando " + fmtInt(filas.length) + " de " + fmtInt(filas0.length) + " en alerta"
                 : "Mostrando " +
                   (filas0.length === 1 ? "el único establecimiento" : "los " + fmtInt(filas0.length) + " establecimientos") +
@@ -2041,7 +2071,7 @@ function AlertasSheet({ entity, nivel, establecimientos, anio }) {
                 </th>
                 <th scope="col">Alerta</th>
                 <th scope="col" className="is-traj">
-                  {"Trayectoria " + fmtRangoAnios(CatData.aniosDe(entity))}
+                  {"Trayectoria " + fmtRangoAnios(CatData.aniosDe(entity, nivel))}
                 </th>
                 <th scope="col" className="is-num">
                   Seguidas en Insuficiente
@@ -2052,7 +2082,7 @@ function AlertasSheet({ entity, nivel, establecimientos, anio }) {
               </tr>
             </thead>
             <tbody>
-              {filas.map((f) => (
+              {filasVis.map((f) => (
                 <tr key={f.ee.rbd}>
                   <th scope="row" className="is-ee">
                     <span className="alertas-nom">{f.ee.nom}</span>
@@ -2087,6 +2117,13 @@ function AlertasSheet({ entity, nivel, establecimientos, anio }) {
               ))}
             </tbody>
           </table>
+        </div>
+      )}
+      {quedan > 0 && (
+        <div className="alertas-mas">
+          <button className="cmp-clear-btn" onClick={() => setVisibles(visibles + ALERTAS_PASO)}>
+            {"Mostrar " + fmtInt(Math.min(ALERTAS_PASO, quedan)) + " más"}
+          </button>
         </div>
       )}
       <div className="alertas-notas">
@@ -2497,7 +2534,7 @@ function App() {
           />
           <div className="traj-legend">
             <span className="traj-legend-head">
-              {"Trayectoria " + fmtRangoAnios(CatData.aniosDe(entity))}
+              {"Trayectoria " + fmtRangoAnios(CatData.aniosDe(entity, nivel))}
             </span>
             <div className="traj-legend-items">
               {CatData.CATEGORIAS.map((c) => (
