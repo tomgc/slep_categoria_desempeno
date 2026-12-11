@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trayectorias de los Servicios Locales: Categoría de Desempeño</title>
+<style>
+:root{--cream:#FFF6E0;--paper:#FFFFFF;--line:#E7DFC9;--ink:#1C1212;--ink2:#2E2230;--fg3:#5E5E5E;--b2:#8A7F68;
+--hdr:#0B3A5C;--coral:#E88663;--plum:#4A2746;--cream200:#F4E9CC;--cream50:#FFFBEF;
+--ins:#D0112D;--mb:#E05D2F;--med:#2A8FD9;--alto:#0062A0;--ins-txt:#B30F27;
+--font:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--cream);color:var(--ink);font:15px/1.5 var(--font)}
+header{background:var(--hdr);color:var(--cream);padding:26px 40px 20px;border-bottom:4px solid var(--coral)}
+header h1{margin:0;font-size:26px}
+header p{margin:6px 0 0;color:#DCE6EC;font-size:14px;max-width:920px}
+header .volver{display:inline-block;margin-bottom:10px;color:var(--cream);font-size:14px;text-decoration:underline;text-underline-offset:3px}
+header .volver:hover{color:#FFFFFF}
+header .volver:focus-visible{outline:2px solid var(--coral);outline-offset:2px}
+footer{max-width:1240px;margin:0 auto;padding:0 32px 32px;font-size:13px;color:var(--fg3)}
+main{max-width:1240px;margin:0 auto;padding:18px 32px 48px}
+.barra{position:sticky;top:0;z-index:5;display:flex;flex-direction:column;gap:14px;background:var(--paper);
+  border:1px solid var(--line);border-radius:8px;padding:12px 16px;margin-bottom:18px;box-shadow:0 2px 8px rgba(74,39,70,.06)}
+.lbl{font-size:13px;color:var(--fg3);margin-right:8px}
+.seg{display:inline-flex;flex-wrap:nowrap;white-space:nowrap;background:var(--cream200);border-radius:8px;padding:3px;gap:2px;align-items:center}
+.seg button{border:0;background:transparent;padding:6px 12px;border-radius:6px;font:inherit;color:var(--ink2);cursor:pointer}
+.seg button small{color:var(--fg3);margin-left:4px}
+.seg button[aria-pressed=true]{background:var(--paper);box-shadow:0 1px 3px rgba(0,0,0,.12);font-weight:600}
+.seg .hueco{color:var(--fg3);padding:6px 12px;border-left:1px dashed var(--b2);border-right:1px dashed var(--b2)}
+.btn{border:1px solid var(--b2);background:var(--paper);border-radius:6px;padding:7px 14px;font:inherit;cursor:pointer}
+#play{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;padding:0;margin-right:var(--g);border:0;border-radius:50%;
+  background:var(--hdr);color:var(--cream);cursor:pointer;box-shadow:0 1px 3px rgba(11,58,92,.25);transition:background .2s;vertical-align:middle}
+#play:hover{background:#0F4A74}
+#play:focus-visible{outline:2px solid var(--coral);outline-offset:2px}
+#play svg{flex:none}
+.ctl-anio{display:inline-flex;align-items:center}
+.f1{display:flex;flex-wrap:wrap;align-items:center}
+.f1 .seg{flex-wrap:wrap;white-space:normal}
+.f2{--g:22px;display:flex;flex-wrap:nowrap;align-items:center;gap:var(--g);white-space:nowrap}
+.f2 > span{display:inline-flex;align-items:center}
+@media (max-width:1140px){.f2{--g:14px}.f2 .seg button,.f2 .seg .hueco{padding:6px 9px}}
+@media (max-width:1000px){.barra{font-size:14px}.f2{--g:10px}.f2 .seg button,.f2 .seg .hueco{padding:5px 7px}.lbl{margin-right:5px}#play{width:34px;height:34px}}
+@media (max-width:880px){.f2{flex-wrap:wrap}}
+.ley{display:flex;gap:14px;font-size:13px;color:var(--ink2);flex-wrap:wrap;justify-content:flex-end;margin:-6px 0 14px}
+.ley i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.ley i.pt{width:10px;height:10px;border-radius:50%;background:var(--alto);vertical-align:0}
+.ley i.pt.claro{opacity:.3}
+section{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:18px 22px 22px;margin-bottom:22px}
+section h2{margin:0;font-size:19px}
+.que{margin:4px 0 14px;color:var(--ink2);font-size:14px;max-width:920px}
+.aviso{font-size:13px;color:var(--ink2);background:var(--cream50);border-left:3px solid var(--coral);padding:6px 10px;margin:0 0 12px}
+.fila{display:grid;grid-template-columns:170px 1fr 190px;align-items:center;gap:12px;padding:6px 0 8px;border-top:1px solid var(--line)}
+.fila.ref .nom{color:var(--plum)}
+.nom{font-weight:600;font-size:14px}
+.nom small{display:block;font-weight:400;color:var(--fg3);font-size:13px;line-height:1.35;margin-top:2px}
+.pista{position:relative;height:70px}
+.etqs{position:absolute;top:0;left:0;right:0;height:20px}
+.etq{position:absolute;top:2px;transform:translateX(-50%);font-size:12px;color:var(--ink2);font-variant-numeric:tabular-nums;
+  white-space:nowrap}
+.barras{position:absolute;top:22px;left:0;right:0;height:26px}
+.seg-b{position:absolute;top:0;height:26px;border-right:2px solid #fff}
+.fila.ref .seg-b{opacity:.55}
+.eje0{position:absolute;top:-4px;bottom:-4px;left:50%;border-left:2px solid var(--ink2)}
+.huella{position:absolute;top:54px;left:0;right:0;height:12px}
+.huella span{position:absolute;top:2px;width:8px;height:8px;margin-left:-4px;border-radius:50%;background:var(--alto);opacity:.25;transition:opacity .6s}
+.huella span.fut,.huella span.act{opacity:0}
+.huella i.mov{position:absolute;top:1px;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:var(--alto);box-shadow:0 0 0 2px #fff;z-index:1}
+.cifra{font-size:14px;text-align:right;font-variant-numeric:tabular-nums;line-height:1.45}
+.cifra .az{color:var(--alto)}
+.cifra .ro{color:var(--ins-txt)}
+.cifra b{font-weight:700}
+.cifra .dl{font-size:12px;color:var(--fg3);margin-top:1px}
+.cifra .dl.ph{opacity:.55}
+.cifra{min-height:78px;display:flex;flex-direction:column;justify-content:center;transition:opacity .5s}
+.cifra.off{opacity:0}
+.vacia{transition:opacity .5s}
+#filas{display:flex;flex-direction:column}
+.escala{display:grid;grid-template-columns:170px 1fr 190px;gap:12px;font-size:12px;color:var(--fg3);margin-bottom:2px}
+.escala div{display:flex;justify-content:space-between}
+.vacia{position:absolute;z-index:2;top:24px;left:50%;transform:translateX(-50%);background:var(--paper);padding:0 8px;text-align:center;font-size:13px;color:var(--fg3)}
+#tip{position:fixed;pointer-events:none;background:#fff;border:1px solid #C8BDA0;border-radius:6px;padding:8px 10px;font-size:13px;box-shadow:0 8px 24px rgba(74,39,70,.15);display:none;z-index:10}
+.notas summary{cursor:pointer;font-weight:600}
+.notas p{max-width:920px;font-size:14px}
+@media (max-width:900px){main{padding:12px}.fila,.escala{grid-template-columns:110px 1fr}.cifra{grid-column:1 / -1;text-align:left}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <a class="volver" href="__ENLACE_MOTOR__">← Volver al motor de comparación</a>
+  <h1>Trayectorias de los Servicios Locales con la Categoría de Desempeño</h1>
+  <p>Cada barra reparte los establecimientos categorizados de un Servicio Local: a la izquierda Medio-Bajo e Insuficiente, a la derecha Medio y Alto. Al cambiar de año, las barras se deslizan; los puntos de abajo marcan dónde terminaba el lado azul en los años anteriores.</p>
+</header>
+<main>
+  <div class="barra">
+    <div class="f1"><span><span class="lbl">Grupo</span><span class="seg" id="grupos" role="group" aria-label="Grupo"></span></span></div>
+    <div class="f2">
+    <span><span class="lbl">Nivel</span><span class="seg" id="niveles" role="group" aria-label="Nivel"></span></span>
+    <span class="ctl-anio"><button id="play" type="button" aria-label="Reproducir el itinerario" title="Reproducir el itinerario"><svg width="14" height="14" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.4v9.2L10.6 6z" fill="currentColor"/></svg></button><span class="lbl">Año</span><span class="seg" id="anios" role="group" aria-label="Año"></span></span>
+    <span><span class="lbl">Orden</span><span class="seg" id="orden" role="group" aria-label="Orden"></span></span>
+    </div>
+  </div>
+  <section>
+    <h2 id="titulo"></h2>
+    <p class="que" id="sub"></p>
+    <span class="ley"><span><i style="background:var(--ins)"></i>Insuficiente</span><span><i style="background:var(--mb)"></i>Medio-Bajo</span><span><i style="background:var(--med)"></i>Medio</span><span><i style="background:var(--alto)"></i>Alto</span><span><i class="pt claro"></i>Años anteriores</span><span><i class="pt"></i>Año seleccionado</span></span>
+    <div class="aviso" id="aviso" aria-live="polite" hidden></div>
+    <div class="escala"><span></span><div><span>100%</span><span>50%</span><span>0%</span><span>50%</span><span>100%</span></div><span></span></div>
+    <div id="filas"></div>
+  </section>
+  <details class="notas">
+    <summary>Notas metodológicas</summary>
+    <p>Los porcentajes se calculan sobre los establecimientos categorizados de cada Servicio Local en el nivel y el año elegidos; los que quedan sin categoría (por baja matrícula o falta de información) no entran en el denominador, como en el motor. Se redondean sin decimales con el método del mayor resto, así que siempre suman 100%; un segmento en 0% no lleva etiqueta.</p>
+    <p>Entre 2020 y 2025 no hubo una nueva categorización: 2019 y 2026 son evaluaciones seguidas. La fila de referencia reúne a los establecimientos que el directorio oficial registra como municipales, fuera de los Servicios Locales.</p>
+    <p>El cambio desde el año anterior compara cada porcentaje (Medio o Alto, Insuficiente) con el último año categorizado previo, en puntos porcentuales (pp).</p>
+    <p id="nota-cobertura" hidden></p>
+  </details>
+</main>
+<footer>Fuente: Agencia de Calidad de la Educación, Categoría de Desempeño por establecimiento (enseñanza básica y media). Elaboración: Área de Monitoreo y Seguimiento de Procesos y Resultados Educativos, SLEP Costa Central.</footer>
+<div id="tip"></div>
+<script>
+"use strict";
+var DATA = __DATA__;
+var NIV = {basica: "Educación Básica", media: "Educación Media"};
+var K = ["ins", "mb", "med", "alto"];
+// Animación cuadro a cuadro: las barras interpolan los porcentajes exactos y las cifras, los enteros
+// redondeados de cada año (un solo redondeo, el de redondear(), para etiquetas, cifras, variación y orden).
+var REDUCIDO = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+function sinEase(k) { return -(Math.cos(Math.PI * k) - 1) / 2; }
+function fmtD(d, anio) { d = Math.round(d); return (d > 0 ? "+" : d < 0 ? "−" : "") + Math.abs(d) + " pp desde " + anio; }
+function dibujar(f, v, r, d) {
+  var tot = v.ins + v.mb + v.med + v.alto, vis = Math.min(1, tot / 60);
+  f._mov.style.left = (50 + (v.med + v.alto) / 2) + "%"; f._mov.style.opacity = vis;
+  var pos = {ins: [50 - (v.ins + v.mb) / 2, v.ins / 2], mb: [50 - v.mb / 2, v.mb / 2], med: [50, v.med / 2], alto: [50 + v.med / 2, v.alto / 2]};
+  f._segs.forEach(function(b) { var k = b.dataset.k; b.style.left = pos[k][0] + "%"; b.style.width = pos[k][1] + "%"; });
+  var centros = K.map(function(k) { return {k: k, x: pos[k][0] + pos[k][1] / 2, v: r[k], raw: v[k] / (tot || 1) * 100}; });
+  var GAP = 4.5, ult = null;
+  centros.forEach(function(o) { if (o.v > 0) { if (ult && o.x - ult.x < GAP) o.x = ult.x + GAP; ult = o; } });
+  f._etqs.forEach(function(t, i) { var o = centros[i];
+    t.style.left = o.x + "%"; t.style.opacity = o.v > 0 ? vis * Math.min(1, o.raw / 1.5) : 0;
+    if (o.v > 0) t.removeAttribute("aria-hidden"); else t.setAttribute("aria-hidden", "true");
+    var txt = o.v + "%"; if (t._txt !== txt) { t.textContent = txt; t._txt = txt; } });
+  var cf = f._cifra;
+  cf.vma.textContent = (r.med + r.alto) + "%"; cf.vins.textContent = r.ins + "%";
+  [[cf.dma, "ma"], [cf.dins, "ins"]].forEach(function(x) {
+    var el = x[0]; el.classList.toggle("ph", !d);
+    var txt = d ? fmtD(d[x[1]], d.anio) : "Sin año anterior"; if (el._txt !== txt) { el.textContent = txt; el._txt = txt; } });
+}
+var ANIM = null;
+function animar(dur) {
+  if (ANIM) cancelAnimationFrame(ANIM);
+  var filasEl = Array.prototype.slice.call(document.querySelectorAll("#filas .fila"));
+  filasEl.forEach(function(f) {
+    f._from = f._v || {ins: 0, mb: 0, med: 0, alto: 0};
+    f._fromR = f._vR || {ins: 0, mb: 0, med: 0, alto: 0};
+    f._dfrom = f._d && f._dtgt ? f._d : f._dtgt;
+  });
+  var t0 = performance.now();
+  if (REDUCIDO) dur = 1;
+  (function paso(t) {
+    var k = Math.min(1, (t - t0) / dur), e = sinEase(k);
+    filasEl.forEach(function(f) {
+      var v = {}, r = {}; K.forEach(function(q) { v[q] = f._from[q] + (f._tgt[q] - f._from[q]) * e;
+        r[q] = Math.round(f._fromR[q] + (f._tgtR[q] - f._fromR[q]) * e); });
+      var d = f._dtgt ? {ma: f._dfrom.ma + (f._dtgt.ma - f._dfrom.ma) * e, ins: f._dfrom.ins + (f._dtgt.ins - f._dfrom.ins) * e, anio: f._dtgt.anio} : null;
+      f._v = v; f._vR = r; f._d = d; dibujar(f, v, r, d);
+    });
+    ANIM = k < 1 ? requestAnimationFrame(paso) : null;
+  })(t0);
+}
+function mil(x) { return String(x).replace(/\B(?=(\d{3})+(?!\d))/g, "."); }
+// Años con categoría en el nivel elegido (Educación Media empieza en 2017).
+function anios() { return DATA.anios_nivel[S.nivel].slice().sort(function(a, b) { return a - b; }); }
+function serie(o, nivel) {
+  var out = [];
+  for (var i = 0; i < o.anio.length; i++) if (o.nivel[i] === nivel)
+    out.push({anio: o.anio[i], n: o.n[i], c: {ins: o.insuf[i], mb: o.mb[i], med: o.medio[i], alto: o.alto[i]}});
+  return out.sort(function(a, b) { return a.anio - b.anio; });
+}
+// Porcentajes enteros que suman 100 (mayor resto).
+function redondear(c, n) {
+  var base = {}, resto = [], suma = 0;
+  K.forEach(function(k) { var v = 100 * c[k] / n; base[k] = Math.floor(v); suma += base[k]; resto.push([k, v - base[k]]); });
+  resto.sort(function(a, b) { return b[1] - a[1]; });
+  for (var i = 0; i < 100 - suma; i++) base[resto[i][0]]++;
+  return base;
+}
+var GRUPOS = [];
+var RI = DATA.region_inicial;
+GRUPOS.push({v: "region", lbl: "Región de " + RI.nom, titulo: "Servicios Locales de la Región de " + RI.nom,
+  sleps: DATA.sleps.filter(function(s) { return s.region === RI.cod; })});
+// Cobertura parcial: año -> SLEP con ese año incorporado (los demás esperan la base nacional).
+var PARCIAL = {};
+DATA.cobertura.forEach(function(c) { PARCIAL[c.anio] = c.sleps; });
+function pendiente(cod) { return PARCIAL[S.anio] != null && (cod === "ref" || PARCIAL[S.anio].indexOf(cod) < 0); }
+var porCoh = {};
+DATA.sleps.forEach(function(s) { (porCoh[s.traspaso] = porCoh[s.traspaso] || []).push(s); });
+Object.keys(porCoh).map(Number).sort().forEach(function(c) { GRUPOS.push({v: "t" + c, lbl: "Cohorte " + c, sub: porCoh[c].length, sleps: porCoh[c]}); });
+var S = {grupo: GRUPOS[0].v, nivel: "basica", anio: null, timer: null, orden: "alfa"};
+S.anio = anios()[anios().length - 1];
+function grupo() { return GRUPOS.filter(function(g) { return g.v === S.grupo; })[0]; }
+
+function tip(ev, h) { var t = document.getElementById("tip"); if (!h) { t.style.display = "none"; return; } t.innerHTML = h; t.style.display = "block"; t.style.left = Math.min(ev.clientX + 14, innerWidth - 300) + "px"; t.style.top = ev.clientY + 14 + "px"; }
+function seg(id, items, act, fn) {
+  var c = document.getElementById(id); c.innerHTML = "";
+  items.forEach(function(it) {
+    if (it.antes) { var h = document.createElement("span"); h.className = "hueco"; h.textContent = it.antes; c.appendChild(h); }
+    var b = document.createElement("button"); b.type = "button"; b.innerHTML = it.lbl + (it.sub != null ? "<small>" + it.sub + "</small>" : "");
+    if (it.sub != null) b.setAttribute("aria-label", it.lbl + ", " + it.sub + (it.sub === 1 ? " Servicio Local" : " Servicios Locales"));
+    b.setAttribute("aria-pressed", String(it.v === act)); b.onclick = function() { fn(it.v); }; c.appendChild(b);
+  });
+}
+var COL = {ins: "var(--ins)", mb: "var(--mb)", med: "var(--med)", alto: "var(--alto)"};
+var NOMBRE = {ins: "Insuficiente", mb: "Medio-Bajo", med: "Medio", alto: "Alto"};
+
+function filas() {
+  var g = grupo(), c = document.getElementById("filas"); c.innerHTML = "";
+  var lista = [{cod: "ref", nom: "Referente municipal", sub: "Fuera de los SLEP", pre: "", obj: DATA.referente, ref: true}]
+    .concat(g.sleps.map(function(s) { return {cod: s.cod, nom: s.nom, sub: "Traspaso " + s.traspaso, pre: "Traspaso " + s.traspaso + ", ", obj: s}; }));
+  lista.forEach(function(e) {
+    var f = document.createElement("div"); f.className = "fila" + (e.ref ? " ref" : ""); f.dataset.cod = e.cod;
+    f.innerHTML = "<div class='nom'>" + e.nom + "<small class='sub'>" + e.sub + "</small></div>" +
+      "<div class='pista'><div class='etqs'>" + K.map(function(k) { return "<span class='etq' data-k='" + k + "'></span>"; }).join("") + "</div>" +
+      "<div class='barras'>" + K.map(function(k) { return "<div class='seg-b' data-k='" + k + "' style='background:" + COL[k] + "'></div>"; }).join("") +
+      "<div class='eje0'></div></div><div class='huella'></div><div class='vacia' hidden></div></div><div class='cifra'><div class='az'><b class='v-ma'></b> en Medio o Alto</div><div class='dl d-ma'></div>" +
+      "<div class='ro'><b class='v-ins'></b> en Insuficiente</div><div class='dl d-ins'></div></div>";
+    var hu = f.querySelector(".huella");
+    var mv = document.createElement("i"); mv.className = "mov"; hu.appendChild(mv); f._mov = mv;
+    serie(e.obj, S.nivel).forEach(function(p) { var d = document.createElement("span"); d.dataset.anio = p.anio; d.style.left = (50 + 50 * (p.c.med + p.c.alto) / p.n) + "%"; hu.appendChild(d); });
+    f.querySelector(".pista").addEventListener("mousemove", function(ev) {
+      var p = serie(e.obj, S.nivel).filter(function(q) { return q.anio === S.anio; })[0];
+      tip(ev, p ? "<b>" + e.nom + ", " + p.anio + "</b><br>" + mil(p.n) + " establecimientos categorizados<br>" +
+        K.slice().reverse().map(function(k) { return NOMBRE[k] + ": " + mil(p.c[k]); }).join("<br>") +
+        "" : null);
+    });
+    f.querySelector(".pista").addEventListener("mouseleave", function(ev) { tip(ev, null); });
+    f._segs = Array.prototype.slice.call(f.querySelectorAll(".seg-b"));
+    f._etqs = Array.prototype.slice.call(f.querySelectorAll(".etq"));
+    f._cifra = {vma: f.querySelector(".v-ma"), vins: f.querySelector(".v-ins"), dma: f.querySelector(".d-ma"), dins: f.querySelector(".d-ins")};
+    f._e = e; c.appendChild(f);
+  });
+}
+function pintar() {
+  var g = grupo(), faltan = [], esperan = [];
+  var filasEl = Array.prototype.slice.call(document.querySelectorAll("#filas .fila"));
+  var antes = {}; filasEl.forEach(function(f) { antes[f.dataset.cod] = f.getBoundingClientRect().top; });
+  filasEl.forEach(function(f) {
+    var e = f._e, se = serie(e.obj, S.nivel), p = se.filter(function(q) { return q.anio === S.anio; })[0];
+    var r = p ? redondear(p.c, p.n) : {ins: 0, mb: 0, med: 0, alto: 0};
+    f._ma = p ? r.med + r.alto : -1;
+    var prev = se.filter(function(q) { return q.anio < S.anio; }).pop(), rp = p && prev ? redondear(prev.c, prev.n) : null;
+    // Destino de la animación: porcentajes exactos y variación entera desde el año anterior.
+    f._tgt = p ? {ins: 100 * p.c.ins / p.n, mb: 100 * p.c.mb / p.n, med: 100 * p.c.med / p.n, alto: 100 * p.c.alto / p.n} : {ins: 0, mb: 0, med: 0, alto: 0};
+    f._tgtR = r;
+    f._dtgt = rp ? {ma: (r.med + r.alto) - (rp.med + rp.alto), ins: r.ins - rp.ins, anio: prev.anio} : null;
+    f.querySelectorAll(".huella span").forEach(function(d) { var a = +d.dataset.anio; d.className = a === S.anio ? "act" : (a > S.anio ? "fut" : ""); });
+    f.querySelector(".sub").innerHTML = e.sub + "<br>" +
+      (p ? mil(p.n) + (p.n === 1 ? " establecimiento" : " establecimientos") : (e.ref || pendiente(e.cod) ? "Sin datos de " : "Sin categoría ") + S.anio);
+    f.querySelector(".vacia").hidden = !!p;
+    f.querySelector(".vacia").textContent = pendiente(e.cod) ? "Sin datos de " + S.anio + " hasta la base nacional" : e.ref ? "Sin datos de " + S.anio : "Sin categoría " + S.anio;
+    f.querySelector(".cifra").classList.toggle("off", !p);
+    if (!p && !e.ref) (pendiente(e.cod) ? esperan : faltan).push(e.nom);
+  });
+  var cont = document.getElementById("filas");
+  var orden = filasEl.slice(1);
+  orden.sort(S.orden === "pct" ? function(x, y) { return y._ma - x._ma || x._e.nom.localeCompare(y._e.nom, "es"); }
+    : function(x, y) { return x._e.nom.localeCompare(y._e.nom, "es"); });
+  [filasEl[0]].concat(orden).forEach(function(f) { cont.appendChild(f); });
+  filasEl.forEach(function(f) {
+    var dy = antes[f.dataset.cod] - f.getBoundingClientRect().top;
+    if (dy && !REDUCIDO) { f.style.transition = "none"; f.style.transform = "translateY(" + dy + "px)";
+      requestAnimationFrame(function() { requestAnimationFrame(function() { f.style.transition = "transform 1.6s cubic-bezier(.37,0,.63,1)"; f.style.transform = ""; }); }); }
+  });
+  var av = document.getElementById("aviso");
+  var txt = [], az = function(x, y) { return x.localeCompare(y, "es"); };
+  esperan.sort(az); faltan.sort(az);
+  if (esperan.length) txt.push(S.anio + " se incorpora con la base nacional para " + esperan.join(", ") + ".");
+  if (faltan.length) txt.push("Sin categoría " + S.anio + " en " + NIV[S.nivel].toLowerCase() + ": " + faltan.join(", ") + ".");
+  av.hidden = !txt.length;
+  av.textContent = txt.join(" ");
+  document.getElementById("titulo").textContent = (g.titulo || g.lbl) + ", " + NIV[S.nivel] + ", " + S.anio;
+  document.getElementById("sub").textContent = "Avanzar es que la barra se mueva hacia la derecha: más establecimientos en Medio o Alto y menos en Medio-Bajo o Insuficiente.";
+}
+function controles() {
+  seg("grupos", GRUPOS, S.grupo, function(v) { S.grupo = v; todo(true); });
+  seg("niveles", [{v: "basica", lbl: "Básica"}, {v: "media", lbl: "Media"}], S.nivel, function(v) {
+    S.nivel = v; if (anios().indexOf(S.anio) < 0) S.anio = anios()[anios().length - 1]; todo(true); });
+  seg("orden", [{v: "alfa", lbl: "A-Z"}, {v: "pct", lbl: "Medio o Alto"}], S.orden, function(v) { S.orden = v; todo(); });
+  var A = anios();
+  seg("anios", A.map(function(a, i) { return {v: a, lbl: a, antes: i > 0 && a - A[i - 1] > 1 ? "Sin categorización" : null}; }), S.anio, function(v) { parar(); S.anio = v; todo(); });
+}
+var PASO = 2300;
+var ICO_PLAY = '<svg width="14" height="14" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.4v9.2L10.6 6z" fill="currentColor"/></svg>', ICO_PAUSA = '<svg width="14" height="14" viewBox="0 0 12 12" aria-hidden="true"><rect x="2.2" y="1.6" width="2.8" height="8.8" rx=".8" fill="currentColor"/><rect x="7" y="1.6" width="2.8" height="8.8" rx=".8" fill="currentColor"/></svg>';
+function todo(rearmar, dur) { controles(); if (rearmar) filas(); pintar(); animar(dur || 1400); }
+function parar() { if (S.timer) { clearInterval(S.timer); S.timer = null; var b = document.getElementById("play"); b.innerHTML = ICO_PLAY; b.setAttribute("aria-label", "Reproducir el itinerario"); b.title = "Reproducir el itinerario"; } }
+document.getElementById("play").onclick = function() {
+  if (S.timer) { parar(); return; }
+  var A = anios(), i = 0; S.anio = A[0]; todo();
+  var bp = document.getElementById("play"); bp.innerHTML = ICO_PAUSA; bp.setAttribute("aria-label", "Pausa"); bp.title = "Pausa";
+  S.timer = setInterval(function() { i++; if (i >= A.length) { parar(); return; } S.anio = A[i]; todo(false, PASO); }, PASO);
+};
+if (DATA.cobertura.length) {
+  var nc = document.getElementById("nota-cobertura"); nc.hidden = false;
+  nc.textContent = DATA.cobertura.map(function(c) { return "Cobertura parcial de " + c.anio + ": está incorporado solo para " +
+    c.nombres.join(", ") + "; los demás Servicios Locales y el referente municipal lo tendrán con la base nacional."; }).join(" ");
+}
+todo(true);
+</script>
+</body>
+</html>

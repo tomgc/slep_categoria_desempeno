@@ -717,6 +717,10 @@ function Header() {
             Medio, Medio-Bajo, Insuficiente), comparando comunas, SLEPs, regiones o un
             establecimiento individual.
           </p>
+          {/* sesión 35: enlace a la vista de trayectorias (paso 35, misma carpeta) */}
+          <p className="app-enlace">
+            <a href="trayectorias.html">Ver las trayectorias de los Servicios Locales</a>
+          </p>
           {/* #15 (D-S33-9): aviso de cobertura parcial, uno por año parcial */}
           {CatData.COBERTURA.map((c) => (
             <p key={c.anio} className="app-aviso-cobertura" role="note">

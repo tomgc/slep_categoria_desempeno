@@ -46,6 +46,9 @@ Etapas (carpeta `30_procesamiento/`):
 3. `32_agregar_territorial.R` — agregación territorial (conteo de EE).
 4. `33_generar_html.R` — construye `40_salidas/motor_categoria.html` y copia a
    `docs/index.html` para publicación.
+5. `35_generar_trayectorias.R`: construye la vista de trayectorias de los
+   Servicios Locales (`40_salidas/trayectorias.html` y `docs/trayectorias.html`),
+   enlazada desde el encabezado del motor.
 
 El motor HTML embebe **inline** React 18.3.1, ReactDOM 18.3.1, D3 v7 y pako (los
 cuatro versionados en `10_utils/`). La única dependencia de red en runtime es
@@ -65,6 +68,7 @@ source(here::here("tests", "auditar_cifras.R"))
 source(here::here("tests", "spot_check_publicado.R"))
 source(here::here("tests", "test_alertas.R"))
 source(here::here("tests", "test_cobertura_vacia.R"))
+source(here::here("tests", "test_trayectorias.R"))
 ```
 
 `test_alertas.R` prueba las reglas de la pestaña Alertas con casos fijos y
@@ -72,7 +76,8 @@ contrasta el bloque de alertas del HTML publicado con su recálculo desde el
 parquet intermedio `categoria_rbd`. `test_cobertura_vacia.R` corre los pasos 32
 y 33 en una copia temporal con 2026 como año vigente nacional y
 `COBERTURA_PARCIAL` vacía, la configuración que tendrá el motor cuando llegue
-la base nacional 2026.
+la base nacional 2026. `test_trayectorias.R` contrasta las cifras de la vista
+de trayectorias publicada con su recálculo desde los parquet intermedios.
 
 Conviene que los corras tras cada regeneración del motor (`run_all()` o
 `regenerar_motor()`) y antes de `git push`. Estos scripts **no** son parte de
@@ -101,8 +106,11 @@ para la base de esta clasificación.
 
 El sitio se sirve desde la carpeta `docs/` en la rama `main` (modelo de archivo
 único). `docs/index.html` es una copia derivada de `40_salidas/motor_categoria.html`,
-regenerada automáticamente en cada corrida del paso 33. La fuente de verdad es
-`40_salidas/`; `docs/` no se edita a mano.
+regenerada automáticamente en cada corrida del paso 33. `docs/trayectorias.html`
+la escribe el paso 35 junto con `40_salidas/trayectorias.html`; las dos difieren
+solo en el enlace de vuelta al motor. `regenerar_motor()` no corre el paso 35:
+para la vista, `run_all()` o `run_all(only = 35)`. La fuente de verdad es `40_salidas/`;
+`docs/` no se edita a mano.
 
 Para activar Pages: Settings → Pages → Source: Deploy from a branch → Branch:
 `main` / carpeta `/docs`.
