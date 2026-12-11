@@ -7,7 +7,7 @@ sesion_actual: v34
 ultima_actividad: 2026-12-11
 maneja_sensibles: true
 tipo_pendiente: nuevo
-sesion_abierta: false
+sesion_abierta: true
 maquina: estacion_windows
 commit_cierre: 8d7bddb
 traspaso_vigente: traspaso_cierre_v34.md
