@@ -17,8 +17,9 @@
 #        region y dependencia agrupada. Es la fuente del cruce territorial
 #        de 31_leer_normalizar.R y del popup "ver establecimientos" del motor.
 #
-# Nombres canonicos (bloque 1b): las comunas toman nom_comuna_formato de
-# 20261126_directorio_slep_total_comuna.xlsx y los establecimientos del SLEP
+# Nombres canonicos (bloque 1b): las comunas toman nom_comuna_formato y las
+# regiones nombre_region de
+# 20261126_directorio_slep_total_comuna.xlsx, y los establecimientos del SLEP
 # Costa Central, el nombre de caracterizacion_establecimientos.xlsx; el resto
 # de los establecimientos del pais conserva NOM_RBD del directorio oficial.
 #
@@ -102,6 +103,8 @@ message(sprintf(
 # Fuentes canonicas del proyecto (decision de la sesion 34, 2026-12-10):
 #   - Comunas: columna nom_comuna_formato de
 #     20261126_directorio_slep_total_comuna.xlsx (una fila por comuna del pais).
+#   - Regiones: columna nombre_region del mismo archivo, por num_region
+#     (decision de la sesion 35, 2026-12-11).
 #   - Establecimientos del SLEP Costa Central: columna "Nombre del
 #     establecimiento" de caracterizacion_establecimientos.xlsx (hoja "Datos
 #     oficiales SLEP CC"). El resto del pais no tiene fuente canonica y
@@ -109,11 +112,12 @@ message(sprintf(
 
 message("[1b] Leyendo nombres canonicos...")
 
-df_nom_comunas <- readxl::read_excel(
+df_dir_slep_canon <- readxl::read_excel(
   here::here("20_insumos", "auxiliares", "20261126_directorio_slep_total_comuna.xlsx"),
   sheet = "Sheet 1",
   col_types = "text"
-) |>
+)
+df_nom_comunas <- df_dir_slep_canon |>
   dplyr::transmute(
     cod_com_rbd = as.character(.data$cod_com_rbd),
     nom_canon   = .data$nom_comuna_formato
@@ -126,6 +130,22 @@ stopifnot(
     !anyNA(df_nom_comunas$nom_canon)
 )
 nom_com_canon <- stats::setNames(df_nom_comunas$nom_canon, df_nom_comunas$cod_com_rbd)
+
+# Regiones: nombre_region del mismo archivo, por num_region (decision de la
+# sesion 35, 2026-12-11; antes, una tabla fija sin tildes).
+df_nom_regiones <- df_dir_slep_canon |>
+  dplyr::transmute(
+    cod_reg_rbd = as.character(as.integer(.data$num_region)),
+    nom_canon   = .data$nombre_region
+  ) |>
+  dplyr::distinct()
+stopifnot(
+  "Una region con mas de un nombre canonico" =
+    !anyDuplicated(df_nom_regiones$cod_reg_rbd),
+  "Region sin codigo o sin nombre canonico en el directorio de SLEP" =
+    !anyNA(df_nom_regiones$cod_reg_rbd) && !anyNA(df_nom_regiones$nom_canon)
+)
+nom_reg_canon <- stats::setNames(df_nom_regiones$nom_canon, df_nom_regiones$cod_reg_rbd)
 
 df_nom_cc <- readxl::read_excel(
   here::here("20_insumos", "auxiliares", "caracterizacion_establecimientos.xlsx"),
@@ -149,8 +169,10 @@ stopifnot(
 )
 nom_rbd_canon <- stats::setNames(df_nom_cc$nom_canon, df_nom_cc$rbd)
 
-# Comuna: siempre el nombre canonico (la cobertura se valida en el bloque 2).
+# Comuna y region: siempre el nombre canonico (la cobertura se valida en el
+# bloque 2).
 nombre_comuna <- function(cod) unname(nom_com_canon[as.character(cod)])
+nombre_region <- function(cod) unname(nom_reg_canon[as.character(cod)])
 # Establecimiento: el canonico si el RBD esta en la caracterizacion; si no,
 # el nombre del directorio oficial.
 nombre_establecimiento <- function(rbd, nom) {
@@ -158,8 +180,8 @@ nombre_establecimiento <- function(rbd, nom) {
 }
 
 message(sprintf(
-  "    OK: %d comunas y %d establecimientos de Costa Central con nombre canonico.",
-  length(nom_com_canon), length(nom_rbd_canon)
+  "    OK: %d comunas, %d regiones y %d establecimientos de Costa Central con nombre canonico.",
+  length(nom_com_canon), length(nom_reg_canon), length(nom_rbd_canon)
 ))
 
 
@@ -169,42 +191,20 @@ message(sprintf(
 
 message("[2] Construyendo comunas_chile.parquet...")
 
-# Tabla de nombres oficiales de region (fuente: abreviaturas del CSV MINEDUC).
-nombres_region <- c(
-  "1"  = "Tarapaca",
-  "2"  = "Antofagasta",
-  "3"  = "Atacama",
-  "4"  = "Coquimbo",
-  "5"  = "Valparaiso",
-  "6"  = "O'Higgins",
-  "7"  = "Maule",
-  "8"  = "Biobio",
-  "9"  = "La Araucania",
-  "10" = "Los Lagos",
-  "11" = "Aysen",
-  "12" = "Magallanes",
-  "13" = "Metropolitana",
-  "14" = "Los Rios",
-  "15" = "Arica y Parinacota",
-  "16" = "Nuble"
-)
-
+# El nombre de region viene de nombre_region del directorio de SLEP (bloque 1b).
 df_comunas <- df_dir_raw |>
   dplyr::filter(.data$ESTADO_ESTAB == 1, .data$MATRICULA == 1) |>
   dplyr::transmute(
     cod_com_rbd = as.character(COD_COM_RBD),
     nom_com_rbd = nombre_comuna(COD_COM_RBD),
     cod_reg_rbd = as.character(COD_REG_RBD),
-    nom_reg_rbd = dplyr::recode(
-      as.character(COD_REG_RBD),
-      !!!nombres_region,
-      .default = NOM_REG_RBD_A
-    )
+    nom_reg_rbd = nombre_region(COD_REG_RBD)
   ) |>
   dplyr::distinct()
 
 stopifnot(
   "Comuna del directorio oficial sin nombre canonico" = !anyNA(df_comunas$nom_com_rbd),
+  "Region del directorio oficial sin nombre canonico" = !anyNA(df_comunas$nom_reg_rbd),
   "Una comuna con mas de una fila en comunas_chile" = !anyDuplicated(df_comunas$cod_com_rbd)
 )
 

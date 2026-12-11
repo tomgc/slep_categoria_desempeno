@@ -52,7 +52,9 @@ CAT_REALES <- c("ALTO", "MEDIO", "MEDIO-BAJO", "INSUFICIENTE")
 ANIOS_PARCIALES <- as.integer(names(COBERTURA_PARCIAL))
 CELDAS_PARCIALES <- tibble::tibble(
   anio     = rep(ANIOS_PARCIALES, lengths(COBERTURA_PARCIAL)),
-  cod_slep = unlist(COBERTURA_PARCIAL, use.names = FALSE)
+  # as.character(): con COBERTURA_PARCIAL vacia, unlist() da NULL y la columna
+  # desapareceria del tibble (pendiente #24, antes de la base nacional).
+  cod_slep = as.character(unlist(COBERTURA_PARCIAL, use.names = FALSE))
 )
 
 # Descarta las filas de un anio parcial que no son de un SLEP declarado.
@@ -89,14 +91,12 @@ df_com   <- arrow::read_parquet(ruta_com)
 df_slep  <- arrow::read_parquet(ruta_slep) |>
   dplyr::mutate(rbd = as.character(rbd))
 
-# Nombres de region (mismo mapa que 30_construir_auxiliares.R).
-nombres_region <- c(
-  "1" = "Tarapaca", "2" = "Antofagasta", "3" = "Atacama", "4" = "Coquimbo",
-  "5" = "Valparaiso", "6" = "O'Higgins", "7" = "Maule", "8" = "Biobio",
-  "9" = "La Araucania", "10" = "Los Lagos", "11" = "Aysen", "12" = "Magallanes",
-  "13" = "Metropolitana", "14" = "Los Rios", "15" = "Arica y Parinacota",
-  "16" = "Nuble"
-)
+# Nombres de region: los de comunas_chile.parquet, que el paso 30 toma de
+# nombre_region del directorio de SLEP (decision de la sesion 35).
+df_reg <- dplyr::distinct(df_com, cod_reg_rbd, nom_reg_rbd)
+stopifnot("Una region con mas de un nombre en comunas_chile" =
+            !anyDuplicated(df_reg$cod_reg_rbd))
+nombres_region <- stats::setNames(df_reg$nom_reg_rbd, as.character(df_reg$cod_reg_rbd))
 
 message(sprintf(
   "    categoria_rbd: %d filas | comunas: %d | slep x rbd: %d",

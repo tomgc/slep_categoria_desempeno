@@ -34,7 +34,8 @@ serie tiene un hueco: en 2020 se repitió la categoría de 2019 y entre 2021 y
 3. Dentro de una racha de Insuficiente, toda ausencia (sin categoría por baja
    matrícula, sin categoría por falta de información o año sin fila)
    interrumpe sin cortar: la racha se marca «con interrupción» y conserva su
-   gravedad. Tres precisiones del redactor, que el titular puede revisar:
+   gravedad. Tres precisiones del redactor, confirmadas por el titular el
+   2026-12-11 (sesión 35):
    - una ausencia posterior a la racha y anterior al corte no la marca (no
      queda dentro de la racha);
    - el descenso sostenido compara las categorías evaluadas en orden y salta
@@ -65,8 +66,10 @@ serie tiene un hueco: en 2020 se repitió la categoría de 2019 y entre 2021 y
 
 Cuando llegue la base nacional de 2026, las alertas se encienden en todos los
 territorios sin cambiar el código de las alertas: el corte 2026 pasa a ser el
-vigente nacional y su universo, el país entero. Dos límites conocidos: el paso
-32 (código anterior a esta decisión) no tolera hoy una `COBERTURA_PARCIAL`
-vacía, y la tabla de un territorio grande (una región o el país) no tiene
-paginación ni tope de filas. Con varios años parciales, la serie de un corte
-parcial usaría solo los años nacionales anteriores.
+vigente nacional y su universo, el país entero. Los dos límites que esta
+decisión dejaba abiertos se resolvieron en la sesión 35
+(`20261211_decision_pulido_motor.md`): el paso 32 tolera una
+`COBERTURA_PARCIAL` vacía, con la prueba `tests/test_cobertura_vacia.R`, y la
+tabla muestra 50 filas con un botón «Mostrar 50 más» (en el último tramo,
+las que quedan). Con varios años parciales, la serie de un corte parcial
+usaría solo los años nacionales anteriores.

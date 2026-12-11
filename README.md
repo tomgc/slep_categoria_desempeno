@@ -64,11 +64,15 @@ Para certificar, corre:
 source(here::here("tests", "auditar_cifras.R"))
 source(here::here("tests", "spot_check_publicado.R"))
 source(here::here("tests", "test_alertas.R"))
+source(here::here("tests", "test_cobertura_vacia.R"))
 ```
 
 `test_alertas.R` prueba las reglas de la pestaña Alertas con casos fijos y
 contrasta el bloque de alertas del HTML publicado con su recálculo desde el
-parquet intermedio `categoria_rbd`.
+parquet intermedio `categoria_rbd`. `test_cobertura_vacia.R` corre los pasos 32
+y 33 en una copia temporal con 2026 como año vigente nacional y
+`COBERTURA_PARCIAL` vacía, la configuración que tendrá el motor cuando llegue
+la base nacional 2026.
 
 Conviene que los corras tras cada regeneración del motor (`run_all()` o
 `regenerar_motor()`) y antes de `git push`. Estos scripts **no** son parte de
