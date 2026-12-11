@@ -1,0 +1,7 @@
+## centinela_alcance
+30_procesamiento/30_construir_auxiliares.R
+30_procesamiento/33_app.jsx
+30_procesamiento/33_motor_template.html
+50_documentacion/activa/decisiones/20261210_decision_nombres_canonicos.md
+docs/index.html
+50_documentacion/encargos/50_indice_encargos.md
