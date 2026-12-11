@@ -7,6 +7,7 @@
 #   31. 31_leer_normalizar.R       lee 7 xlsx, normaliza categoria, cruza RBD
 #   32. 32_agregar_territorial.R   conteo de EE por territorio x nivel x anio
 #   33. 33_generar_html.R          motor HTML autocontenido (producto final)
+#   35. 35_generar_trayectorias.R  vista de trayectorias de los SLEP (enlazada desde el motor)
 #
 # Solo orquesta: cero logica de negocio, no modifica scripts de estacion,
 # sin cache automatico por timestamp (saltar pasos es decision explicita).
@@ -46,7 +47,7 @@ source(file.path(raiz, "10_utils", "10_configuracion.R"))
 # Definicion de pasos
 # ============================================================================
 # Cada paso: id (entero, coincide con el prefijo del script), etiqueta
-# (descriptiva), ruta (relativa a la raiz). Los cuatro scripts existen; su
+# (descriptiva), ruta (relativa a la raiz). Los cinco scripts existen; su
 # presencia se valida en tiempo de ejecucion, no al definir PASOS.
 
 PASOS <- list(
@@ -57,7 +58,9 @@ PASOS <- list(
   list(id = 32L, etiqueta = "Agregar territorial (conteo de EE)",
        ruta = file.path("30_procesamiento", "32_agregar_territorial.R")),
   list(id = 33L, etiqueta = "Generar motor HTML autocontenido",
-       ruta = file.path("30_procesamiento", "33_generar_html.R"))
+       ruta = file.path("30_procesamiento", "33_generar_html.R")),
+  list(id = 35L, etiqueta = "Generar vista de trayectorias de los SLEP",
+       ruta = file.path("30_procesamiento", "35_generar_trayectorias.R"))
 )
 
 
@@ -67,7 +70,7 @@ PASOS <- list(
 
 #' Ejecutar el pipeline completo o un subconjunto de pasos.
 #'
-#' Los pasos se identifican por su numero de prefijo (30, 31, 32, 33).
+#' Los pasos se identifican por su numero de prefijo (30, 31, 32, 33, 35).
 #'
 #' @param from Integer. Primer paso a ejecutar (default: el menor disponible).
 #' @param to Integer. Ultimo paso a ejecutar (default: el mayor disponible).
