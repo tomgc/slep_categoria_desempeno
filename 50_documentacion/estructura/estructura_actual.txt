@@ -1,7 +1,7 @@
 ESCANEO DE ESTRUCTURA — slep_categoria_desempeno
 Raiz   : slep_categoria_desempeno
-Fecha  : 2026-12-11 10:43:55
-Totales: 42 carpetas, 228 archivos
+Fecha  : 2026-12-14 08:42:27
+Totales: 46 carpetas, 254 archivos
 Nota   : todos los datos son publicos (Agencia de Calidad) y se versionan en el repo.
 
 slep_categoria_desempeno/
@@ -47,23 +47,26 @@ slep_categoria_desempeno/
 │   └── matricula_rbd_grado.parquet  (1.47M)
 ├── 30_procesamiento/
 │   ├── .gitkeep  (0)
-│   ├── 30_construir_auxiliares.R  (16.3K)
+│   ├── 30_construir_auxiliares.R  (16.9K)
 │   ├── 31_leer_normalizar.R  (14.3K)
-│   ├── 32_agregar_territorial.R  (17.3K)
-│   ├── 33_app.jsx  (98K)
+│   ├── 32_agregar_territorial.R  (17.4K)
+│   ├── 33_app.jsx  (99.8K)
 │   ├── 33_generar_html.R  (24.4K)
-│   ├── 33_motor_template.html  (133K)
-│   └── 34_exportar_contrato_categoria.R  (4.67K)
+│   ├── 33_motor_template.html  (135K)
+│   ├── 34_exportar_contrato_categoria.R  (4.67K)
+│   ├── 35_generar_trayectorias.R  (7.86K)
+│   └── 35_trayectorias_template.html  (23K)
 ├── 40_salidas/
 │   ├── intermedios/
 │   │   ├── .gitkeep  (0)
 │   │   ├── categoria_rbd.parquet  (363K)
-│   │   ├── categoria_sin_vigente.parquet  (13.7K)
+│   │   ├── categoria_sin_vigente.parquet  (13.8K)
 │   │   ├── categoria_territorial.parquet  (40.4K)
-│   │   ├── comunas_chile.parquet  (7.21K)
+│   │   ├── comunas_chile.parquet  (7.3K)
 │   │   ├── establecimientos_chile.parquet  (264K)
 │   │   └── sleps_chile.parquet  (59.9K)
-│   └── motor_categoria.html  (1.83M)
+│   ├── motor_categoria.html  (1.84M)
+│   └── trayectorias.html  (34.2K)
 ├── 50_documentacion/
 │   ├── activa/
 │   │   ├── decisiones/
@@ -84,23 +87,25 @@ slep_categoria_desempeno/
 │   │   │   ├── 20260925_decision_contraste_texto_categorias.md  (4.07K)
 │   │   │   ├── 20260925_decision_paleta_categorias_v2.md  (5.78K)
 │   │   │   ├── 20260926_decision_segunda_senal_trayectoria.md  (2.66K)
-│   │   │   ├── 20261210_decision_alertas_motor.md  (3.78K)
+│   │   │   ├── 20261210_decision_alertas_motor.md  (3.91K)
 │   │   │   ├── 20261210_decision_nombres_canonicos.md  (2.98K)
-│   │   │   └── 20261210_decision_vigencia_por_territorio.md  (2.34K)
+│   │   │   ├── 20261210_decision_vigencia_por_territorio.md  (2.34K)
+│   │   │   ├── 20261211_decision_pulido_motor.md  (3.36K)
+│   │   │   └── 20261211_decision_trayectorias.md  (3.77K)
 │   │   ├── 50_datos_versionados_autorizados.md  (5.29K)
 │   │   ├── 50_excepciones_estructura.md  (1.08K)
 │   │   ├── 50_locale_utf8.md  (6.03K)
 │   │   ├── 50_ordenacion_repositorio.md  (2.3K)
 │   │   ├── 50_resena_slep_categoria_desempeno.md  (8.14K)
-│   │   ├── backlog_acumulativo.md  (96.5K)
+│   │   ├── backlog_acumulativo.md  (101K)
 │   │   ├── contrato_categoria_desempeno_v1.md  (2.85K)
-│   │   ├── ESTADO.md  (941)
+│   │   ├── ESTADO.md  (1014)
 │   │   ├── gobernanza_datos.md  (6.01K)
 │   │   ├── POLITICA_PROYECTO.md  (75.4K)
 │   │   └── SETTINGS_Y_PROMPTS_OPERACIONALES.md  (145K)
 │   ├── andamios/
 │   │   ├── logs/
-│   │   │   └── cierres_log.md  (21.6K)
+│   │   │   └── cierres_log.md  (27.1K)
 │   │   ├── .gitkeep  (0)
 │   │   ├── 20260925_auditoria_contraste_motor.md  (12.1K)
 │   │   ├── 20260925_cabeceras_variante.png  (234K)
@@ -111,8 +116,9 @@ slep_categoria_desempeno/
 │   │   ├── 20261209_pendientes_sesion33.md  (5.28K)
 │   │   ├── 20261210_errores_asistente_sesion34.md  (4.38K)
 │   │   ├── 20261210_pendientes_sesion34.md  (6.47K)
+│   │   ├── 20261211_errores_asistente_sesion35.md  (1.86K)
 │   │   ├── compass_artifact_wf-8008ae65-97ae-47c5-9444-499602db7290_text_markdown.md  (21.4K)
-│   │   └── paquete_cierre_v34.md  (31.7K)
+│   │   └── paquete_cierre_v35.md  (27.9K)
 │   ├── encargos/
 │   │   ├── 202612/
 │   │   │   ├── 20261209_ordenacion_repositorio/
@@ -142,14 +148,30 @@ slep_categoria_desempeno/
 │   │   │   │   ├── 50_encargo.md  (191K)
 │   │   │   │   ├── 50_evaluacion.md  (2.85K)
 │   │   │   │   └── 50_log.md  (57K)
-│   │   │   └── 20261210_nombres_canonicos/
+│   │   │   ├── 20261210_nombres_canonicos/
+│   │   │   │   ├── anexos/
+│   │   │   │   │   ├── 50_0_alcance.txt  (270)
+│   │   │   │   │   ├── 50_0_entorno_esperado.txt  (132)
+│   │   │   │   │   └── 50_r_inventario.txt  (1.85K)
+│   │   │   │   ├── 50_encargo.md  (133K)
+│   │   │   │   ├── 50_evaluacion.md  (2.78K)
+│   │   │   │   └── 50_log.md  (50.7K)
+│   │   │   ├── 20261211_pulido_motor/
+│   │   │   │   ├── anexos/
+│   │   │   │   │   ├── 50_0_alcance.txt  (416)
+│   │   │   │   │   ├── 50_0_entorno_esperado.txt  (94)
+│   │   │   │   │   └── 50_r_inventario.txt  (2.42K)
+│   │   │   │   ├── 50_encargo.md  (157K)
+│   │   │   │   ├── 50_evaluacion.md  (3.46K)
+│   │   │   │   └── 50_log.md  (50.9K)
+│   │   │   └── 20261211_trayectorias/
 │   │   │       ├── anexos/
-│   │   │       │   ├── 50_0_alcance.txt  (270)
-│   │   │       │   ├── 50_0_entorno_esperado.txt  (132)
-│   │   │       │   └── 50_r_inventario.txt  (1.85K)
-│   │   │       ├── 50_encargo.md  (133K)
-│   │   │       ├── 50_evaluacion.md  (2.78K)
-│   │   │       └── 50_log.md  (50.7K)
+│   │   │       │   ├── 50_0_alcance.txt  (384)
+│   │   │       │   ├── 50_0_entorno_esperado.txt  (94)
+│   │   │       │   └── 50_r_inventario.txt  (2.1K)
+│   │   │       ├── 50_encargo.md  (182K)
+│   │   │       ├── 50_evaluacion.md  (3.96K)
+│   │   │       └── 50_log.md  (54.7K)
 │   │   ├── historico/
 │   │   │   ├── 202607/
 │   │   │   │   ├── activa/
@@ -195,14 +217,14 @@ slep_categoria_desempeno/
 │   │   │   │           ├── 20260926_guarda_locale_a13_log.md  (34.9K)
 │   │   │   │           └── 20260926_segunda_senal_a14_log.md  (33.4K)
 │   │   │   └── 50_migracion_rutas.md  (7.36K)
-│   │   └── 50_indice_encargos.md  (3.41K)
+│   │   └── 50_indice_encargos.md  (4.35K)
 │   ├── estructura/
-│   │   ├── 20261210_083615_estructura.md  (12.6K)
-│   │   ├── 20261210_083615_estructura.txt  (12.8K)
 │   │   ├── 20261210_094914_estructura.md  (13.2K)
 │   │   ├── 20261210_094914_estructura.txt  (13.3K)
-│   │   ├── estructura_actual.md  (13.2K)
-│   │   └── estructura_actual.txt  (13.3K)
+│   │   ├── 20261211_104355_estructura.md  (16.1K)
+│   │   ├── 20261211_104355_estructura.txt  (16.2K)
+│   │   ├── estructura_actual.md  (16.1K)
+│   │   └── estructura_actual.txt  (16.2K)
 │   ├── presentaciones/
 │   │   └── 50_presentacion_categoria_desempeno_2026_region_valparaiso.html  (275K)
 │   ├── suite/
@@ -245,10 +267,12 @@ slep_categoria_desempeno/
 │       │   ├── traspaso_cierre_v29.md  (16.4K)
 │       │   ├── traspaso_cierre_v30.md  (25.7K)
 │       │   ├── traspaso_cierre_v31.md  (27.4K)
-│       │   └── traspaso_cierre_v32.md  (34.2K)
-│       └── traspaso_cierre_v33.md  (29.4K)
+│       │   ├── traspaso_cierre_v32.md  (34.2K)
+│       │   └── traspaso_cierre_v33.md  (29.4K)
+│       └── traspaso_cierre_v34.md  (26.6K)
 ├── docs/
-│   └── index.html  (1.83M)
+│   ├── index.html  (1.84M)
+│   └── trayectorias.html  (34.2K)
 ├── tests/
 │   ├── reportes/
 │   │   ├── 20261210_110336_auditoria_cifras.md  (2.25K)
@@ -257,32 +281,38 @@ slep_categoria_desempeno/
 │   │   ├── 20261210_123643_auditoria_cifras.md  (2.25K)
 │   │   ├── 20261211_084505_auditoria_cifras.md  (2.25K)
 │   │   ├── 20261211_084812_auditoria_cifras.md  (2.25K)
+│   │   ├── 20261211_115410_auditoria_cifras.md  (2.25K)
+│   │   ├── 20261211_115740_auditoria_cifras.md  (2.25K)
+│   │   ├── 20261211_161621_auditoria_cifras.md  (2.25K)
+│   │   ├── 20261211_161957_auditoria_cifras.md  (2.25K)
 │   │   └── auditoria_cifras.md  (2.25K)
 │   ├── .gitkeep  (0)
 │   ├── auditar_cifras.R  (9.52K)
 │   ├── auditar_cifras_helpers.R  (13.7K)
 │   ├── spot_check_publicado.R  (9.67K)
-│   └── test_alertas.R  (6.63K)
+│   ├── test_alertas.R  (6.63K)
+│   ├── test_cobertura_vacia.R  (5.18K)
+│   └── test_trayectorias.R  (8.72K)
 ├── .gitattributes  (1.88K)
 ├── .gitignore  (3.73K)
 ├── .renvignore  (24)
 ├── .Renviron.example  (1.92K)
 ├── .Rprofile  (26)
 ├── 00_escanear_proyecto.R  (9.03K)
-├── 00_run_all.R  (7.57K)
+├── 00_run_all.R  (7.81K)
 ├── CLAUDE.md  (18.8K)
 ├── LICENSE  (1.75K)
-├── README.md  (6.73K)
+├── README.md  (7.59K)
 ├── renv.lock  (85K)
 └── slep_categoria_desempeno.Rproj  (220)
 
 Conteo por extension:
-  md                 136
-  r                  18
-  txt                16
+  md                 150
+  txt                22
+  r                  21
   xlsx               14
+  html               11
   (sin extension)    10
-  html               8
   parquet            8
   js                 4
   pdf                4
