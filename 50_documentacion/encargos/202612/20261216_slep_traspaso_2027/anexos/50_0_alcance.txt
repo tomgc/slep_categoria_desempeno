@@ -1,0 +1,6 @@
+## centinela_alcance
+30_procesamiento/30_construir_auxiliares.R
+50_documentacion/activa/decisiones/20261216_decision_slep_traspaso_2027.md
+docs/index.html
+docs/trayectorias.html
+50_documentacion/encargos/50_indice_encargos.md
