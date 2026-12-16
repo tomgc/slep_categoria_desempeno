@@ -10,7 +10,8 @@
 #
 #   2. sleps_chile.parquet
 #        Desde 20261126_directorio_slep_total_comuna.xlsx + directorio oficial.
-#        Una fila por SLEP x RBD. Incluye rama prospectiva (traspaso ANIO+1).
+#        Una fila por SLEP x RBD. Incluye rama prospectiva (traspaso hasta
+#        ANIO_EN_CURSO + 1).
 #
 #   3. establecimientos_chile.parquet
 #        Desde directorio_oficial_ee_publico.csv. Catalogo completo RBD -> comuna,
@@ -42,15 +43,32 @@ source(here::here("10_utils", "10_configuracion.R"))  # guarda de locale UTF-8 (
 # ----------------------------------------------------------------------------
 # El directorio oficial es snapshot con corte al 30 de abril del anio vigente.
 # Los SLEP con AGNO_TRASPASO_EDUC <= ANIO_DATOS_VIGENTE figuran con COD_DEPE == 6
-# (Servicio Local) en el directorio. Los SLEP con traspaso prospectivo
-# (ANIO_DATOS_VIGENTE + 1) administran sus establecimientos desde ya, pero en el
-# directorio aun aparecen como municipales (COD_DEPE 1/2): se incluyen via la
-# rama prospectiva de la seccion 4.2 y se marcan en el motor.
+# (Servicio Local) en el directorio. Los SLEP con traspaso posterior al
+# directorio y hasta el anio siguiente al anio en curso (ANIO_EN_CURSO + 1) aun
+# aparecen como municipales (COD_DEPE 1/2): se incluyen via la rama prospectiva
+# del bloque 3.2 y el motor muestra su anio de traspaso.
 #
 # Nota: ANIO_DATOS_VIGENTE refiere al anio del DIRECTORIO (2025), no al ultimo
-# anio con datos de categoria de desempeno (2019). La logica de traspaso SLEP
-# depende del estado actual del directorio, no del anio del dato.
+# anio con datos de categoria de desempeno. La logica de traspaso SLEP depende
+# del estado actual del directorio, no del anio del dato.
 ANIO_DATOS_VIGENTE <- 2025L
+
+# Anio en curso: ancla de la rama prospectiva (decision
+# 20261216_decision_slep_traspaso_2027.md). Es constante, no la fecha del
+# sistema, para que el pipeline sea reproducible; se actualiza cada enero, y el
+# aviso de abajo lo recuerda cuando el anio del sistema es otro.
+ANIO_EN_CURSO <- 2026L
+
+stopifnot(
+  "ANIO_EN_CURSO anterior al anio del directorio" =
+    ANIO_EN_CURSO >= ANIO_DATOS_VIGENTE
+)
+if (as.integer(format(Sys.Date(), "%Y")) != ANIO_EN_CURSO) {
+  warning(sprintf(
+    "ANIO_EN_CURSO es %d y el anio del sistema es %s: actualizar la constante.",
+    ANIO_EN_CURSO, format(Sys.Date(), "%Y")
+  ), call. = FALSE)
+}
 
 
 # ============================================================================
@@ -284,12 +302,15 @@ message(sprintf(
 # (a) SLEP ya traspasados (anio_traspaso <= ANIO_DATOS_VIGENTE): sus
 #     establecimientos figuran con COD_DEPE == 6 en el directorio.
 #
-# (b) SLEP con traspaso prospectivo (anio_traspaso == ANIO_DATOS_VIGENTE + 1):
-#     administran desde ya, pero en el directorio aun aparecen como municipales
-#     (COD_DEPE 1 = Corp. Municipal, 2 = DAEM). Se incluyen para que el SLEP
-#     pueda hacer diagnostico sobre los establecimientos que ya administra.
+# (b) SLEP con traspaso prospectivo (ANIO_DATOS_VIGENTE < anio_traspaso <=
+#     ANIO_EN_CURSO + 1): en el directorio aun aparecen como municipales
+#     (COD_DEPE 1 = Corp. Municipal, 2 = DAEM). Se incluyen los que ya
+#     administran y los que asumen el anio siguiente, para que cada SLEP pueda
+#     hacer diagnostico sobre los establecimientos que administra o recibira.
+#     Un SLEP con comunas de traspasos distintos entra solo con las comunas
+#     que caen en la ventana.
 #
-# SLEP con anio_traspaso > ANIO_DATOS_VIGENTE + 1 NO se incluyen.
+# SLEP con anio_traspaso > ANIO_EN_CURSO + 1 NO se incluyen.
 
 comunas_traspasadas <- df_slep_comunas |>
   dplyr::filter(.data$anio_traspaso <= ANIO_DATOS_VIGENTE) |>
@@ -297,7 +318,10 @@ comunas_traspasadas <- df_slep_comunas |>
   unique()
 
 comunas_prospectivas <- df_slep_comunas |>
-  dplyr::filter(.data$anio_traspaso == ANIO_DATOS_VIGENTE + 1L) |>
+  dplyr::filter(
+    .data$anio_traspaso > ANIO_DATOS_VIGENTE,
+    .data$anio_traspaso <= ANIO_EN_CURSO + 1L
+  ) |>
   dplyr::pull(cod_com_rbd) |>
   unique()
 
@@ -343,7 +367,7 @@ if (nrow(df_sleps) == 0) {
 }
 
 n_prospectivos <- dplyr::n_distinct(
-  df_sleps$cod_slep[df_sleps$anio_traspaso == ANIO_DATOS_VIGENTE + 1L]
+  df_sleps$cod_slep[df_sleps$anio_traspaso > ANIO_DATOS_VIGENTE]
 )
 
 message(sprintf(
@@ -353,8 +377,8 @@ message(sprintf(
   dplyr::n_distinct(df_sleps$rbd)
 ))
 message(sprintf(
-  "    Incluye %d SLEP(s) con traspaso prospectivo %d (RBDs municipales).",
-  n_prospectivos, ANIO_DATOS_VIGENTE + 1L
+  "    Incluye %d SLEP(s) con traspaso prospectivo %d a %d (RBDs municipales).",
+  n_prospectivos, ANIO_DATOS_VIGENTE + 1L, ANIO_EN_CURSO + 1L
 ))
 
 # Sanity check Costa Central.
