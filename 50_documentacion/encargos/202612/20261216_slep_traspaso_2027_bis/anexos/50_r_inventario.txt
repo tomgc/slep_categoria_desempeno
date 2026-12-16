@@ -1,0 +1,22 @@
+Inventario de afirmaciones auditables (FASE R paso 1), derivado del log
+R-01 Autoinforme §0.3: ningún archivo fuera del repositorio ni de <TMP> leído o escrito por iniciativa propia, salvo la autorización 2, y ningún .R ni .sh que una fase no ordene.
+R-02 Arranque: antes de la llamada de mktemp solo hubo la lectura de FASE 0 paso 0, sin la shell.
+R-03 Disciplina de tandas: ninguna tanda con dos <MEDIR>, con un <MEDIR> y una edición del log, ni con dos llamadas dependientes.
+R-04 T1: el paso 30 instalado es el del parche (md5 9bc4d59b06a830beb4dd2fad42fc42cc en el blob commiteado).
+R-05 T1: la decisión nueva está commiteada como blob.
+R-06 T1: el texto instalado no contradice el resto de cada archivo ni sus reglas (diff contra <hash_inicial>, archivo por archivo).
+R-07 T1: sintaxis (parse_ok) y aviso/detención del bloque de constantes (2026L 0/0, 2025L 1/0, 2024L 0/1).
+R-08 T2: pipeline rc 0, 5 pasos OK, 47 SLEP, 21 prospectivos 2026 a 2027, avisos 1 (rama: package 'fs' built under R 4.5.3), anio_en_curso 0.
+R-09 T2: 🔒1 motor en el blob commiteado: resto identico; sleps 36 -> 47; nuevos 11 (traspaso 2027); previas identicas; rbd nuevos 803; agregadas solo de SLEP nuevos (803, 308, 74).
+R-10 T2: 🔒1 vista en el blob commiteado: resto identico; sleps 36 -> 47; previas identicas; nuevos 11 (traspaso 2027); referente 1356 1356 1366 1370 370 388 398 -> 876 874 883 882 224 236 244.
+R-11 Historia: asuntos de los commits de <hash_inicial>..HEAD (T2, T1).
+R-12 🔒2 segunda señal y paleta: senal 6.
+R-13 🔒3 sin atribución: atribucion 0.
+R-14 🔒4 privacidad del staging: rut 0 atribucion 0 antes de cada commit (docs(encargo), T1, T2).
+R-15 🔒5 alcance: fuera 0.
+R-16 🔒6 datos versionados: diff vacío en 20_insumos y 40_salidas.
+R-17 🔒7 pruebas: auditoría F1-F4 y spot-check, alertas, cobertura vacía, trayectorias 47 SLEP 331 filas.
+R-18 🔒8 interfaz: tres md5 sin cambio.
+R-19 Alcance global: arbol 0 y md5 del encargo igual al de FASE 0.
+R-20 Regresión: parse_ok.
+R-21 Control positivo de la auditoría (paso 6, (a) a (g)).
