@@ -7,7 +7,7 @@ sesion_actual: v35
 ultima_actividad: 2026-12-11
 maneja_sensibles: true
 tipo_pendiente: nuevo
-sesion_abierta: false
+sesion_abierta: true
 maquina: estacion_windows
 commit_cierre: 22fc32b
 traspaso_vigente: traspaso_cierre_v35.md
