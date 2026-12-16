@@ -1,0 +1,24 @@
+Inventario de afirmaciones auditables (FASE R, derivado del log)
+R-01 | §0.3: ningún archivo fuera del repositorio ni de <TMP> leído o escrito por iniciativa propia, salvo la autorización 2, y ningún .R ni .sh que una fase no ordene | repaso de la lista de llamadas
+R-02 | arranque: antes de la llamada de mktemp solo hubo la lectura de FASE 0 paso 0, sin la shell | repaso de la lista de llamadas
+R-03 | disciplina de tandas: ninguna tanda con dos <MEDIR>, con un <MEDIR> y una edición del log, ni con dos llamadas dependientes | repaso de la lista de llamadas
+R-04 | 🔒1 motor: filas previas idénticas, 9 SLEP nuevos con traspaso 2027, 720 RBD, agregadas 720/252/65 solo de SLEP nuevos (T2) | (a) slep.sh sobre el blob commiteado
+R-05 | 🔒1 vista: 36 SLEP previos idénticos, 9 nuevos 2027, referente 936 934 942 940 246 258 266 (T2) | (e) trayv.sh sobre el blob commiteado
+R-06 | 🔒1 conjunto: sleps_2027 9, md5 af0f5c2f0c6c7f2f3552cdde8e851c97 (T2) | (a): nueve SLEP nuevos con traspaso 2027 en el blob commiteado; conjunto.sh medido dos veces en T2
+R-07 | la decisión revisada está commiteada en HEAD | (b) git cat-file -t
+R-08 | el paso 30 commiteado es el auditado (8e2f27c2…) | (c) git show HEAD:<ruta> | md5sum
+R-09 | dos commits de trabajo, T1 y T2, sin fix(auditoria) | (d) git log --format=%s
+R-10 | el paso 30 lee agno_mes_traspaso_educ (3 líneas) | (f) git grep -c -F agno_mes_traspaso_educ
+R-11 | agno_traspaso_educ queda solo en el comentario que dice que no se usa (1 línea) | (f) git grep -c -F agno_traspaso_educ
+R-12 | el texto instalado no contradice el resto del archivo ni sus reglas (paso 30 y decisión) | git diff <hash_inicial> HEAD -- <ruta>, una llamada por archivo
+R-13 | 🔒2 segunda señal y paleta intactas | senal.sh
+R-14 | 🔒3 sin atribución a la herramienta | atrib.sh 128ecd9 HEAD
+R-15 | 🔒4 privacidad del staging antes de cada commit (3 mediciones) | líneas del log
+R-16 | 🔒5 nada fuera del alcance | alcance.sh <hash_inicial> HEAD
+R-17 | 🔒6 datos versionados intactos | git diff -- 20_insumos 40_salidas
+R-18 | 🔒7 cifras y pruebas en verde (4 mediciones) | pruebas.sh, alertas.sh, cobertura.sh, tray.sh (paso 5)
+R-19 | 🔒8 interfaz sin cambio de forma | md5sum de los tres archivos
+R-20 | alcance global: árbol limpio y md5 del encargo sin cambio | arbol.sh y md5sum
+R-21 | pipeline: rc 0, 5 pasos OK, 45 SLEP, 216 comunas, 3057 establecimientos, un aviso (fs) | (a) y (e) sobre lo commiteado (45 SLEP) y tray.sh (45 SLEP, 317 filas)
+R-22 | regresión: sintaxis del paso 30 y de las sondas | parse.sh
+R-23 | calibraciones de las sondas (T2 paso 2 y H6) siguen discriminando | control positivo del paso 6
