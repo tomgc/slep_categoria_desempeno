@@ -42,7 +42,7 @@ source(here::here("10_utils", "10_configuracion.R"))  # guarda de locale UTF-8 (
 # Constantes de configuracion
 # ----------------------------------------------------------------------------
 # El directorio oficial es snapshot con corte al 30 de abril del anio vigente.
-# Los SLEP con AGNO_TRASPASO_EDUC <= ANIO_DATOS_VIGENTE figuran con COD_DEPE == 6
+# Los SLEP con anio de traspaso (D-C1) <= ANIO_DATOS_VIGENTE figuran con COD_DEPE == 6
 # (Servicio Local) en el directorio. Los SLEP con traspaso posterior al
 # directorio y hasta el anio siguiente al anio en curso (ANIO_EN_CURSO + 1) aun
 # aparecen como municipales (COD_DEPE 1/2): se incluyen via la rama prospectiva
@@ -243,7 +243,10 @@ message(sprintf(
 # Fuente: 20261126_directorio_slep_total_comuna.xlsx (hoja "Sheet 1", columnas
 # en minusculas), provisto por el titular el 2026-12-09 (sesion 33); reemplaza a
 # 202602_Listado_SLEP_2026_vf.xlsx. Una fila por SLEP x comuna, con COD_COM_RBD disponible. Se
-# joinea con el directorio oficial para obtener los RBDs de cada SLEP.
+# joinea con el directorio oficial para obtener los RBDs de cada SLEP. El anio
+# de traspaso de cada comuna es el anio de agno_mes_traspaso_educ, que registra
+# las postergaciones (regla de cartera D-C1, igual en slep_simce_adecuado y
+# slep_idps); agno_traspaso_educ no se usa.
 #
 # Esquema del parquet resultante (7 columnas):
 #   cod_slep      character   codigo numerico del SLEP (ej. "503")
@@ -273,7 +276,7 @@ df_sleps_raw <- readxl::read_excel(
 )
 
 cols_slep_req <- c(
-  "cod_slep", "nombre_slep_formato", "agno_traspaso_educ", "cod_com_rbd"
+  "cod_slep", "nombre_slep_formato", "agno_mes_traspaso_educ", "cod_com_rbd"
 )
 faltan_slep <- setdiff(cols_slep_req, names(df_sleps_raw))
 stopifnot(
@@ -285,10 +288,11 @@ df_slep_comunas <- df_sleps_raw |>
   dplyr::transmute(
     cod_slep      = as.character(.data$cod_slep),
     nombre_slep   = .data$nombre_slep_formato,
-    anio_traspaso = suppressWarnings(as.integer(.data$agno_traspaso_educ)),
+    anio_traspaso = suppressWarnings(as.integer(sub("-.*$", "", .data$agno_mes_traspaso_educ))),
     cod_com_rbd   = as.character(.data$cod_com_rbd)
   ) |>
   dplyr::distinct()
+stopifnot("Anio de traspaso no numerico en el directorio de SLEP (D-C1)" = !anyNA(df_slep_comunas$anio_traspaso))
 
 message(sprintf(
   "    Directorio de SLEP leido: %d SLEPs, %d combinaciones SLEP x comuna.",
