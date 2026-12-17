@@ -1,0 +1,25 @@
+Inventario de afirmaciones auditables de FASE R (derivado del log, antes de auditar)
+R-01 | §0.3: ningún archivo fuera del repositorio ni de <TMP> leído o escrito por iniciativa propia, salvo la autorización 2, y ningún .R ni .sh que una fase no ordene | repaso de la lista de llamadas
+R-02 | Arranque: antes de la llamada de mktemp solo hubo la lectura de FASE 0 paso 0, sin la shell | repaso de la lista de llamadas
+R-03 | Disciplina de tandas: ninguna tanda con dos <MEDIR>, con un <MEDIR> y una edición del log, ni con dos llamadas dependientes | repaso de la lista de llamadas
+R-04 | T1: 10_utils/10_categoria.R instalado con md5 652f40c5a51e1810a0f9d43f37d07a37 | git show HEAD:<ruta> | md5sum (FASE R 2c)
+R-05 | T1: 31_leer_normalizar.R instalado con md5 81dace3670eaeabb8ecc76f77b2e7386 | git show HEAD:<ruta> | md5sum (FASE R 2c)
+R-06 | T1: la decisión del 2026-12-17 está versionada | git cat-file -t (FASE R 2b)
+R-07 | T1: las validaciones 6.1 a 6.3 pasan de warning a stop (9 stop(sprintf, 0 warning( ) | git grep -c (FASE R 2f)
+R-08 | T1: el texto instalado no contradice el resto de cada archivo ni sus reglas | git diff <hash_inicial> HEAD por archivo, seis archivos (FASE R 2)
+R-09 | Commits: asuntos de T2 y T1 en <hash_inicial>..HEAD | git log --format=%s (FASE R 2d)
+R-10 | 🔒1 motor: payload publicado idéntico al de <H0> | slep.sh sobre el blob HEAD:docs/index.html (FASE R 2a)
+R-11 | 🔒1 vista: vista publicada idéntica a la de <H0> | trayv.sh sobre el blob HEAD:docs/trayectorias.html (FASE R 2e)
+R-12 | 🔒1 conjunto D-C1: sleps_2027 9 con md5 af0f5c2f0c6c7f2f3552cdde8e851c97 | conjunto.sh (FASE R 3)
+R-13 | 🔒2 segunda señal y paleta | senal.sh (FASE R 3)
+R-14 | 🔒3 sin atribución | atrib.sh ac21ec3 HEAD (FASE R 3)
+R-15 | 🔒4 privacidad del staging: rut 0 atribucion 0 antes de cada commit | líneas del log (docs(encargo), T1, T2)
+R-16 | 🔒5 alcance: fuera 0 | alcance.sh <hash_inicial> HEAD (FASE R 3 y 4)
+R-17 | 🔒6 datos versionados intactos | git diff --name-status <hash_inicial> HEAD -- 20_insumos 40_salidas (FASE R 3)
+R-18 | 🔒7 pruebas: auditoría y spot-check, alertas, cobertura, trayectorias y las dos nuevas en verde | pruebas.sh, alertas.sh, cobertura.sh, tray.sh, pruebas22.sh (FASE R 5)
+R-19 | 🔒8 interfaz sin cambio de forma | md5sum de los tres templates (FASE R 3)
+R-20 | Alcance global: árbol limpio y md5 del encargo igual al de FASE 0 | arbol.sh y md5sum (FASE R 4)
+R-21 | Sintaxis de los archivos instalados y de las sondas | parse.sh (FASE R 5)
+R-22 | Pipeline: rc 0, 5 pasos OK, 45 SLEP, 216 comunas, 3057 establecimientos, alertas 73 filas, solo el aviso de fs | re-derivado por R-10 (payload idéntico) y R-18
+R-23 | Las pruebas nuevas fallan con el código de <H0> | calib22.sh (FASE R 6g)
+R-24 | Control positivo de las sondas de la auditoría | atrib.sh, staged.sh, alcance.sh, slep.sh, trayv.sh plantados (FASE R 6a a 6f)

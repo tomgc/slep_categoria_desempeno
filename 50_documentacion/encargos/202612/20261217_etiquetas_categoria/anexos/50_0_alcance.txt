@@ -1,0 +1,10 @@
+## centinela_alcance
+10_utils/10_categoria.R
+30_procesamiento/31_leer_normalizar.R
+tests/auditar_cifras.R
+tests/test_categoria.R
+tests/test_auditoria_f3.R
+50_documentacion/activa/decisiones/20261217_decision_etiquetas_categoria.md
+docs/index.html
+docs/trayectorias.html
+50_documentacion/encargos/50_indice_encargos.md
