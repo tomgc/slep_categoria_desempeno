@@ -45,6 +45,7 @@
 
 library(here)
 source(here::here("10_utils", "10_configuracion.R"))  # guarda de locale UTF-8 (POLITICA 5.2bis)
+source(here::here("10_utils", "10_categoria.R"))       # normalizar_categoria() (#22)
 library(fs)
 
 
@@ -57,11 +58,11 @@ library(fs)
 ANIOS_BASICA <- c(2016:2019, 2026L)
 ANIOS_MEDIA  <- c(2017:2019, 2026L)
 
-# Mapeo de categoria cruda -> categoria normalizada (5 valores).
-# Decision 4: MEDIO-BAJO (NUEVO) colapsa en MEDIO-BAJO (antiguedad del EE, no
-# un nivel de desempeno distinto).
-# Decision 5: las dos SIN CATEGORIA se unifican en s/i; el motivo se preserva
-# en columna auxiliar motivo_sin_categoria.
+# Categoria normalizada (5 valores). La traduccion de las etiquetas de la
+# Agencia vive en 10_utils/10_categoria.R (lista cerrada, #22): la decision 4
+# (MEDIO-BAJO (NUEVO) colapsa en MEDIO-BAJO) y la decision 5 (las sin categoria
+# se unifican en s/i y el motivo va en motivo_sin_categoria) se aplican ahi, y
+# una etiqueta no reconocida detiene el paso.
 CAT_VALIDAS <- c("ALTO", "MEDIO", "MEDIO-BAJO", "INSUFICIENTE", "s/i")
 
 
@@ -158,26 +159,7 @@ message(sprintf(
 # ============================================================================
 # Bloque 2 — Normalizacion de categoria
 # ============================================================================
-
-# Separa la categoria normalizada del motivo de "sin categoria".
-# Devuelve un tibble de 2 columnas alineado fila a fila con x.
-normalizar_categoria <- function(x) {
-  x_chr <- trimws(as.character(x))
-
-  categoria <- dplyr::case_when(
-    x_chr == "MEDIO-BAJO (NUEVO)"                        ~ "MEDIO-BAJO",
-    stringr::str_starts(x_chr, "SIN CATEGORIA")          ~ "s/i",
-    TRUE                                                  ~ x_chr
-  )
-
-  motivo <- dplyr::case_when(
-    stringr::str_detect(x_chr, "BAJA MATRICULA")         ~ "baja_matricula",
-    stringr::str_detect(x_chr, "FALTA DE INFORMACI")     ~ "falta_informacion",
-    TRUE                                                  ~ NA_character_
-  )
-
-  tibble::tibble(categoria = categoria, motivo_sin_categoria = motivo)
-}
+# normalizar_categoria() se carga de 10_utils/10_categoria.R (ver arriba).
 
 
 # ============================================================================
@@ -201,7 +183,7 @@ leer_un_cd <- function(path, nivel, anio, archivo) {
     stop(sprintf("%s: falta la columna rbd.", archivo))
   }
 
-  cat_norm <- normalizar_categoria(crudo[[col_cat]])
+  cat_norm <- normalizar_categoria(crudo[[col_cat]], origen = archivo)
 
   tibble::tibble(
     anio                 = as.integer(anio),
@@ -259,10 +241,12 @@ df_cat <- df_cat[, c(
 
 message("[4] Validaciones globales...")
 
+# 6.1 a 6.3 detienen el paso (#22, sesion 36): un valor fuera del universo, un
+# RBD repetido o un motivo incoherente se contarian mal en todo lo que sigue.
 # 6.1 — categoria dentro del universo esperado.
 cat_anomalas <- setdiff(unique(df_cat$categoria), CAT_VALIDAS)
 if (length(cat_anomalas) > 0) {
-  warning(sprintf(
+  stop(sprintf(
     "categoria con valores inesperados: %s (esperados: %s).",
     paste(cat_anomalas, collapse = ", "),
     paste(CAT_VALIDAS, collapse = ", ")
@@ -276,11 +260,11 @@ dups <- df_cat |>
   dplyr::count(anio, nivel, rbd, name = "n") |>
   dplyr::filter(.data$n > 1)
 if (nrow(dups) > 0) {
-  warning(sprintf(
-    "%d combinaciones (anio,nivel,rbd) con > 1 fila (esperado: 0). Muestra:",
+  print(utils::head(dups, 10))
+  stop(sprintf(
+    "%d combinaciones (anio,nivel,rbd) con > 1 fila (esperado: 0); muestra arriba.",
     nrow(dups)
   ))
-  print(utils::head(dups, 10))
 } else {
   message("    OK: rbd x nivel x anio es llave unica.")
 }
@@ -293,7 +277,7 @@ incoherencia_motivo <- df_cat |>
       (categoria != "s/i" & !is.na(motivo_sin_categoria))
   )
 if (nrow(incoherencia_motivo) > 0) {
-  warning(sprintf(
+  stop(sprintf(
     "%d filas con motivo_sin_categoria incoherente respecto a categoria.",
     nrow(incoherencia_motivo)
   ))
