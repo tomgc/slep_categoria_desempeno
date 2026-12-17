@@ -143,11 +143,15 @@ aud_familia("F3", "Cierre por-EE: nacional = EE distintos del crudo", function()
                      .by = c(nivel, anio, categoria)) |>
     dplyr::mutate(anio = as.integer(anio))
 
+  # La grilla del paso 32 trae las cuatro categorias de cada celda, tambien
+  # con 0 EE; el recalculo no trae fila para una categoria sin EE. Una fila de
+  # A sin par en C vale 0 en C (#22, sesion 36); una fila de C sin par en A
+  # sigue marcandose -1, porque A no puede perder una categoria con EE.
   disc <- dplyr::full_join(nac_A, nac_C,
                            by = c("nivel", "anio", "categoria")) |>
     dplyr::mutate(
       n_ee_A = tidyr::replace_na(.data$n_ee_A, -1L),
-      n_ee_C = tidyr::replace_na(.data$n_ee_C, -1L),
+      n_ee_C = tidyr::replace_na(.data$n_ee_C, 0L),
       dif = abs(.data$n_ee_A - .data$n_ee_C)
     ) |>
     dplyr::filter(.data$dif > AUD_TOL_CONTEO)
