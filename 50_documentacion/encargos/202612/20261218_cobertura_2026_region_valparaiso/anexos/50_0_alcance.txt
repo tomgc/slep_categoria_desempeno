@@ -1,0 +1,12 @@
+## centinela_alcance
+.gitignore
+10_utils/10_configuracion.R
+30_procesamiento/31_leer_normalizar.R
+tests/spot_check_publicado.R
+50_documentacion/activa/50_datos_versionados_autorizados.md
+50_documentacion/activa/decisiones/20261218_decision_cobertura_2026_region_valparaiso.md
+20_insumos/20261210_portal_cd_2026_slep_region_valparaiso.tsv
+20_insumos/20261218_portal_cd_2026_resto_region_valparaiso.tsv
+docs/index.html
+docs/trayectorias.html
+50_documentacion/encargos/50_indice_encargos.md

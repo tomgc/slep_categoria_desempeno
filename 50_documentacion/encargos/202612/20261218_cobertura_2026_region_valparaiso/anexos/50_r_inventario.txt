@@ -1,0 +1,23 @@
+Inventario de afirmaciones auditables (FASE R paso 1), derivado del log
+R-01 §0.3: ningún archivo fuera del repositorio ni de <TMP> leído o escrito por iniciativa propia, salvo la autorización 2, y ningún .R ni .sh que una fase no ordene (repaso de la lista de llamadas)
+R-02 arranque: antes de la llamada de mktemp solo hubo la lectura de FASE 0 paso 0, sin la shell (repaso de la lista de llamadas)
+R-03 tandas: ninguna tanda con dos <MEDIR>, con un <MEDIR> y una edición del log, ni con dos llamadas dependientes (repaso de la lista de llamadas)
+R-04 T1: el código commiteado es el del parche (md5 de 31_leer_normalizar.R y 10_configuracion.R en HEAD iguales a §3 «después (T1)»)
+R-05 T1: la decisión del 2026-12-18 está en HEAD como blob
+R-06 T2: el motor commiteado (blob de HEAD) cambia solo en 2026 de los siete SLEP nuevos y coincide con las fichas (🔒1 motor)
+R-07 T2: la vista commiteada (blob de HEAD) suma solo los puntos de 2026 de esos SLEP (🔒1 vista)
+R-08 historial: <hash_inicial>..HEAD trae solo el commit de T2 y el de T1, en ese orden inverso
+R-09 los dos archivos de fichas están en el índice (100644) y el blob del primero es el de §3
+R-10 el texto instalado en las seis rutas de código y documentación de T1 no contradice el resto del archivo ni sus reglas (relectura del diff contra <hash_inicial>)
+R-11 🔒1 lo publicado cambia solo en 2026 de los siete SLEP nuevos (motor, vista y conjunto sobre el disco)
+R-12 🔒2 segunda señal y paleta intactas (senal 6)
+R-13 🔒3 sin atribución (atribucion 0)
+R-14 🔒4 privacidad de lo que entra (rut 0 atribucion 0 antes de cada commit; forma de las fichas)
+R-15 🔒5 nada fuera del alcance (fuera 0)
+R-16 🔒6 en 20_insumos/ solo entran los dos archivos de fichas
+R-17 🔒7 cifras y pruebas (cinco mediciones en verde)
+R-18 🔒8 interfaz sin cambio (tres md5)
+R-19 alcance global: arbol 0 y md5 del encargo igual al de FASE 0
+R-20 regresión: parse_ok
+R-21 cifras del paso 31 (284 + 52 = 336 filas del portal; 466 RBD fuera de los SLEP): las cubre el cotejo de 🔒1 (portal filas 336, iguales 336)
+R-22 control positivo de la propia auditoría (atrib, staged, alcance, cob.sh viejo, vista plantada, fichas plantadas)
