@@ -1,10 +1,12 @@
 # tests/test_alertas.R
 # ----------------------------------------------------------------------------
-# Prueba de las alertas del motor (#20, sesion 34), en dos partes:
+# Prueba de las alertas y los avances del motor (#20, sesion 34; avances y
+# prioridad, sesion 36), en dos partes:
 #   1. Reglas: casos fijos de clasificar_serie_alerta() (10_utils/10_alertas.R)
 #      con su resultado escrito a mano, uno por regla y por borde (racha con
 #      interrupcion, ausencias al inicio, media con cuatro anios, sin fila en
-#      el corte).
+#      el corte), los avances con su orden y la prioridad de cada alerta
+#      (prioridad_alerta()).
 #   2. Transporte: el bloque alertas del JSON publicado (docs/index.html) es
 #      identico a alertas_de_cortes() sobre el parquet intermedio
 #      categoria_rbd (40_salidas/intermedios/), y sus anios son los cortes
@@ -25,11 +27,13 @@ source(here::here("10_utils", "10_alertas.R"), local = TRUE)
 # --- 1. Reglas ----------------------------------------------------------------
 I <- "INSUFICIENTE"; MB <- "MEDIO-BAJO"; M <- "MEDIO"; A <- "ALTO"; SI <- "s/i"
 
-caso <- function(nombre, cats, alerta, seg, tot, ev, interrupcion = FALSE, peldanos = NA_integer_) {
+caso <- function(nombre, cats, alerta, seg, tot, ev, interrupcion = FALSE, peldanos = NA_integer_,
+                 avance = NA_character_, subida = NA_integer_) {
   list(nombre = nombre, cats = cats,
        esperado = list(alerta = alerta, seg = as.integer(seg), tot = as.integer(tot),
                        ev = as.integer(ev), interrupcion = interrupcion,
-                       peldanos = as.integer(peldanos)))
+                       peldanos = as.integer(peldanos), avance = avance,
+                       subida = as.integer(subida)))
 }
 
 CASOS <- list(
@@ -55,8 +59,30 @@ CASOS <- list(
   caso("dos bajas con ausencias entre medio", c(A, SI, M, NA, MB), "descenso_sostenido", 0, 0, 3, FALSE, 1),
   caso("una baja de un peldano",             c(M, M, M, M, MB),    NA_character_, 0, 0, 5),
   caso("baja tras empate",                   c(M, SI, M, SI, MB),  NA_character_, 0, 0, 3),
-  caso("mejora",                             c(I, I, MB, M, A),    NA_character_, 0, 2, 5),
-  caso("sin fila en el corte",               c(I, I, I, I, NA),    NA_character_, 0, 4, 4)
+  caso("mejora",                             c(I, I, MB, M, A),    NA_character_, 0, 2, 5,
+       avance = "ascenso_sostenido", subida = 1),
+  caso("sin fila en el corte",               c(I, I, I, I, NA),    NA_character_, 0, 4, 4),
+  # Avances (sesion 36): solo sin alerta, excluyentes y en orden.
+  caso("sale de Insuficiente por dos",       c(I, I, I, I, M),     NA_character_, 0, 4, 5,
+       avance = "salio_insuficiente", subida = 2),
+  caso("sale de Insuficiente, media",        c(I, I, I, MB),       NA_character_, 0, 3, 4,
+       avance = "salio_insuficiente", subida = 1),
+  caso("sale de Insuficiente tras s/i",      c(M, I, SI, NA, MB),  NA_character_, 0, 1, 3,
+       avance = "salio_insuficiente", subida = 1),
+  caso("dos subidas seguidas",               c(I, I, I, MB, M),    NA_character_, 0, 3, 5,
+       avance = "ascenso_sostenido", subida = 1),
+  caso("subida de dos peldanos",             c(MB, MB, MB, MB, A), NA_character_, 0, 0, 5,
+       avance = "ascenso_sostenido", subida = 2),
+  caso("dos subidas con ausencias",          c(MB, SI, M, NA, A),  NA_character_, 0, 0, 3,
+       avance = "ascenso_sostenido", subida = 1),
+  caso("Alto dos veces",                     c(M, M, M, A, A),     NA_character_, 0, 0, 5,
+       avance = "alto_sostenido", subida = 0),
+  caso("Alto dos veces con s/i entre medio", c(M, A, SI, NA, A),   NA_character_, 0, 0, 3,
+       avance = "alto_sostenido", subida = 0),
+  caso("una subida de un peldano",           c(MB, M, MB, MB, M),  NA_character_, 0, 0, 5),
+  caso("Alto en su unica evaluacion",        c(NA, NA, NA, NA, A), NA_character_, 0, 0, 1),
+  caso("Alto tras Medio",                    c(A, A, A, M, A),     NA_character_, 0, 0, 5),
+  caso("s/i en el corte tras subir",         c(I, MB, M, A, SI),   NA_character_, 0, 1, 4)
 )
 
 for (k in CASOS) {
@@ -68,7 +94,22 @@ for (k in CASOS) {
     }
   }
 }
-message(sprintf("OK: %d casos de reglas.", length(CASOS)))
+# Prioridad de cada alerta (sesion 36).
+PRIORIDAD <- list(
+  list("seguidas", 5L, "critica"), list("seguidas", 4L, "critica"),
+  list("seguidas", 3L, "alta"), list("seguidas", 2L, "alta"),
+  list("sin_categoria", 4L, "critica"), list("sin_categoria", 2L, "alta"),
+  list("recaida", 1L, "alta"), list("primer_descenso", 1L, "seguimiento"),
+  list("descenso_sostenido", 0L, "seguimiento"), list(NA_character_, 0L, NA_character_)
+)
+for (k in PRIORIDAD) {
+  obt <- prioridad_alerta(k[[1]], k[[2]])
+  if (!identical(obt, k[[3]])) {
+    stop(sprintf("Prioridad: alerta %s con %d seguidas: esperado %s, obtenido %s.",
+                 format(k[[1]]), k[[2]], format(k[[3]]), format(obt)))
+  }
+}
+message(sprintf("OK: %d casos de reglas y %d de prioridad.", length(CASOS), length(PRIORIDAD)))
 
 # --- 2. Transporte: parquet intermedio -> JSON publicado ------------------------
 dir_int <- here::here("40_salidas", "intermedios")
@@ -91,7 +132,9 @@ publicado <- tibble::tibble(
   rbd = col("rbd", as.character), nivel = col("nivel", as.character),
   anio = col("anio", as.integer), alerta = col("alerta", as.character),
   seg = col("seg", as.integer), tot = col("tot", as.integer), ev = col("ev", as.integer),
-  interrupcion = col("interrupcion", as.logical), peldanos = col("peldanos", as.integer)
+  interrupcion = col("interrupcion", as.logical), peldanos = col("peldanos", as.integer),
+  avance = col("avance", as.character), subida = col("subida", as.integer),
+  prioridad = col("prioridad", as.character)
 )
 
 parciales <- as.integer(names(COBERTURA_PARCIAL))
@@ -107,9 +150,9 @@ if (!isTRUE(all.equal(ordenar(publicado), ordenar(recalculo), check.attributes =
   stop(sprintf("Transporte: el bloque alertas publicado (%d filas) difiere del recalculo (%d filas).",
                nrow(publicado), nrow(recalculo)))
 }
-message(sprintf("OK: transporte de %d filas (%d en alerta).",
-                nrow(publicado), sum(!is.na(publicado$alerta))))
+message(sprintf("OK: transporte de %d filas (%d en alerta, %d con avance).",
+                nrow(publicado), sum(!is.na(publicado$alerta)), sum(!is.na(publicado$avance))))
 
-cat(sprintf("=== ALERTAS OK: %d casos + transporte de %d filas ===\n",
-            length(CASOS), nrow(publicado)))
+cat(sprintf("=== ALERTAS OK: %d casos + %d de prioridad + transporte de %d filas ===\n",
+            length(CASOS), length(PRIORIDAD), nrow(publicado)))
 })

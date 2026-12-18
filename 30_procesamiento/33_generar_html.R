@@ -317,10 +317,11 @@ rbd_lst <- list(
   motivo      = df_rbd_ord$motivo_sin_categoria  # solo poblado en filas s/i (NA -> null)
 )
 
-# --- Alertas por establecimiento (#20, sesión 34) ---
+# --- Avances y alertas por establecimiento (#20, sesión 34; avances, sesión 36) ---
 # Una fila por rbd x nivel con fila en el año de corte (categoría o s/i); alerta
-# NA si no está en ninguna. Los cortes, el universo y las reglas están en
-# 10_utils/10_alertas.R (alertas_de_cortes()).
+# NA si no está en ninguna; avance NA si no tiene avance (excluyentes). Los
+# cortes, el universo y las reglas están en 10_utils/10_alertas.R
+# (alertas_de_cortes()).
 df_alertas <- alertas_de_cortes(df_rbd, df_slep)
 cortes <- sort(unique(df_alertas$anio))
 
@@ -335,7 +336,10 @@ alertas_lst <- list(
   tot          = I(as.integer(df_alertas$tot)),
   ev           = I(as.integer(df_alertas$ev)),
   interrupcion = I(df_alertas$interrupcion),
-  peldanos     = I(as.integer(df_alertas$peldanos))
+  peldanos     = I(as.integer(df_alertas$peldanos)),
+  prioridad    = I(df_alertas$prioridad),       # NA -> null: sin alerta
+  avance       = I(df_alertas$avance),          # NA -> null: sin avance
+  subida       = I(as.integer(df_alertas$subida))
 )
 
 # --- Matrícula por establecimiento × año × tipo de enseñanza ---
@@ -410,7 +414,14 @@ stopifnot(
     !anyDuplicated(df_alertas[, c("rbd", "nivel", "anio")]),
   "alertas: seg o tot mayores que ev" =
     all(df_alertas$seg <= df_alertas$ev & df_alertas$tot <= df_alertas$ev),
-  "alertas: filas no calzan con el bloque" = alertas_lst$rows == nrow(df_alertas)
+  "alertas: filas no calzan con el bloque" = alertas_lst$rows == nrow(df_alertas),
+  "alertas: avance fuera del dominio" =
+    all(is.na(df_alertas$avance) | df_alertas$avance %in%
+          c("salio_insuficiente", "ascenso_sostenido", "alto_sostenido")),
+  "alertas: alerta y avance en la misma fila" =
+    !any(!is.na(df_alertas$alerta) & !is.na(df_alertas$avance)),
+  "alertas: prioridad sin alerta o alerta sin prioridad" =
+    identical(is.na(df_alertas$prioridad), is.na(df_alertas$alerta))
 )
 
 
@@ -571,6 +582,8 @@ message(sprintf("  A\u00f1o matr\u00edcula: %d", meta$anio_matricula_vigente))
 message(sprintf("  Alertas:       %d filas, %d en alerta (cortes: %s)",
                 alertas_lst$rows, sum(!is.na(df_alertas$alerta)),
                 if (length(cortes) == 0) "ninguno" else paste(cortes, collapse = ", ")))
+message(sprintf("  Avances:       %d filas con avance",
+                sum(!is.na(df_alertas$avance))))
 message(sprintf("  Peso HTML:     %.0f KB", tamano_kb))
 message("")
 message(sprintf("33_generar_html.R: OK. Producto en %s, copia en docs/index.html",
