@@ -1,0 +1,19 @@
+Inventario de afirmaciones auditables (FASE R paso 1), derivado del log
+R-01 §0.3: ningún archivo fuera del repositorio ni de <TMP> leído o escrito por iniciativa propia, salvo la autorización 2, y ningún .R ni .sh que una fase no ordene
+R-02 arranque: antes de la llamada de mktemp solo hubo la lectura de FASE 0 paso 0, sin la shell
+R-03 tandas: ninguna tanda con dos <MEDIR>, con un <MEDIR> y una edición del log, ni con dos llamadas dependientes
+R-04 🔒1 motor desde T2: el blob commiteado de docs/index.html difiere de <H0> solo en el bloque alertas (slep.sh sobre HEAD:docs/index.html)
+R-05 🔒1 bloque alertas desde T2: columnas previas idénticas, 3/5/3 por prioridad, 2/4/1 avances, 0 inconsistencias (alertasv.sh sobre el blob commiteado)
+R-06 T1: la decisión del 2026-12-17 está versionada en HEAD
+R-07 T1: 10_utils/10_alertas.R en HEAD es el del parche (md5 74efbd49e6f4de41db2de78bb197db72)
+R-08 T1: 30_procesamiento/33_motor_template.html en HEAD es el del parche (md5 fc00daee2e3be6a8ef7d0dbf6d7b1055)
+R-09 commits: los asuntos de hash_inicial..HEAD son los de T2 y T1, sin fix(auditoria)
+R-10 🔒1 vista desde T2: el blob commiteado de docs/trayectorias.html es idéntico al de <H0> (trayv.sh)
+R-11 pestaña instalada: "Avances y alertas" 7 veces en 33_app.jsx y 7 en el template en HEAD; ausente en hash_inicial
+R-12 texto instalado: el diff de cada archivo de T1 contra su blob de partida no contradice el resto del archivo ni sus reglas (siete lecturas)
+R-13 invariantes 🔒1 (conjunto), 🔒2, 🔒3, 🔒5, 🔒6 y 🔒8 con los comandos de §4
+R-14 🔒4: rut 0 atribucion 0 antes de cada uno de los tres commits (docs(encargo), T1, T2), según el log
+R-15 alcance global: arbol 0 y md5 del encargo igual al de FASE 0
+R-16 regresión: parse_ok y 🔒7 (cinco pruebas en verde)
+R-17 cifras del log: pipeline con 73 filas, 11 en alerta y 7 con avance; prueba ampliada con 36 casos, 10 de prioridad y 73 filas (re-derivadas por R-05 y R-16)
+R-18 control positivo de la auditoría: (a) atrib, (b) staged, (c) alcance, (d) y (e) slep con el motor viejo, (f) alertas plantado, (g) vista plantada, (h) calib23
