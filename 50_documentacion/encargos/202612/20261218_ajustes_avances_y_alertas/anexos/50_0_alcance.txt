@@ -1,0 +1,7 @@
+## centinela_alcance
+30_procesamiento/33_app.jsx
+30_procesamiento/33_motor_template.html
+50_documentacion/activa/decisiones/20261218_decision_ajustes_avances_y_alertas.md
+docs/index.html
+docs/trayectorias.html
+50_documentacion/encargos/50_indice_encargos.md
