@@ -1105,44 +1105,85 @@ function alturaTrayectoria(categoria) {
   const i = CatData.CATEGORIAS.indexOf(categoria);
   return TRAJ_ALTURA_BASE + (i < 0 ? 0 : i) * TRAJ_ALTURA_PASO;
 }
-function Trayectoria({ serie, anioVigente }) {
+function Trayectoria({ serie, anioVigente, anios, nivel }) {
   // a4-O1: orden cronológico ascendente: el año más antiguo primero, el vigente al final.
   const ordenada = serie.slice().sort((a, b) => a.anio - b.anio);
+  // Con `anios` (tabla de Avances y alertas), cada fila dibuja todos esos años en el
+  // mismo orden y un año sin registro deja su hueco vacío: los años forman columnas.
+  if (anios) {
+    const porAnio = new Map(ordenada.map((p) => [p.anio, p]));
+    return (
+      <span className="traj">
+        {anios.map((y) => {
+          const p = porAnio.get(y);
+          if (!p)
+            return (
+              <span key={y} className="traj-year is-vacio" aria-hidden="true">
+                <span className="traj-year-lbl">{y}</span>
+                <span className="traj-bar" />
+              </span>
+            );
+          return <TrayectoriaAnio key={y} p={p} anioVigente={anioVigente} nivel={nivel} />;
+        })}
+      </span>
+    );
+  }
   return (
     <span className="traj">
-      {ordenada.map((p, idx) => {
-        const esSi = p.categoria == null || p.categoria === "s/i";
-        const color = esSi ? null : CatData.CAT_COLORS[p.categoria];
-        const esVigente = p.anio === anioVigente;
-        return (
-          <span key={p.anio} className="traj-year">
-            <span className={"traj-year-lbl" + (esVigente ? " is-vigente" : "")}>{p.anio}</span>
-            <span className="traj-bar">
-              <span
-                className={"traj-mark" + (esSi ? " is-si" : "") + (esVigente ? " is-vigente" : "")}
-                style={
-                  esSi
-                    ? { height: alturaTrayectoria(null) }
-                    : {
-                        background: color,
-                        height: alturaTrayectoria(p.categoria),
-                      }
-                }
-                title={
-                  p.anio +
-                  ": " +
-                  (esSi
-                    ? "Sin categoría" +
-                      (p.motivo ? " — " + (CatData.MOTIVOS[p.motivo] || p.motivo) : "")
-                    : CatData.CAT_LABELS[p.categoria]) +
-                  (esVigente ? " (vigente)" : "")
-                }
-              />
-            </span>
-          </span>
-        );
-      })}
+      {ordenada.map((p) => (
+        <TrayectoriaAnio key={p.anio} p={p} anioVigente={anioVigente} />
+      ))}
     </span>
+  );
+}
+// Con `nivel` (tabla de Avances y alertas), la marca es un botón con un recuadro
+// emergente (cursor, toque o teclado) que da la categoría y su año.
+function TrayectoriaAnio({ p, anioVigente, nivel }) {
+  const esSi = p.categoria == null || p.categoria === "s/i";
+  const color = esSi ? null : CatData.CAT_COLORS[p.categoria];
+  const esVigente = p.anio === anioVigente;
+  const nombre = esSi ? "Sin categoría" : CatData.CAT_LABELS[p.categoria];
+  const motivo = esSi && p.motivo ? CatData.MOTIVOS[p.motivo] || p.motivo : null;
+  const marca = (
+    <span className="traj-bar">
+      <span
+        className={"traj-mark" + (esSi ? " is-si" : "") + (esVigente ? " is-vigente" : "")}
+        style={
+          esSi
+            ? { height: alturaTrayectoria(null) }
+            : {
+                background: color,
+                height: alturaTrayectoria(p.categoria),
+              }
+        }
+        title={nivel ? undefined : p.anio + ": " + nombre + (motivo ? " — " + motivo : "") + (esVigente ? " (vigente)" : "")}
+      />
+    </span>
+  );
+  if (!nivel)
+    return (
+      <span className="traj-year">
+        <span className={"traj-year-lbl" + (esVigente ? " is-vigente" : "")}>{p.anio}</span>
+        {marca}
+      </span>
+    );
+  const linea = "Categoría de Desempeño " + p.anio + " en " + CatData.NIVELES[nivel] + (esVigente ? ", el año vigente" : "") + ".";
+  return (
+    <button
+      type="button"
+      className="traj-year traj-boton"
+      aria-label={p.anio + ": " + nombre + (motivo ? ", " + motivo.toLowerCase() : "") + ". " + linea}
+    >
+      <span className={"traj-year-lbl" + (esVigente ? " is-vigente" : "")} aria-hidden="true">
+        {p.anio}
+      </span>
+      {marca}
+      <span className="alertas-tip" aria-hidden="true">
+        <b>{nombre}</b>
+        {motivo && <span>{"Motivo: " + motivo.toLowerCase() + "."}</span>}
+        <span>{linea}</span>
+      </span>
+    </button>
   );
 }
 
@@ -2000,9 +2041,292 @@ function descargarCsv(filas, anio, nomTerr) {
   document.body.removeChild(a);
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+// Resumen de la pestaña Avances y alertas: párrafos breves, de una idea cada uno, en
+// lenguaje completo para quien solo ve esta pantalla. Se adaptan a las cifras (0, 1 y
+// más de 1) y al tipo de territorio. Cada párrafo es una lista de tramos {t, m}; m marca
+// un dato clave (una o dos marcas por párrafo). Función pura: la prueba la recorre con
+// todos los territorios y niveles.
+function resumenAlertas({ entity, niveles, porNivel, anio, filas }) {
+  const F = fmtInt;
+  const INS = "INSUFICIENTE";
+  const esCat = (c) => CatData.CATEGORIAS.includes(c);
+  const parrafos = [];
+  let seg = [];
+  const T = (t) => seg.push({ t: t, m: false });
+  const M = (t) => seg.push({ t: String(t), m: true });
+  const fin = () => {
+    if (seg.length) parrafos.push(seg);
+    seg = [];
+  };
+  const est = (n) => F(n) + pl(n, " establecimiento", " establecimientos");
+  const distintos = (listas) => {
+    const m = new Map();
+    listas.forEach((l) => l.forEach((ee) => m.set(ee.rbd, ee)));
+    return Array.from(m.values());
+  };
+  const minus = (s) => s.charAt(0).toLowerCase() + s.slice(1);
+  const motivoDe = (ee) => {
+    const p = ee.serie.find((x) => x.anio === anio);
+    return p && p.motivo ? minus(CatData.MOTIVOS[p.motivo] || p.motivo) : null;
+  };
+  const CRIT = " (la más baja de las cuatro categorías de desempeño)";
+  const nConAvance = new Set(filas.filter((f) => !!f.al.avance).map((f) => f.ee.rbd)).size;
+  const nConAlerta = new Set(filas.filter((f) => !!f.al.alerta).map((f) => f.ee.rbd)).size;
+
+  if (entity.kind === "establecimiento") {
+    const partes = niveles
+      .filter((n) => porNivel[n].length > 0)
+      .map((n) => {
+        const ee = porNivel[n][0];
+        const nv = CatData.NIVELES[n];
+        if (esCat(ee.vigente)) return "está en " + CatData.CAT_LABELS[ee.vigente] + " en " + nv;
+        const mot = ee.vigente === "s/i" ? motivoDe(ee) : null;
+        return "no tiene categoría en " + nv + (mot ? " (" + mot + ")" : "");
+      });
+    if (partes.length === 0) T("En " + anio + ", este establecimiento no tiene Categoría de Desempeño.");
+    else {
+      T("En " + anio + ", este establecimiento ");
+      listaY(partes).forEach((p, i) => (i === 0 ? M(p) : T(p)));
+      T(".");
+    }
+    fin();
+    const conAv = filas.filter((f) => !!f.al.avance).map((f) => CatData.NIVELES[f.nivel]);
+    const conAl = filas.filter((f) => !!f.al.alerta).map((f) => CatData.NIVELES[f.nivel]);
+    if (conAv.length === 0 && conAl.length === 0) T("No tiene un avance ni una alerta.");
+    else {
+      const p = [];
+      if (conAv.length > 0) p.push("un avance en " + listaY(conAv).join(""));
+      if (conAl.length > 0) p.push("una alerta en " + listaY(conAl).join(""));
+      T("Tiene ");
+      M(listaY(p).join(""));
+      T("; el detalle está en la tabla.");
+    }
+    fin();
+    return parrafos;
+  }
+
+  // 1. Cifra principal con su denominador y su desglose por nivel.
+  const insufPorNivel = {};
+  const catPorNivel = {};
+  niveles.forEach((n) => {
+    catPorNivel[n] = porNivel[n].filter((ee) => esCat(ee.vigente));
+    insufPorNivel[n] = catPorNivel[n].filter((ee) => ee.vigente === INS);
+  });
+  const insuf = distintos(niveles.map((n) => insufPorNivel[n]));
+  const nInsuf = insuf.length;
+  const nCat = distintos(niveles.map((n) => catPorNivel[n])).length;
+  const donde = niveles.length === 1 ? " de " + CatData.NIVELES[niveles[0]] : "";
+  T("En " + anio + ", ");
+  if (nCat === 0) T("ningún establecimiento" + donde + " tiene Categoría de Desempeño.");
+  else if (nCat === 1) {
+    M("el único establecimiento categorizado" + donde + (nInsuf === 1 ? " está" : " no está") + " en Insuficiente");
+    T(CRIT + ".");
+  } else if (nInsuf === 0) {
+    M("ninguno de los " + F(nCat) + " establecimientos categorizados" + donde + " está en Insuficiente");
+    T(CRIT + ".");
+  } else {
+    M((nInsuf === nCat ? "los " + F(nCat) + " establecimientos categorizados" : F(nInsuf) + " de los " + F(nCat) + " establecimientos categorizados") +
+      donde + pl(nInsuf, " está", " están") + " en Insuficiente");
+    T(CRIT);
+    if (niveles.length === 2) {
+      const nb = insufPorNivel.basica.length;
+      const nm = insufPorNivel.media.length;
+      const dos = insufPorNivel.basica.filter((ee) => insufPorNivel.media.some((x) => x.rbd === ee.rbd)).length;
+      if (nb > 0 && nm > 0)
+        T(": " + F(nb) + " en Educación Básica y " + F(nm) + " en Educación Media" +
+          (dos > 0 ? "; " + F(dos) + pl(dos, " está en los dos niveles", " están en los dos niveles") : ""));
+      else T(pl(nInsuf, ", en ", ", todos en ") + CatData.NIVELES[nb > 0 ? "basica" : "media"]);
+    }
+    T(".");
+  }
+  fin();
+
+  // 2. Cambio frente a la evaluación anterior de cada nivel (filas establecimiento y nivel).
+  const cambios = [];
+  const sinPrevia = new Map();
+  niveles.forEach((n) => {
+    const previos = CatData.aniosDe(entity, n).filter((y) => y < anio);
+    if (previos.length === 0) return;
+    const prev = previos[previos.length - 1];
+    const c = { nivel: n, prev: prev, antes: 0, siguen: 0, subieron: 0, sinCat: 0, sinFila: 0, entraron: 0 };
+    porNivel[n].forEach((ee) => {
+      const p = ee.serie.find((s) => s.anio === prev);
+      const antes = p ? p.categoria : null;
+      const ahora = ee.vigente;
+      if (antes === INS) {
+        c.antes++;
+        if (ahora === INS) c.siguen++;
+        else if (esCat(ahora)) c.subieron++;
+        else if (ahora === "s/i") c.sinCat++;
+        else c.sinFila++;
+      } else if (ahora === INS) {
+        if (esCat(antes)) c.entraron++;
+        else sinPrevia.set(ee.rbd, prev);
+      }
+    });
+    cambios.push(c);
+  });
+  if (nCat > 0) {
+    const con = cambios.filter((c) => c.antes > 0 || c.entraron > 0);
+    const maxSig = Math.max(0, ...con.map((c) => c.siguen));
+    const maxEnt = Math.max(0, ...con.map((c) => c.entraron));
+    let marcas = 0;
+    const marca = (x, ok) => {
+      if (ok && marcas < 2) {
+        marcas++;
+        M(x);
+      } else T(x);
+    };
+    con.forEach((c, i) => {
+      if (i > 0) T(" ");
+      const nv = niveles.length === 2 || con.length > 1 ? "En " + CatData.NIVELES[c.nivel] + ", " : "";
+      if (c.antes === 0) {
+        T(nv + (nv ? "ningún establecimiento" : "Ningún establecimiento") + " estaba en Insuficiente en " + c.prev + "; en " + anio + ", ");
+        marca(est(c.entraron) + pl(c.entraron, " sí lo está", " sí lo están"), c.entraron === maxEnt && maxEnt > 1);
+        T(".");
+        return;
+      }
+      T(nv + est(c.antes) + pl(c.antes, " estaba", " estaban") + " en Insuficiente en " + c.prev + "; en " + anio + ", ");
+      const p = [];
+      const uno = c.antes === 1;
+      if (c.siguen > 0)
+        p.push([uno ? "sigue en esa categoría" : c.siguen === c.antes ? "los " + F(c.antes) + " siguen en esa categoría" : F(c.siguen) + pl(c.siguen, " sigue", " siguen") + " en esa categoría", c.siguen === maxSig && maxSig > 1]);
+      if (c.subieron > 0)
+        p.push([uno ? "subió a una categoría superior" : c.subieron === c.antes ? "los " + F(c.antes) + " subieron a una categoría superior" : F(c.subieron) + pl(c.subieron, " subió", " subieron") + " a una categoría superior", false]);
+      if (c.sinCat > 0)
+        p.push([uno ? "no tiene categoría" : F(c.sinCat) + pl(c.sinCat, " no tiene", " no tienen") + " categoría", false]);
+      if (c.sinFila > 0)
+        p.push([uno ? "ya no tiene registro" : F(c.sinFila) + pl(c.sinFila, " ya no tiene", " ya no tienen") + " registro", false]);
+      p.forEach(([x, ok], k) => {
+        if (k > 0) T(k === p.length - 1 ? " y " : ", ");
+        marca(x, ok);
+      });
+      if (c.entraron > 0) {
+        T(", pero ");
+        marca(
+          (c.entraron === 1 ? "otro establecimiento" : est(c.entraron)) +
+            pl(c.entraron, " que no lo estaba ahora sí lo está", " que no lo estaban ahora sí lo están"),
+          c.entraron === maxEnt && maxEnt > 1,
+        );
+      }
+      T(".");
+    });
+    if (con.length > 0) {
+      const prevs = Array.from(new Set(con.map((c) => c.prev)));
+      T(" En cada categorización se evalúa a estudiantes distintos" +
+        (prevs.length === 1 && anio - prevs[0] > 1 ? ", y entre " + prevs[0] + " y " + anio + " no hubo categorización." : "."));
+    }
+    fin();
+  }
+
+  // 3. Casos sin comparación posible: hoy en Insuficiente, sin categoría en la evaluación anterior.
+  if (sinPrevia.size > 0) {
+    const n = sinPrevia.size;
+    const prevs = Array.from(new Set(sinPrevia.values()));
+    T("De los que en " + anio + " están en Insuficiente, ");
+    M(est(n) + pl(n, " no tenía", " no tenían") + " categoría en la evaluación anterior");
+    T(" (" + listaY(prevs.map(String)).join("") + "), así que no se puede saber si " + pl(n, "cambió.", "cambiaron."));
+    fin();
+  }
+
+  // 4. Dónde están (si el territorio tiene más de una comuna) y quiénes quedan fuera del cálculo.
+  if (nInsuf > 0 && entity.kind !== "comuna") {
+    const porCom = new Map();
+    insuf.forEach((ee) => {
+      const c = ee.nom_com || "una comuna sin nombre";
+      porCom.set(c, (porCom.get(c) || 0) + 1);
+    });
+    const coms = Array.from(porCom.entries()).sort((x, y) => y[1] - x[1] || x[0].localeCompare(y[0], "es"));
+    if (coms.length === 1) {
+      if (nInsuf === 1) {
+        M("Ese establecimiento está en " + coms[0][0]);
+        T(".");
+      } else {
+        M("Los " + F(nInsuf) + " están en " + coms[0][0]);
+        T(".");
+      }
+    } else {
+      const MAX = 5;
+      const vis = coms.slice(0, MAX);
+      const resto = coms.slice(MAX);
+      const nResto = resto.reduce((s, c) => s + c[1], 0);
+      T("De esos " + F(nInsuf) + ", ");
+      vis.forEach(([c, n], i) => {
+        if (i > 0) T(i === vis.length - 1 && resto.length === 0 ? " y " : ", ");
+        if (i === 0) M(F(n) + pl(n, " está", " están") + " en " + c);
+        else T(F(n) + " en " + c);
+      });
+      if (resto.length > 0) T(" y " + F(nResto) + " en " + pl(resto.length, "otra comuna", "otras " + F(resto.length) + " comunas"));
+      T(".");
+    }
+  }
+  const conCat = new Set(distintos(niveles.map((n) => catPorNivel[n])).map((ee) => ee.rbd));
+  const sinCat = distintos(niveles.map((n) => porNivel[n].filter((ee) => ee.vigente === "s/i"))).filter((ee) => !conCat.has(ee.rbd));
+  if (sinCat.length > 0) {
+    const mot = new Set();
+    niveles.forEach((n) =>
+      porNivel[n].forEach((ee) => {
+        if (ee.vigente !== "s/i" || conCat.has(ee.rbd)) return;
+        const m = motivoDe(ee);
+        if (m) mot.add(m);
+      }),
+    );
+    const mots = Array.from(mot).sort();
+    T(seg.length ? " Además, " : "Además, ");
+    M(est(sinCat.length) + pl(sinCat.length, " no tiene", " no tienen") + " categoría en " + anio + (niveles.length === 2 ? " en ningún nivel" : ""));
+    T((mots.length > 0 ? " (por " + mots.join(" o por ") + ")" : "") +
+      pl(sinCat.length, " y queda fuera del total.", " y quedan fuera del total."));
+  }
+  fin();
+
+  // 5. Avances y alertas, con la invitación a filtrar.
+  if (nConAvance === 0 && nConAlerta === 0) T("Ningún establecimiento tiene un avance ni una alerta.");
+  else {
+    if (nConAvance === 0) T("Ningún establecimiento tiene un avance y ");
+    else {
+      M(F(nConAvance) + pl(nConAvance, " establecimiento tiene un avance", " establecimientos tienen un avance"));
+      T(" y ");
+    }
+    if (nConAlerta === 0) T("ninguno tiene una alerta");
+    else {
+      M(F(nConAlerta) + pl(nConAlerta, " tiene una alerta", " tienen una alerta"));
+    }
+    T(". Elige una tarjeta para filtrar la tabla.");
+  }
+  fin();
+  return parrafos;
+}
 // Filas visibles por tramo de la tabla: una región o el país pueden sumar
 // cientos (pendiente #24, decisión del titular de la sesión 35).
 const ALERTAS_PASO = 50;
+// Leyenda de la columna Trayectoria de la tabla de Avances y alertas.
+function AlertasLeyenda() {
+  return (
+    <div className="alertas-leyenda">
+      <div className="alertas-leyenda-items">
+        <span className="alertas-leyenda-tit">Trayectoria:</span>
+        {CatData.CATEGORIAS.map((c) => (
+          <span key={c} className="alertas-leyenda-item">
+            <span className="traj-bar">
+              <span className="traj-legend-sw" style={{ background: CatData.CAT_COLORS[c], height: alturaTrayectoria(c) }} />
+            </span>
+            {CatData.CAT_LABELS[c]}
+          </span>
+        ))}
+        <span className="alertas-leyenda-item">
+          <span className="traj-bar">
+            <span className="traj-legend-sw is-si" style={{ height: alturaTrayectoria(null) }} />
+          </span>
+          Sin categoría
+        </span>
+      </div>
+      <div className="alertas-leyenda-items is-ayuda">
+        <span>{"El año en negrita es el vigente."}</span>
+        <span className="alertas-leyenda-pista">{"Pasa el cursor, toca o recorre con el teclado una marca para ver su detalle."}</span>
+      </div>
+    </div>
+  );
+}
 function AlertasSheet({ entity, nivel, porNivel, anio, onVerEstablecimiento }) {
   const [filtro, setFiltro] = React.useState(null);
   const [visibles, setVisibles] = React.useState(ALERTAS_PASO);
@@ -2012,6 +2336,32 @@ function AlertasSheet({ entity, nivel, porNivel, anio, onVerEstablecimiento }) {
   React.useEffect(() => {
     setVisibles(ALERTAS_PASO);
   }, [entity, nivel, filtro]);
+  // Bloque fijo al hacer scroll (estado, descarga, leyenda y encabezados de la tabla):
+  // va bajo la barra de controles, con las alturas medidas y no fijas.
+  const raizRef = React.useRef(null);
+  const fijoRef = React.useRef(null);
+  React.useLayoutEffect(() => {
+    const raiz = raizRef.current;
+    if (!raiz) return undefined;
+    const barra = document.querySelector(".controls-bar");
+    const medir = () => {
+      const top = barra ? barra.getBoundingClientRect().height : 0;
+      const h = fijoRef.current ? fijoRef.current.getBoundingClientRect().height : 0;
+      raiz.style.setProperty("--alertas-top", top + "px");
+      raiz.style.setProperty("--alertas-fijo-h", h + "px");
+    };
+    medir();
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(medir) : null;
+    if (ro) {
+      if (barra) ro.observe(barra);
+      if (fijoRef.current) ro.observe(fijoRef.current);
+    }
+    window.addEventListener("resize", medir);
+    return () => {
+      if (ro) ro.disconnect();
+      window.removeEventListener("resize", medir);
+    };
+  });
   const nomTerr = (entity.kind === "slep" ? "SLEP " : "") + entity.nom;
   const titulo = "Avances y alertas en " + nomTerr;
   const sujeto = entity.kind === "establecimiento" ? "este establecimiento" : "este territorio";
@@ -2065,205 +2415,10 @@ function AlertasSheet({ entity, nivel, porNivel, anio, onVerEstablecimiento }) {
       a.nivel.localeCompare(b.nivel),
   );
 
-  // Narrativa. Total: establecimientos distintos; desglose: por nivel.
-  const insufPorNivel = {};
-  const catPorNivel = {};
-  niveles.forEach((niv) => {
-    const cat = porNivel[niv].filter((ee) => CatData.CATEGORIAS.includes(ee.vigente));
-    catPorNivel[niv] = cat;
-    insufPorNivel[niv] = cat.filter((ee) => ee.vigente === "INSUFICIENTE");
-  });
-  const distintos = (listas) => {
-    const m = new Map();
-    listas.forEach((l) => l.forEach((ee) => m.set(ee.rbd, ee)));
-    return Array.from(m.values());
-  };
-  const insuf = distintos(niveles.map((n) => insufPorNivel[n]));
-  const nCat = distintos(niveles.map((n) => catPorNivel[n])).length;
-  const nInsuf = insuf.length;
-  const enDos =
-    niveles.length === 2
-      ? insufPorNivel.basica.filter((ee) => insufPorNivel.media.some((x) => x.rbd === ee.rbd)).length
-      : 0;
-  // Cambio respecto de la evaluación anterior de cada nivel (filas establecimiento y nivel).
-  const cambio = { antes: 0, siguen: 0, salieron: 0, sinCat: 0, sinFila: 0, entraron: 0, rbds: new Set() };
-  const previos = new Set();
-  niveles.forEach((niv) => {
-    const anios = CatData.aniosDe(entity, niv).filter((y) => y < anio);
-    if (anios.length === 0) return;
-    const prev = anios[anios.length - 1];
-    previos.add(prev);
-    porNivel[niv].forEach((ee) => {
-      const p = ee.serie.find((s) => s.anio === prev);
-      const antes = p && p.categoria === "INSUFICIENTE";
-      const ahora = ee.vigente;
-      if (antes || ahora === "INSUFICIENTE") cambio.rbds.add(ee.rbd);
-      if (antes) {
-        cambio.antes++;
-        if (ahora === "INSUFICIENTE") cambio.siguen++;
-        else if (CatData.CATEGORIAS.includes(ahora)) cambio.salieron++;
-        else if (ahora === "s/i") cambio.sinCat++;
-        else cambio.sinFila++;
-      } else if (ahora === "INSUFICIENTE") cambio.entraron++;
-    });
-  });
-  // Sin categoría en el año vigente (baja matrícula o falta de información):
-  // quedan fuera del total y se muestran como grupo (lente de equidad).
-  const conCat = new Set(distintos(niveles.map((n) => porNivel[n].filter((ee) => CatData.CATEGORIAS.includes(ee.vigente)))).map((ee) => ee.rbd));
-  const sinCat = distintos(niveles.map((n) => porNivel[n].filter((ee) => ee.vigente === "s/i"))).filter(
-    (ee) => !conCat.has(ee.rbd),
-  );
-  const motivosSinCat = new Set();
-  niveles.forEach((n) =>
-    porNivel[n].forEach((ee) => {
-      if (ee.vigente !== "s/i" || conCat.has(ee.rbd)) return;
-      const p = ee.serie.find((x) => x.anio === anio);
-      if (p && p.motivo) motivosSinCat.add(CatData.MOTIVOS[p.motivo] || p.motivo);
-    }),
-  );
   const nivelTxt = niveles.length === 1 ? " en " + CatData.NIVELES[niveles[0]] : "";
-  const cambioDistintos = cambio.rbds.size;
-  let kk = 0;
-  const b = (txt) => (
-    <span key={"b" + kk++} className="dato-destacado">
-      {txt}
-    </span>
-  );
-  const frases = [];
-  if (entity.kind === "establecimiento") {
-    frases.push(
-      nCat === 0
-        ? ["En ", b(anio), ", este establecimiento no tiene categoría" + nivelTxt + "."]
-        : nInsuf === 0
-          ? ["En ", b(anio), ", este establecimiento no está en Insuficiente" + nivelTxt + "."]
-          : [
-              "En ",
-              b(anio),
-              ", este establecimiento está en Insuficiente en " +
-                listaY(niveles.filter((n) => insufPorNivel[n].length > 0).map((n) => CatData.NIVELES[n])).join("") +
-                ".",
-            ],
-    );
-  } else {
-    const donde = " de " + nomTerr + nivelTxt;
-    if (nCat === 0) {
-      frases.push(["En ", b(anio), ", ningún establecimiento" + donde + " tiene categoría."]);
-    } else if (nInsuf === 0) {
-      frases.push(
-        nCat === 1
-          ? ["En ", b(anio), ", el único establecimiento categorizado" + donde + " no está en Insuficiente."]
-          : ["En ", b(anio), ", ninguno de los ", b(fmtInt(nCat)), " establecimientos categorizados" + donde + " está en Insuficiente."],
-      );
-    } else {
-      const desg =
-        niveles.length === 2 && insufPorNivel.basica.length > 0 && insufPorNivel.media.length > 0
-          ? [
-              ": ",
-              b(fmtInt(insufPorNivel.basica.length)),
-              " en Educación Básica y ",
-              b(fmtInt(insufPorNivel.media.length)),
-              " en Educación Media",
-              ...(enDos > 0 ? [" (", b(fmtInt(enDos)), pl(enDos, " está en los dos niveles)", " están en los dos niveles)")] : []),
-            ]
-          : niveles.length === 2
-            ? [pl(nInsuf, ", en ", ", todos en ") + CatData.NIVELES[insufPorNivel.basica.length > 0 ? "basica" : "media"]]
-            : [];
-      frases.push(
-        nCat === 1
-          ? ["En ", b(anio), ", el único establecimiento categorizado" + donde + " está en Insuficiente", ...desg, "."]
-          : [
-              "En ",
-              b(anio),
-              ", ",
-              b(fmtInt(nInsuf)),
-              " de los ",
-              b(fmtInt(nCat)),
-              " establecimientos categorizados" + donde + pl(nInsuf, " está", " están") + " en Insuficiente",
-              ...desg,
-              ".",
-            ],
-      );
-    }
-    if (previos.size > 0 && nCat > 0) {
-      const prevs = Array.from(previos);
-      const enPrev = prevs.length === 1 ? "En " + prevs[0] : "En la evaluación anterior";
-      // En «Todos» el cambio cuenta cada nivel por separado; se dice cuando eso
-      // difiere de contar establecimientos distintos.
-      const porNivelTxt =
-        niveles.length === 2 && cambio.antes + cambio.entraron > cambioDistintos ? " (cada nivel por separado)" : "";
-      const partes = [];
-      if (cambio.siguen > 0) partes.push([b(fmtInt(cambio.siguen)), pl(cambio.siguen, " sigue", " siguen") + " en Insuficiente"]);
-      if (cambio.salieron > 0)
-        partes.push([b(fmtInt(cambio.salieron)), pl(cambio.salieron, " salió", " salieron") + " a una categoría superior"]);
-      if (cambio.sinCat > 0) partes.push([b(fmtInt(cambio.sinCat)), pl(cambio.sinCat, " quedó", " quedaron") + " sin categoría"]);
-      if (cambio.sinFila > 0)
-        partes.push([b(fmtInt(cambio.sinFila)), pl(cambio.sinFila, " ya no tiene", " ya no tienen") + " registro en " + anio]);
-      const entr =
-        cambio.entraron > 0 ? [pl(cambio.entraron, "entró ", "entraron "), b(fmtInt(cambio.entraron))] : null;
-      const salto =
-        prevs.length === 1 && anio - prevs[0] > 1
-          ? " Son otras cohortes, y entre " + prevs[0] + " y " + anio + " no hubo categorización."
-          : " Son otras cohortes.";
-      frases.push(
-        cambio.antes === 0
-          ? [enPrev + " no había establecimientos en Insuficiente" + porNivelTxt, ...(entr ? ["; ", ...entr] : []), "." + salto]
-          : [
-              enPrev + pl(cambio.antes, " era ", " eran "),
-              b(fmtInt(cambio.antes)),
-              porNivelTxt + ": ",
-              ...listaY(partes.map((p, i) => <React.Fragment key={"p" + i}>{p}</React.Fragment>)),
-              ...(entr ? ["; además ", ...entr] : []),
-              "." + salto,
-            ],
-      );
-    }
-    if (nInsuf > 0 && entity.kind !== "comuna") {
-      const porCom = new Map();
-      insuf.forEach((ee) => {
-        const c = ee.nom_com || "sin comuna";
-        porCom.set(c, (porCom.get(c) || 0) + 1);
-      });
-      const coms = Array.from(porCom.entries()).sort((x, y) => y[1] - x[1] || x[0].localeCompare(y[0], "es"));
-      if (coms.length === 1) {
-        frases.push(
-          nInsuf === 1
-            ? ["Está en " + coms[0][0] + "."]
-            : [pl(nInsuf, "", "Los "), b(fmtInt(nInsuf)), " están en " + coms[0][0] + "."],
-        );
-      } else {
-        const MAX_COM = 5;
-        const vis = coms.slice(0, MAX_COM).map((c, i) => <React.Fragment key={"c" + i}>{c[0] + " "}{b(fmtInt(c[1]))}</React.Fragment>);
-        const resto = coms.length - MAX_COM;
-        frases.push([
-          "Por comuna: ",
-          ...(resto > 0 ? vis.flatMap((v, i) => (i === 0 ? [v] : [", ", v])).concat([" y " + fmtInt(resto) + pl(resto, " comuna más", " comunas más")]) : listaY(vis)),
-          ".",
-        ]);
-      }
-    }
-    if (sinCat.length > 0) {
-      const mot = Array.from(motivosSinCat).map((m) => m.toLowerCase());
-      frases.push([
-        "Además, ",
-        b(fmtInt(sinCat.length)),
-        pl(sinCat.length, " establecimiento no tiene", " establecimientos no tienen") +
-          " categoría en " +
-          anio +
-          (niveles.length === 2 ? " en ningún nivel" : "") +
-          (mot.length > 0 ? " (" + listaY(mot).join("") + ")" : "") +
-          pl(
-            sinCat.length,
-            ": queda fuera del total. Revísalo aparte: no tener categoría no significa que esté bien.",
-            ": quedan fuera del total. Revísalos aparte: no tener categoría no significa que estén bien.",
-          ),
-      ]);
-    }
-  }
+  const resumen = resumenAlertas({ entity, niveles, porNivel, anio, filas: filas0 });
   const tAv = tarjetasAvance(anio);
   const tAl = tarjetasAlerta(anio);
-  const rbdsCon = (ok) => new Set(filas0.filter(ok).map((f) => f.ee.rbd)).size;
-  const nConAvance = rbdsCon((f) => !!f.al.avance);
-  const nConAlerta = rbdsCon((f) => !!f.al.alerta);
   const activo = tAv.concat(tAl).find((x) => x.id === filtro) || null;
   const filas = activo ? filas0.filter(activo.ok) : filas0;
   const filasVis = filas.slice(0, visibles);
@@ -2291,30 +2446,32 @@ function AlertasSheet({ entity, nivel, porNivel, anio, onVerEstablecimiento }) {
     );
   };
   const rango = niveles.length === 1 ? " " + fmtRangoAnios(CatData.aniosDe(entity, niveles[0])) : "";
+  // Años de la columna Trayectoria: los de todas las filas de la pestaña (sin el filtro
+  // de las tarjetas), para que cada año ocupe la misma columna en todas las filas.
+  const aniosTabla = [...new Set(filas0.flatMap((f) => f.ee.serie.map((p) => p.anio)))].sort((a, b) => a - b);
   return (
-    <div className="alertas">
-      <div className="terr-narrativa alertas-narrativa">
+    <div className="alertas" ref={raizRef}>
+      <div className="alertas-cabecera">
         <h2 className="terr-narrativa-name">{titulo}</h2>
-        <p className="terr-narrativa-p">
+        <p className="alertas-apoyo">
           {"Esta lista sirve para orientar el apoyo y reconocer lo que mejoró. La categoría es un punto de partida para la comunidad, no por sí sola una sanción."}
         </p>
-        {frases.map((f, i) => (
-          <p key={i} className="terr-narrativa-p">
-            {f}
+      </div>
+      <section className="alertas-resumen" aria-label="Resumen del territorio">
+        {resumen.map((par, i) => (
+          <p key={i}>
+            {par.map((x, k) =>
+              x.m ? (
+                <span key={k} className="alertas-marca">
+                  {x.t}
+                </span>
+              ) : (
+                <React.Fragment key={k}>{x.t}</React.Fragment>
+              ),
+            )}
           </p>
         ))}
-        {filas0.length > 0 && entity.kind !== "establecimiento" && (
-          <p className="terr-narrativa-p">
-            {nConAvance === 0
-              ? "Ningún establecimiento tiene un avance y "
-              : [b(fmtInt(nConAvance)), pl(nConAvance, " establecimiento tiene un avance y ", " establecimientos tienen un avance y ")]}
-            {nConAlerta === 0
-              ? "ninguno tiene una alerta"
-              : [b(fmtInt(nConAlerta)), pl(nConAlerta, " tiene una alerta", " tienen una alerta")]}
-            {". Elige una tarjeta para filtrar la tabla."}
-          </p>
-        )}
-      </div>
+      </section>
       <div className="alertas-grupo">
         <h3 className="alertas-grupo-tit is-avance">Avances</h3>
         <div className="alertas-cards" role="group" aria-label="Filtrar la tabla por avance">
@@ -2330,6 +2487,7 @@ function AlertasSheet({ entity, nivel, porNivel, anio, onVerEstablecimiento }) {
           {tAl.map((x) => tarjeta(x, false))}
         </div>
       </div>
+      <div className="alertas-fijo" ref={fijoRef}>
       <div className="alertas-barra">
         <span className="alertas-estado" role="status">
           {filas0.length === 0
@@ -2358,6 +2516,8 @@ function AlertasSheet({ entity, nivel, porNivel, anio, onVerEstablecimiento }) {
             </button>
           )}
         </div>
+      </div>
+      {filas.length > 0 && <AlertasLeyenda />}
       </div>
       {filas.length === 0 ? (
         <p className="alertas-vacia">
@@ -2411,19 +2571,7 @@ function AlertasSheet({ entity, nivel, porNivel, anio, onVerEstablecimiento }) {
                     <span className="alertas-sub">{f.vis.detalle}</span>
                   </td>
                   <td className="is-traj">
-                    <Trayectoria serie={f.ee.serie} anioVigente={f.ee.anio_vigente} />
-                    <span className="alertas-sr">
-                      {f.ee.serie
-                        .slice()
-                        .sort((a, b) => a.anio - b.anio)
-                        .map(
-                          (p) =>
-                            p.anio +
-                            ": " +
-                            (CatData.CATEGORIAS.includes(p.categoria) ? CatData.CAT_LABELS[p.categoria] : "sin categoría"),
-                        )
-                        .join("; ")}
-                    </span>
+                    <Trayectoria serie={f.ee.serie} anioVigente={f.ee.anio_vigente} anios={aniosTabla} nivel={f.nivel} />
                   </td>
                   <td className="is-num">{f.al.seg}</td>
                   <td className="is-num">{f.al.tot}</td>
@@ -2440,10 +2588,22 @@ function AlertasSheet({ entity, nivel, porNivel, anio, onVerEstablecimiento }) {
           </button>
         </div>
       )}
-      <section className="alertas-uso" aria-labelledby="alertas-uso-tit">
-        <h3 id="alertas-uso-tit" className="alertas-grupo-tit">
-          Cómo usar esta lista
-        </h3>
+      <details className="alertas-uso">
+        <summary>
+          <span className="alertas-uso-cab">
+            <span className="alertas-uso-tit">Cómo usar esta lista</span>
+            <span className="alertas-uso-res">
+              {"Cuatro pasos para pasar de la lista a una decisión y cautelas para leer la Categoría de Desempeño."}
+            </span>
+          </span>
+          <span className="alertas-uso-mas">
+            {"Ver más "}
+            <span className="chev" aria-hidden="true">
+              ▾
+            </span>
+          </span>
+        </summary>
+        <div className="alertas-uso-cuerpo">
         <p>
           {"Sigue los cuatro pasos del Modelo de uso de datos para el mejoramiento escolar de la Agencia de Calidad de la Educación (2021):"}
         </p>
@@ -2452,11 +2612,11 @@ function AlertasSheet({ entity, nivel, porNivel, anio, onVerEstablecimiento }) {
             {"Definir el problema: elegir un establecimiento o un grupo de la lista y formular la pregunta del equipo, por ejemplo, qué explica una racha en Insuficiente."}
           </li>
           <li>
-            {"Seleccionar datos válidos y relevantes: sumar los Estándares de Aprendizaje, los Indicadores de Desarrollo Personal y Social, la asistencia y el informe de la visita de la Agencia."}
+            {"Seleccionar datos válidos y relevantes: sumar los resultados Simce por Estándares de Aprendizaje, los Indicadores de Desarrollo Personal y Social (IDPS), la asistencia y el informe de la visita de la Agencia."}
           </li>
           <li>{"Analizar e interpretar las causas en equipo, junto con el establecimiento."}</li>
           <li>
-            {"Decidir y planificar acciones con seguimiento. La lista es un insumo del diagnóstico del PME y de la planificación del Servicio, no un veredicto."}
+            {"Decidir y planificar acciones con seguimiento. La lista es un insumo del diagnóstico del Plan de Mejoramiento Educativo (PME) y de la planificación del Servicio, no un veredicto."}
           </li>
         </ol>
         <p>
@@ -2464,18 +2624,11 @@ function AlertasSheet({ entity, nivel, porNivel, anio, onVerEstablecimiento }) {
             anio +
             " como evaluaciones seguidas, aunque entre ellas no hubo categorización."}
         </p>
-      </section>
+        </div>
+      </details>
       <div className="alertas-notas">
         <p>
-          {"Altura y color de la marca: "}
-          <span style={{ color: "var(--cat-insuf-cab)" }}>Insuficiente</span>
-          {", "}
-          <span style={{ color: "var(--cat-mbajo-cab)" }}>Medio-Bajo</span>
-          {", "}
-          <span style={{ color: "var(--cat-medio-cab)" }}>Medio</span>
-          {" y "}
-          <span style={{ color: "var(--cat-alto-cab)" }}>Alto</span>
-          {". Una marca gris es un año sin categoría."}
+          {"RBD: rol base de datos, el código con que el Ministerio de Educación identifica a cada establecimiento. Trayectoria: la altura y el color de cada marca indican la categoría de ese año, y un hueco vacío es un año sin registro del establecimiento."}
         </p>
         <p>
           {"Seguidas: evaluaciones consecutivas en Insuficiente que terminan en la última evaluación con categoría (" +
