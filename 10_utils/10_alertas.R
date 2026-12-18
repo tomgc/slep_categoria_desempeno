@@ -9,6 +9,7 @@
 # Insumos : un data frame con rbd, nivel, anio, categoria (categoria_rbd) y,
 #           para alertas_de_cortes(), el catalogo de SLEP x RBD (sleps_chile).
 # Salidas : ninguna en disco; devuelve un data frame por rbd x nivel.
+# Pestana "Avances y alertas" desde la sesion 36 (avances y prioridad).
 #
 # Reglas (decisiones del titular, sesion 34):
 #   - La serie de un establecimiento es la de sus anios evaluables hasta el
@@ -34,6 +35,21 @@
 #       sin_categoria       s/i en el corte tras 2 o mas Insuficiente seguidas
 #       descenso_sostenido  categoria distinta de Insuficiente en el corte,
 #                           con dos bajas seguidas o una de dos peldanos
+#   - Prioridad de la alerta (decision del titular, sesion 36):
+#       critica      seguidas o sin_categoria con 4 o mas seguidas
+#       alta         seguidas o sin_categoria con 2 o 3 seguidas, y recaida
+#       seguimiento  primer_descenso y descenso_sostenido
+#   - Un avance por establecimiento y nivel, solo sin alerta, excluyentes y en
+#     este orden (decision del titular, sesion 36):
+#       salio_insuficiente  Insuficiente en la evaluacion anterior y una
+#                           categoria superior en el corte
+#       ascenso_sostenido   dos subidas seguidas, o una de dos peldanos,
+#                           hasta el corte
+#       alto_sostenido      Alto en el corte y en la evaluacion anterior
+#     Como en el descenso, la evaluacion anterior es la ultima categoria
+#     evaluada antes del corte (las ausencias se saltan). subida es la
+#     subida del corte respecto de esa evaluacion (0 en alto_sostenido; NA sin
+#     avance); peldanos sigue siendo solo de las alertas.
 # =============================================================================
 
 ALERTAS_RANGO <- c("INSUFICIENTE" = 1L, "MEDIO-BAJO" = 2L, "MEDIO" = 3L, "ALTO" = 4L)
@@ -48,7 +64,8 @@ clasificar_serie_alerta <- function(cats) {
   ev <- sum(evaluada)
   tot <- sum(rango == 1L, na.rm = TRUE)
   out <- list(alerta = NA_character_, seg = 0L, tot = as.integer(tot),
-              ev = as.integer(ev), interrupcion = FALSE, peldanos = NA_integer_)
+              ev = as.integer(ev), interrupcion = FALSE, peldanos = NA_integer_,
+              avance = NA_character_, subida = NA_integer_)
 
   # Racha de Insuficiente hacia atras desde la posicion `desde`.
   racha <- function(desde) {
@@ -100,9 +117,33 @@ clasificar_serie_alerta <- function(cats) {
     if (caida >= 2L || dos_seguidas) {
       out$alerta <- "descenso_sostenido"
       out$peldanos <- as.integer(caida)
+      return(out)
+    }
+    # Avances: el corte es una categoria evaluada y no hay alerta.
+    subida <- -caida
+    dos_subidas <- k >= 3L && ev_r[k - 1L] > ev_r[k - 2L] && subida > 0L
+    if (ev_r[k - 1L] == 1L && subida > 0L) {
+      out$avance <- "salio_insuficiente"
+      out$subida <- as.integer(subida)
+    } else if (subida >= 2L || dos_subidas) {
+      out$avance <- "ascenso_sostenido"
+      out$subida <- as.integer(subida)
+    } else if (ev_r[k] == 4L && ev_r[k - 1L] == 4L) {
+      out$avance <- "alto_sostenido"
+      out$subida <- 0L
     }
   }
   out
+}
+
+# Prioridad de una alerta (vectorizada): NA si no hay alerta.
+prioridad_alerta <- function(alerta, seg) {
+  dplyr::case_when(
+    alerta %in% c("seguidas", "sin_categoria") & seg >= 4L ~ "critica",
+    alerta %in% c("seguidas", "sin_categoria", "recaida")  ~ "alta",
+    alerta %in% c("primer_descenso", "descenso_sostenido") ~ "seguimiento",
+    .default = NA_character_
+  )
 }
 
 # Alertas de todos los establecimientos con fila en el anio de corte.
@@ -118,7 +159,9 @@ calcular_alertas <- function(df_rbd, corte, anios_nivel, rbds = NULL) {
   if (nrow(en_corte) == 0L) {
     return(tibble::tibble(rbd = character(), nivel = character(), anio = integer(),
                           alerta = character(), seg = integer(), tot = integer(),
-                          ev = integer(), interrupcion = logical(), peldanos = integer()))
+                          ev = integer(), interrupcion = logical(), peldanos = integer(),
+                          avance = character(), subida = integer(),
+                          prioridad = character()))
   }
   grupos <- split(base[, c("anio", "categoria")], paste(base$rbd, base$nivel, sep = "|"))
   res <- lapply(seq_len(nrow(en_corte)), function(j) {
@@ -132,7 +175,10 @@ calcular_alertas <- function(df_rbd, corte, anios_nivel, rbds = NULL) {
                  alerta = campo("alerta", character(1)), seg = campo("seg", integer(1)),
                  tot = campo("tot", integer(1)), ev = campo("ev", integer(1)),
                  interrupcion = campo("interrupcion", logical(1)),
-                 peldanos = campo("peldanos", integer(1))) |>
+                 peldanos = campo("peldanos", integer(1)),
+                 avance = campo("avance", character(1)),
+                 subida = campo("subida", integer(1))) |>
+    dplyr::mutate(prioridad = prioridad_alerta(alerta, seg)) |>
     dplyr::arrange(nivel, rbd)
 }
 

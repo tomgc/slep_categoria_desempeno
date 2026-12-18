@@ -28,7 +28,10 @@ Decisiones metodológicas que gobiernan el diseño:
   por matrícula ni promedio de porcentajes.
 - **Sin segmentación por GSE:** la Categoría de Desempeño ya integra el contexto
   socioeconómico en su construcción.
-- **Básica y media nunca se mezclan** en una cifra agregada.
+- **Básica y media nunca se mezclan** en una cifra agregada. Excepción
+  (decisión del 2026-12-17): la opción «Todos» de la pestaña Avances y alertas
+  muestra conteos de establecimientos, nunca distribuciones, porcentajes ni
+  matrícula, y su total en Insuficiente va siempre con su desglose por nivel.
 
 ## Cómo correr el pipeline
 
@@ -71,13 +74,14 @@ source(here::here("tests", "test_cobertura_vacia.R"))
 source(here::here("tests", "test_trayectorias.R"))
 ```
 
-`test_alertas.R` prueba las reglas de la pestaña Alertas con casos fijos y
-contrasta el bloque de alertas del HTML publicado con su recálculo desde el
-parquet intermedio `categoria_rbd`. `test_cobertura_vacia.R` corre los pasos 32
-y 33 en una copia temporal con 2026 como año vigente nacional y
-`COBERTURA_PARCIAL` vacía, la configuración que tendrá el motor cuando llegue
-la base nacional 2026. `test_trayectorias.R` contrasta las cifras de la vista
-de trayectorias publicada con su recálculo desde los parquet intermedios.
+`test_alertas.R` prueba las reglas de la pestaña Avances y alertas (alertas,
+prioridades y avances) con casos fijos y contrasta el bloque de alertas del HTML
+publicado con su recálculo desde el parquet intermedio `categoria_rbd`.
+`test_cobertura_vacia.R` corre los pasos 32 y 33 en una copia temporal con 2026
+como año vigente nacional y `COBERTURA_PARCIAL` vacía, la configuración que
+tendrá el motor cuando llegue la base nacional 2026. `test_trayectorias.R`
+contrasta las cifras de la vista de trayectorias publicada con su recálculo desde
+los parquet intermedios.
 
 Conviene que los corras tras cada regeneración del motor (`run_all()` o
 `regenerar_motor()`) y antes de `git push`. Estos scripts **no** son parte de
