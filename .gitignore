@@ -134,3 +134,6 @@ CLAUDE.md
 # Reapertura de los insumos 2026 de Costa Central (encargo de #15, D-S33-9); filas en 50_datos_versionados_autorizados.md
 !20_insumos/cdb_2026.xlsx
 !20_insumos/cdm_2026.xlsx
+# Reapertura de las fichas del portal 2026 de la Region de Valparaiso (D36-20); filas en 50_datos_versionados_autorizados.md
+!20_insumos/20261210_portal_cd_2026_slep_region_valparaiso.tsv
+!20_insumos/20261218_portal_cd_2026_resto_region_valparaiso.tsv

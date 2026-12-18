@@ -38,7 +38,9 @@ SPOT_CELDAS <- list(
   list(tipo = "slep", nom = "Costa Central", nivel = "media",  anio = 2019L, categoria = "ALTO"),
   list(tipo = "slep", nom = "Costa Central", nivel = "media",  anio = 2019L, categoria = "INSUFICIENTE"),
   list(tipo = "slep", nom = "Costa Central", nivel = "basica", anio = 2026L, categoria = "MEDIO"),
-  list(tipo = "slep", nom = "Costa Central", nivel = "media",  anio = 2026L, categoria = "MEDIO-BAJO")
+  list(tipo = "slep", nom = "Costa Central", nivel = "media",  anio = 2026L, categoria = "MEDIO-BAJO"),
+  # 2026 desde las fichas del portal en otro SLEP declarado (D36-20, sesion 36).
+  list(tipo = "slep", nom = "Marga Marga",   nivel = "basica", anio = 2026L, categoria = "MEDIO")
 )
 
 SPOT_CAT_REALES <- c("ALTO", "MEDIO", "MEDIO-BAJO", "INSUFICIENTE")
@@ -52,7 +54,7 @@ SPOT_CAT_REALES <- c("ALTO", "MEDIO", "MEDIO-BAJO", "INSUFICIENTE")
 SPOT_AUSENCIAS <- list(
   list(tipo = "slep", nom = "Costa Central", nivel = "media", anio = 2016L),
   # 2026 tiene cobertura parcial: un SLEP no declarado no tiene datos ni celda.
-  list(tipo = "slep", nom = "Marga Marga", nivel = "basica", anio = 2026L)
+  list(tipo = "slep", nom = "Barrancas", nivel = "basica", anio = 2026L)
 )
 
 
