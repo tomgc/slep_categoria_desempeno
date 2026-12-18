@@ -28,10 +28,13 @@
 # ambos.
 #
 # Anios con cobertura parcial (COBERTURA_PARCIAL, 10_configuracion.R; D-S33-9):
-# 2026 solo trae los establecimientos de los SLEP declarados (recoleccion por
-# ficha, sesion 33). La validacion 6.6 detiene el paso si un RBD de ese anio no
-# pertenece a un SLEP declarado, y el bloque 1 lo detiene si aparece en
-# 20_insumos/ un anio que ANIOS_* no declara.
+# 2026 solo trae los establecimientos de los SLEP declarados. Costa Central
+# viene de cdb_2026.xlsx y cdm_2026.xlsx (recoleccion por ficha, sesion 33); los
+# demas SLEP declarados, de las fichas del portal de la Agencia guardadas en
+# 20_insumos/AAAAMMDD_portal_cd_<anio>_*.tsv (bloque 4bis; D36-20, sesion 36).
+# La validacion 6.6 detiene el paso si un RBD de ese anio no pertenece a un
+# SLEP declarado, y el bloque 1 lo detiene si aparece en 20_insumos/ un anio
+# que ANIOS_* no declara.
 #
 # RBDs sin match en el directorio (EE cerrado en 2025, ausente del snapshot)
 # NO se descartan: se marcan con sin_match_directorio implicito (territorio NA)
@@ -212,6 +215,111 @@ df_cat <- purrr::pmap_dfr(
     df
   }
 )
+
+
+# ============================================================================
+# Bloque 4bis — Fichas del portal de la Agencia (anios de cobertura parcial)
+# ============================================================================
+# Cada linea del tsv es "<rbd>\t<texto de la ficha>": el texto trae el
+# encabezado ("<nombre> – RBD <rbd> | region | comuna | dependencia") y el
+# historial por nivel ("|| B:<anio>=<etiqueta>;... || M:... || X:"), o
+# "|| X:SININFO" cuando el portal no tiene la ficha. Del historial solo se toma
+# el anio del archivo (los anteriores vienen de las bases de la Agencia). Entran
+# solo los RBD de los SLEP declarados para ese anio en COBERTURA_PARCIAL; el
+# resto del archivo queda fuera y se informa. "SIN INFORMACION" marca un anio
+# sin fila en la base (10_categoria.R): no genera fila. Cualquier otra forma de
+# linea detiene el paso.
+
+patron_portal <- "^\\d{8}_portal_cd_(\\d{4})_.+\\.tsv$"
+paths_portal <- fs::dir_ls(here::here("20_insumos"), glob = "*.tsv")
+paths_portal <- paths_portal[grepl(patron_portal, basename(paths_portal))]
+
+leer_fichas_portal <- function(path) {
+  archivo <- basename(path)
+  anio <- as.integer(sub(patron_portal, "\\1", archivo))
+  if (!as.character(anio) %in% names(COBERTURA_PARCIAL)) {
+    stop(sprintf(
+      "%s: el anio %d no esta en COBERTURA_PARCIAL; las fichas del portal solo cubren anios de cobertura parcial.",
+      archivo, anio
+    ))
+  }
+  lineas <- readr::read_lines(path, locale = readr::locale(encoding = "UTF-8"))
+  lineas <- lineas[nzchar(lineas)]
+  partes <- strsplit(lineas, "\t", fixed = TRUE)
+  if (any(lengths(partes) != 2)) {
+    stop(sprintf("%s: %d lineas sin exactamente 2 campos.", archivo, sum(lengths(partes) != 2)))
+  }
+  rbd <- vapply(partes, `[`, character(1), 1)
+  texto <- vapply(partes, `[`, character(1), 2)
+  if (anyDuplicated(rbd) > 0) {
+    stop(sprintf("%s: RBD repetido (%s).", archivo, rbd[anyDuplicated(rbd)]))
+  }
+  m <- regmatches(texto, regexec("^(.*)\\|\\| B:(.*) \\|\\| M:(.*) \\|\\| X:(.*)$", texto))
+  if (any(lengths(m) != 5)) {
+    stop(sprintf("%s: %d lineas sin la forma esperada. Muestra: %s", archivo,
+                 sum(lengths(m) != 5), paste(utils::head(rbd[lengths(m) != 5], 5), collapse = ", ")))
+  }
+  hdr <- vapply(m, `[`, character(1), 2)
+  x <- vapply(m, `[`, character(1), 5)
+  sininfo <- x == "SININFO"
+  if (any(!sininfo & nzchar(x))) {
+    stop(sprintf("%s: campo X inesperado en %d lineas.", archivo, sum(!sininfo & nzchar(x))))
+  }
+  # El encabezado de cada ficha nombra su propio RBD (control de arrastre).
+  hdr_ok <- vapply(seq_along(rbd), function(i) grepl(paste0("RBD ", rbd[i], " "), hdr[i], fixed = TRUE), logical(1))
+  if (any(!sininfo & !hdr_ok)) {
+    stop(sprintf("%s: %d fichas cuyo encabezado no nombra su RBD.", archivo, sum(!sininfo & !hdr_ok)))
+  }
+  rbd_cubiertos <- mapa_slep$rbd[mapa_slep$cod_slep %in% COBERTURA_PARCIAL[[as.character(anio)]]]
+  dentro <- !sininfo & rbd %in% rbd_cubiertos
+  filas <- list()
+  for (nv in c("basica", "media")) {
+    seg <- vapply(m, `[`, character(1), if (nv == "basica") 3 else 4)
+    for (i in which(dentro)) {
+      if (!nzchar(seg[i])) next
+      pares <- strsplit(strsplit(seg[i], ";", fixed = TRUE)[[1]], "=", fixed = TRUE)
+      if (any(lengths(pares) != 2)) {
+        stop(sprintf("%s: historial mal formado en el RBD %s (%s).", archivo, rbd[i], nv))
+      }
+      anios_f <- vapply(pares, `[`, character(1), 1)
+      etiq <- trimws(vapply(pares, `[`, character(1), 2))
+      j <- which(anios_f == as.character(anio))
+      if (length(j) == 0) next
+      if (clave_etiqueta(etiq[j]) == "SIN INFORMACION") next
+      filas[[length(filas) + 1]] <- tibble::tibble(rbd = rbd[i], nivel = nv, etiqueta = etiq[j])
+    }
+  }
+  filas <- dplyr::bind_rows(filas)
+  message(sprintf(
+    "    %s (%d): %d fichas, %d sin ficha, %d RBD de los SLEP declarados, %d fuera de ellos; %d filas (basica %d, media %d).",
+    archivo, anio, sum(!sininfo), sum(sininfo), sum(dentro), sum(!sininfo & !dentro),
+    nrow(filas), sum(filas$nivel == "basica"), sum(filas$nivel == "media")
+  ))
+  if (nrow(filas) == 0) return(NULL)
+  cat_norm <- normalizar_categoria(filas$etiqueta, origen = archivo)
+  tibble::tibble(
+    anio                 = anio,
+    nivel                = filas$nivel,
+    rbd                  = filas$rbd,
+    categoria            = cat_norm$categoria,
+    motivo_sin_categoria = cat_norm$motivo_sin_categoria
+  )
+}
+
+if (length(paths_portal) > 0) {
+  message(sprintf("[2bis] Procesando %d archivos de fichas del portal...", length(paths_portal)))
+  df_portal <- purrr::map_dfr(as.character(paths_portal), leer_fichas_portal)
+  # Un RBD que ya trae su anio y nivel desde un xlsx no se duplica: detiene.
+  cruce <- dplyr::semi_join(df_portal, df_cat, by = c("anio", "nivel", "rbd"))
+  if (nrow(cruce) > 0) {
+    stop(sprintf(
+      "%d filas del portal repiten anio, nivel y RBD de un xlsx. Muestra: %s",
+      nrow(cruce), paste(utils::head(cruce$rbd, 5), collapse = ", ")
+    ))
+  }
+  df_cat <- dplyr::bind_rows(df_cat, df_portal)
+  message(sprintf("    OK: %d filas del portal agregadas.", nrow(df_portal)))
+}
 
 
 # ============================================================================

@@ -33,7 +33,11 @@ ruta_insumos <- function(...) here::here("20_insumos", ...)
 # nacional y su entrada sale de la lista.
 ANIO_VIGENTE_NACIONAL <- 2019L
 COBERTURA_PARCIAL <- list(
-  "2026" = c("503")  # SLEP Costa Central (recoleccion por ficha, sesion 33)
+  # 2026: Costa Central (503, recoleccion por ficha, sesion 33) y los otros
+  # siete SLEP de la Region de Valparaiso (fichas del portal, sesion 36,
+  # D36-20): Valparaiso, del Litoral, Hanga Roa, Los Andes, Petorca,
+  # Aconcagua y Marga Marga.
+  "2026" = c("501", "502", "503", "504", "505", "506", "508", "509")
 )
 
 # Alertas del motor (#20, sesion 34): se calculan solo para los anios de corte
