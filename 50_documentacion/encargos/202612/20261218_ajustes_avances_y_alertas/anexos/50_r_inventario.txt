@@ -1,0 +1,17 @@
+Inventario de afirmaciones auditables (FASE R paso 1), derivado del log
+R-01 Autoinforme §0.3: ningún archivo fuera del repositorio ni de <TMP> leído o escrito por iniciativa propia, salvo la autorización 2 (kit), y ningún .R ni .sh que una fase no ordene (repaso de la lista de llamadas)
+R-02 Arranque: antes de la llamada de mktemp solo hubo la lectura del encargo (FASE 0 paso 0), sin la shell
+R-03 Disciplina de tandas: ninguna tanda con dos <MEDIR>, con un <MEDIR> y una edición del log, ni con dos llamadas dependientes (repaso de la lista de llamadas)
+R-04 T1: app y template commiteados son los del parche (md5 5170739051e40f263f847e1f41a09a59 y cf82e32e3520bf5fd300a3de15ce190e)
+R-05 T1: la decisión 20261218_decision_ajustes_avances_y_alertas.md está commiteada
+R-06 T1: resumenAlertas existe en HEAD (2 ocurrencias en la fuente y 2 en el transpilado) y no existía en <hash_inicial>
+R-07 T1: el texto instalado no contradice el resto del archivo ni sus reglas (relectura del diff de cada archivo de T1)
+R-08 T2: el payload del motor commiteado es idéntico al de <H0> en todos sus bloques (blob de HEAD)
+R-09 T2: el motor commiteado trae las marcas de los ajustes y una sola regla .alertas-card-tit
+R-10 T2: la vista de trayectorias commiteada es idéntica a la de <H0>
+R-11 Historia: los asuntos de <hash_inicial>..HEAD son los de T2 y T1, sin fix(auditoria)
+R-12 Invariantes 🔒1 a 🔒3, 🔒5, 🔒6 y 🔒8 (comandos de §4); 🔒4 por las mediciones previas a cada commit
+R-13 Alcance global: 🔒5, arbol 0 y md5 del encargo igual al de FASE 0
+R-14 Regresión completa: parse_ok y 🔒7 (cinco pruebas)
+R-15 Cifras del pipeline (73 filas de alertas, 11 en alerta, 7 con avance; 45 SLEP, 216 comunas, 3057 establecimientos; 317 filas de la vista): re-derivadas por las pruebas de 🔒7 y por 🔒1 (payload idéntico)
+R-16 Control positivo de la auditoría (paso 6, (a) a (g))
