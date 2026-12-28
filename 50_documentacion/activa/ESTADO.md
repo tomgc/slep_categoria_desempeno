@@ -9,7 +9,7 @@ maneja_sensibles: true
 tipo_pendiente: nuevo
 sesion_abierta: true
 maquina: estacion_windows
-commit_cierre: 22fc32b
+commit_cierre: 079f2e1
 traspaso_vigente: traspaso_cierre_v35.md
 cierre_incompleto: no
 insumos_verificados: 2026-12-11
