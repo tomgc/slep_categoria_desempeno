@@ -1,4 +1,4 @@
-# Contrato público — Categoría de Desempeño por establecimiento (v1)
+# Contrato público: Categoría de Desempeño por establecimiento (v2)
 
 ## Archivo
 
@@ -14,7 +14,7 @@
 |---|---|---|
 | `rbd` | character | Rol Base de Datos: identificador único del establecimiento. |
 | `nivel` | character | `"basica"` \| `"media"`. Nunca se mezclan. |
-| `anio` | integer | 2016–2019. |
+| `anio` | integer | 2016 a 2019 y 2026. Entre 2020 y 2025 no hubo una nueva categorización. |
 | `categoria` | character | `"ALTO"`, `"MEDIO"`, `"MEDIO-BAJO"`, `"INSUFICIENTE"`, `"s/i"`. **`"s/i"` es un valor de categoría válido** (sin categoría vigente ese año), **no un `NA`**. |
 | `motivo_sin_categoria` | character | `"baja_matricula"` \| `"falta_informacion"` \| `NA`. **Poblado únicamente cuando `categoria == "s/i"`**; `NA` en el resto de las filas. |
 
@@ -25,15 +25,24 @@ propio catálogo territorial, p. ej. vía `slep_minuta_asistencia`): `nom_rbd`,
 
 ## Grano
 
-Una fila por **rbd × nivel × año** (41.244 filas en la versión actual). Sin
-duplicados dentro de esa llave.
+Una fila por **rbd × nivel × año** (51.704 filas en la versión actual: 41.244 de
+2016 a 2019 y 10.460 de 2026). Sin duplicados dentro de esa llave.
 
 ## Cobertura temporal
 
-**2016–2019.** Educación básica cubre los cuatro años; educación media va de
-2017 a 2019 (la fuente no publica categoría de media para 2016). El motor
-público expone `anio_vigente = 2019` (el año más reciente disponible); este
-contrato no filtra por año vigente, expone la serie histórica completa.
+**2016 a 2019 y 2026,** con cobertura nacional en todos los años. Educación
+básica cubre los cinco; educación media empieza en 2017 (la fuente no publica
+categoría de media para 2016). El motor público expone `anio_vigente = 2026`; este
+contrato no filtra por año vigente, expone la serie histórica completa. Para una
+serie, 2019 y 2026 son evaluaciones seguidas.
+
+## Lo que el contrato no trae
+
+Los avances y las alertas del motor no se exportan: son una lectura de esta misma
+serie. Quien los necesite carga las reglas de `10_utils/10_alertas.R`
+(`alertas_de_cortes()`), que son la única fuente, y no las reescribe. El SLEP de
+cada establecimiento tampoco viaja aquí: cambia con cada traspaso y cada
+postergación, y su fuente es el catálogo territorial de cada proyecto.
 
 ## Gobernanza
 
@@ -56,5 +65,8 @@ entrada, no como el resultado de esa evaluación.
 
 ## Versionado
 
+- **v2** (2026-12-29): entra 2026, desde la base nacional de la Agencia. Las
+  columnas, sus tipos y las 41.244 filas de 2016 a 2019 no cambian. Un consumidor
+  que supone años contiguos, o que 2019 es el último, tiene que revisarlo.
 - **v1** (2026-07-04): primera versión del contrato. 5 columnas: `rbd`,
   `nivel`, `anio`, `categoria`, `motivo_sin_categoria`.

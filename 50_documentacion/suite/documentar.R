@@ -45,7 +45,7 @@ cfg <- list(
       metas   = list(
         list(c="var(--ocean)", k="Lenguaje", v="R"),
         list(c="var(--coral)", k="Salida",   v="HTML autocontenido"),
-        list(c="var(--olive)", k="Cobertura",v="2016–2019"),
+        list(c="var(--olive)", k="Cobertura",v="2016–2019 y 2026"),
         list(c="var(--sand)",  k="Niveles",  v="Básica · Media")
       )
     ),
@@ -84,10 +84,10 @@ cfg <- list(
 
   # ---- 1.3 Diagrama técnico: insumos, auxiliares, etapas ---------------------
   insumos = list(
-    list(t='Categoría Desempeño · básica', badge='4 xlsx',
-         d='Una etiqueta por RBD y año · 2016–2019<br><span class="code-sm">cdb_AAAA.xlsx</span><br>Categoría: Alto · Medio · Medio-Bajo · Insuficiente'),
-    list(t='Categoría Desempeño · media', badge='3 xlsx',
-         d='Una etiqueta por RBD y año · 2017–2019<br><span class="code-sm">cdm_AAAA.xlsx</span><br>Media no tiene 2016 en la fuente')
+    list(t='Categoría Desempeño · básica', badge='5 xlsx',
+         d='Una etiqueta por RBD y año · 2016–2019 y 2026<br><span class="code-sm">cdb_AAAA.xlsx</span><br>Categoría: Alto · Medio · Medio-Bajo · Insuficiente'),
+    list(t='Categoría Desempeño · media', badge='4 xlsx',
+         d='Una etiqueta por RBD y año · 2017–2019 y 2026<br><span class="code-sm">cdm_AAAA.xlsx</span><br>Media no tiene 2016 en la fuente')
   ),
   auxiliares = list(
     list(t='diccionario_territorios.xlsx', badge='xlsx',
@@ -95,7 +95,7 @@ cfg <- list(
     list(t='caracterizacion_establecimientos.xlsx', badge='xlsx',
          d='Directorio oficial por RBD<br>nombre · comuna · región · dependencia'),
     list(t='Listado oficial de SLEP', badge='xlsx',
-         d='<span class="code-sm">20261126_directorio_slep_total_comuna.xlsx</span><br>Asignación de comunas a cada Servicio Local'),
+         d='<span class="code-sm">20261126_directorio_slep_total_comuna.xlsx</span><br>Asignación de comunas a cada Servicio Local, con su año de traspaso<br>Las comunas que postergaron van en un archivo aparte, con su norma y su fuente'),
     list(t='Matrícula por RBD', badge='2 parquet',
          d='<span class="code-sm">matricula_rbd_*.parquet</span><br>Contexto del establecimiento · <strong>no</strong> pondera la agregación')
   ),
@@ -112,10 +112,10 @@ cfg <- list(
          flags=character(0), norm=list()),
     list(n=3, titulo='Lectura y normalización', sub='30_procesamiento/',
          head='<span class="code">31_leer_normalizar.R</span> <span class="bg bg--r">R</span>',
-         d='Lee los 7 xlsx (básica + media) por <strong>header</strong>, jamás por posición<br>Normaliza la categoría a 5 valores (4 reales + <span class="code-sm">s/i</span>)<br>Cruza por RBD contra el directorio para recuperar comuna, región y dependencia<br>Una fila por <span class="code-sm">rbd × nivel × año</span><br>Escritura atómica &rarr; <strong>categoria_rbd.parquet</strong>',
+         d='Lee los 9 xlsx (básica + media) por <strong>header</strong>, jamás por posición<br>Normaliza la categoría a 5 valores (4 reales + <span class="code-sm">s/i</span>)<br>Cruza por RBD contra el directorio para recuperar comuna, región y dependencia<br>Una fila por <span class="code-sm">rbd × nivel × año</span><br>Escritura atómica &rarr; <strong>categoria_rbd.parquet</strong>',
          flags=c('Básica y media nunca se mezclan','Lectura por header, nunca por posición','RBD sin match: territorio NA, dato conservado'),
          norm=list(
-           list(id='A1', tx='<strong>Dos órdenes de columnas:</strong> los archivos 2016–2018 (esquema A) y 2019 (esquema B) traen las columnas en distinto orden, pero todos con headers correctos. La lectura por nombre (<span class="code-sm">clean_names()</span> + selección) resuelve ambos sin renombrar por posición.'),
+           list(id='A1', tx='<strong>Dos órdenes de columnas:</strong> los archivos 2016–2018 (esquema A) y los de 2019 y 2026 (esquema B) traen las columnas en distinto orden, pero todos con headers correctos. La lectura por nombre (<span class="code-sm">clean_names()</span> + selección) resuelve ambos sin renombrar por posición.'),
            list(id='A2', tx='<strong>“Medio-Bajo (Nuevo)”:</strong> categoría que distingue la antigüedad del establecimiento, no un nivel de desempeño distinto. Colapsa en <span class="code-sm">MEDIO-BAJO</span> al normalizar.'),
            list(id='A3', tx='<strong>Dos “Sin Categoría”:</strong> por baja matrícula y por falta de información se unifican en <span class="code-sm">s/i</span>; el motivo se preserva en la columna auxiliar <span class="code-sm">motivo_sin_categoria</span>.'),
            list(id='A4', tx='<strong>RBD sin match en el directorio</strong> (establecimiento cerrado al snapshot 2025): no se descarta. Se marca con territorio NA y se reporta; el dato de categoría se conserva.')
@@ -167,10 +167,10 @@ cfg <- list(
          por_que='<strong>Por qué.</strong> La Categoría de Desempeño es una clasificación <strong>integral</strong>: la Agencia de Calidad ya incorpora el contexto socioeconómico del establecimiento dentro de su metodología. Segmentar por GSE encima sería redundante y sugeriría, erróneamente, que la categoría es comparable “en bruto” entre grupos. Es la contraparte explícita del “GSE inviolable” del proyecto hermano: en ambos casos se busca comparabilidad correcta, pero la fuente la resuelve en lugares distintos.'),
     list(id='', titulo='Básica y media nunca se mezclan',
          cuerpo='<p>Educación básica y educación media se cuentan y se muestran siempre por separado.</p>',
-         por_que='<strong>Por qué.</strong> Son universos de establecimientos y procesos de clasificación distintos; combinarlos en una sola cifra produce un número sin interpretación posible. Cada nivel se grafica por los años realmente disponibles para ese nivel (básica 2016–2019, media 2017–2019).'),
+         por_que='<strong>Por qué.</strong> Son universos de establecimientos y procesos de clasificación distintos; combinarlos en una sola cifra produce un número sin interpretación posible. Cada nivel se grafica por los años realmente disponibles para ese nivel (básica 2016–2019 y 2026, media 2017–2019 y 2026).'),
     list(id='', titulo='Año vigente = el más reciente disponible',
-         cuerpo='<p>El año vigente —el que gobierna la vista por defecto y los conteos territoriales— se resuelve dinámicamente como <span class="inl">max(años disponibles)</span>. Hoy es <strong>2019</strong>.</p>',
-         por_que='<strong>Por qué.</strong> 2019 es el último año publicado antes de la suspensión por pandemia; no existe categorización 2020. La trayectoria 2016–2019 es continua y no necesita marca de hueco, porque el corte de pandemia cae fuera del rango actual. Cuando entren datos más recientes, el año vigente avanza solo, sin rehacer el diseño.'),
+         cuerpo='<p>El año vigente —el que gobierna la vista por defecto y los conteos territoriales— es el último con base nacional de la Agencia. Se declara en <span class="inl">ANIO_VIGENTE_NACIONAL</span> (<span class="inl">10_utils/10_configuracion.R</span>). Hoy es <strong>2026</strong>.</p>',
+         por_que='<strong>Por qué.</strong> Entre 2020 y 2025 no hubo una nueva categorización: 2019 y 2026 son evaluaciones seguidas, y la trayectoria pasa de una a otra con la etiqueta de cada año. El año vigente es una constante y no el máximo de los datos porque la Agencia puede publicar un año por partes: mientras un año cubra solo algunos territorios, no puede mandar en los demás.'),
     list(id='', titulo='Sin categoría vigente, en sección aparte',
          cuerpo='<p>Los establecimientos sin categoría en el último año (s/i) no se fuerzan dentro de las cuatro columnas: van a una sección <strong>“Sin categoría vigente”</strong>, con su motivo (baja matrícula o falta de información).</p>',
          por_que='<strong>Por qué.</strong> El conteo y los porcentajes consideran solo las cuatro categorías reales. Si los s/i entraran en la mezcla, un territorio con muchos establecimientos sin clasificar diluiría las proporciones de las categorías reales y la lectura sería engañosa.'),
@@ -184,14 +184,23 @@ cfg <- list(
          cuerpo='<p>Cada categoría tiene un color fijo en todas las vistas, en orden de Insuficiente a Alto: Insuficiente <span class="inl">#D0112D</span>, Medio-Bajo <span class="inl">#E05D2F</span>, Medio <span class="inl">#2A8FD9</span> y Alto <span class="inl">#0062A0</span>. Las cabeceras de columna usan tonos más oscuros de la misma familia, con texto blanco.</p>',
          por_que='<strong>Por qué.</strong> Una auditoría figura-fondo del motor en 19 estados (septiembre de 2026) encontró textos, marcas y controles bajo los umbrales de WCAG 2.1 AA (4,5:1 para texto; 3:1 para gráficos y controles). Se recalibraron Insuficiente y Medio-Bajo, los grises de texto secundario y los bordes de los controles, y las cabeceras pasaron a tonos oscuros con texto blanco; tras el cambio no queda ninguna falla activa. Es un cambio de color: ninguna cifra cambia. Ver <span class="code-sm">50_documentacion/activa/decisiones/20260925_decision_paleta_categorias_v2.md</span>.'),
     list(id='', titulo='Orden temporal según la forma de la vista',
-         cuerpo='<p>La trayectoria de cada establecimiento se lee de izquierda a derecha, de 2016 a 2019, con el año vigente a la derecha. El detalle por año, que es una lista vertical, empieza por el año vigente. La evolución de la matrícula va de lo más antiguo a lo más reciente.</p>',
-         por_que='<strong>Por qué.</strong> Una línea de tiempo horizontal y corta se lee como un texto, de izquierda a derecha. Una lista vertical larga pone lo vigente arriba para no obligar a desplazarse hasta el final. Decisión de la sesión 30, registrada en el traspaso v30 y en el backlog del proyecto.')
+         cuerpo='<p>La trayectoria de cada establecimiento se lee de izquierda a derecha, de 2016 a 2026, con el año vigente a la derecha. El detalle por año, que es una lista vertical, empieza por el año vigente. La evolución de la matrícula va de lo más antiguo a lo más reciente.</p>',
+         por_que='<strong>Por qué.</strong> Una línea de tiempo horizontal y corta se lee como un texto, de izquierda a derecha. Una lista vertical larga pone lo vigente arriba para no obligar a desplazarse hasta el final. Decisión de la sesión 30, registrada en el traspaso v30 y en el backlog del proyecto.'),
+    list(id='', titulo='Comunas que postergaron su traspaso',
+         cuerpo='<p>El año de traspaso de cada comuna sale de la planilla de Servicios Locales de la Dirección de Educación Pública, que no se modifica. Las postergaciones que esa planilla todavía no recoge van en un archivo aparte, con su norma y su fuente, y esas comunas no se cuentan en ningún Servicio Local.</p>',
+         por_que='<strong>Por qué.</strong> Un Servicio Local que muestra establecimientos que no va a recibir lleva a conclusiones equivocadas. Cuando la planilla recoge la postergación, el pipeline se detiene y avisa que la fila sobra. Decisión de la sesión 37, 2026-12-29.'),
+    list(id='', titulo='Avances y alertas por reglas escritas',
+         cuerpo='<p>La pestaña <strong>Avances y alertas</strong> clasifica la trayectoria de cada establecimiento con reglas fijas (<span class="inl">10_utils/10_alertas.R</span>): primero lo que mejoró y luego las alertas, por prioridad. La opción «Todos» muestra solo conteos de establecimientos, nunca distribuciones ni porcentajes de los dos niveles juntos.</p>',
+         por_que='<strong>Por qué.</strong> La lista sirve para orientar el apoyo, y una regla escrita se puede revisar y repetir. Decisiones de las sesiones 34 y 36.'),
+    list(id='', titulo='Vista de trayectorias de los Servicios Locales',
+         cuerpo='<p>Una segunda página (<span class="inl">docs/trayectorias.html</span>, paso 35) muestra, para cada Servicio Local y año, qué parte de sus establecimientos está en cada categoría, junto a un referente municipal.</p>',
+         por_que='<strong>Por qué.</strong> Permite ver el recorrido de un Servicio Local completo y no solo su último año. Decisión de la sesión 35, 2026-12-11.')
   ),
 
   # ---- 1.6 Anomalías de origen ----------------------------------------------
   anomalias = list(
     list(id='A1',
-         largo='<strong>Dos órdenes de columnas (2016–2018 vs 2019).</strong> Los archivos traen las columnas en distinto orden según el año, pero todos con headers correctos. Se leen siempre <strong>por nombre</strong> (<span class="inl">clean_names()</span> + selección), nunca por posición.',
+         largo='<strong>Dos órdenes de columnas (2016–2018 frente a 2019 y 2026).</strong> Los archivos traen las columnas en distinto orden según el año, pero todos con headers correctos. Se leen siempre <strong>por nombre</strong> (<span class="inl">clean_names()</span> + selección), nunca por posición.',
          corto='Los archivos cambian el orden de columnas entre años. Se leen por nombre, no por posición.'),
     list(id='A2',
          largo='<strong>“Medio-Bajo (Nuevo)”.</strong> Una variante de la categoría que marca la antigüedad del establecimiento, no un nivel de desempeño distinto. Se <strong>colapsa</strong> en <span class="inl">MEDIO-BAJO</span> al normalizar.',
@@ -246,7 +255,7 @@ cfg <- list(
     list(icon='boxes', color='var(--ocean)', paso='Paso 1 · Insumo', titulo='Llegan las materias primas',
          parrafos=c('Cada año, la Agencia de Calidad de la Educación publica la <strong>Categoría de Desempeño</strong> de cada establecimiento: una etiqueta —Alto, Medio, Medio-Bajo o Insuficiente— en planillas separadas por año y por nivel (básica y media). Son datos <strong>públicos</strong> y vienen organizados por establecimiento educacional.',
                     'El problema es que están <strong>dispersos</strong> y el formato cambia de un año a otro: el orden de las columnas se mueve, una misma categoría aparece con etiquetas distintas. Tal cual llegan, no se pueden comparar.'),
-         chip_in=list(ico='download', tx='Entra: planillas de categoría 2016–2019'), chip_out=NULL),
+         chip_in=list(ico='download', tx='Entra: planillas de categoría 2016–2019 y 2026'), chip_out=NULL),
     list(icon='shield-check', color='var(--olive)', paso='Paso 2 · Preparación', titulo='Control de calidad y limpieza',
          parrafos=c('Antes de contar nada, cada planilla pasa por revisión. Se homologan las etiquetas de categoría, se unifican las distintas formas de “Sin Categoría” y se lee siempre por el nombre de la columna, nunca por su posición, para que todos los años hablen el mismo idioma.',
                     'A cada establecimiento educacional se le recupera además su <strong>comuna, región y dependencia</strong>, cruzando por su identificador contra el directorio oficial.'),
@@ -275,7 +284,7 @@ cfg <- list(
     list(icon='shapes', titulo='No mezclamos básica con media', d='Educación básica y media se cuentan y se muestran siempre por separado. Mezclarlas daría una cifra sin sentido.'),
     list(icon='git-commit', titulo='Mostramos la trayectoria completa', d='Para cada establecimiento educacional se ve su categoría año a año, no solo la última. Así se distingue una mejora sostenida de un resultado puntual.'),
     list(icon='inbox', titulo='Lo no clasificado va aparte', d='Los establecimientos educacionales sin categoría en el último año no se fuerzan dentro de las cuatro categorías: se muestran en una sección propia, para no distorsionar las proporciones.'),
-    list(icon='info', titulo='Solo años con datos reales', d='Se muestran únicamente los años efectivamente publicados (2016–2019). No se inventan ni se imputan años faltantes.')
+    list(icon='info', titulo='Solo años con datos reales', d='Se muestran únicamente los años efectivamente publicados (2016–2019 y 2026). No se inventan ni se imputan años faltantes.')
   ),
 
   # ---- 1.11 "En qué fijarte" ------------------------------------------------
@@ -292,7 +301,7 @@ cfg <- list(
     list(q='¿Qué es la Categoría de Desempeño?', a='Es una clasificación que la Agencia de Calidad asigna a cada establecimiento en cuatro niveles: Alto, Medio, Medio-Bajo e Insuficiente. Resume el desempeño del establecimiento educacional considerando varios indicadores, e incorpora el contexto socioeconómico de sus estudiantes dentro de su metodología.', abierta=TRUE),
     list(q='¿Por qué se cuentan establecimientos en vez de promediar resultados?', a='Porque el dato de cada establecimiento educacional es una etiqueta (su categoría), no un número que se pueda promediar. La pregunta que responde la herramienta es cuántos establecimientos hay en cada categoría dentro de un territorio, y para eso lo correcto es contar, no promediar ni ponderar por matrícula.', abierta=FALSE),
     list(q='¿Por qué no se separa por grupo socioeconómico?', a='Porque la Categoría de Desempeño ya considera el contexto socioeconómico del establecimiento educacional dentro de su propia construcción. Separar otra vez por grupo socioeconómico sería redundante y daría a entender, erróneamente, que la categoría se puede comparar “en bruto” entre grupos distintos.', abierta=FALSE),
-    list(q='¿Qué años cubre la herramienta?', a='Cubre 2016 a 2019. Educación básica tiene los cuatro años; educación media va de 2017 a 2019, porque la fuente no publica 2016 para media. El año vigente —el que manda en la vista por defecto— es el más reciente disponible: 2019.', abierta=FALSE),
+    list(q='¿Qué años cubre la herramienta?', a='Cubre 2016 a 2019 y 2026, en todo el país. Educación básica tiene los cinco años; educación media empieza en 2017, porque la fuente no publica 2016 para media. Entre 2020 y 2025 no hubo una nueva categorización. El año vigente, el que manda en la vista por defecto, es el más reciente: 2026.', abierta=FALSE),
     list(q='¿Qué pasa con los establecimientos sin categoría?', a='Algunos establecimientos educacionales no reciben categoría en un año dado, por baja matrícula o por falta de información. No se fuerzan dentro de las cuatro categorías: aparecen en una sección aparte, “Sin categoría vigente”, para no distorsionar las proporciones.', abierta=FALSE),
     list(q='¿Necesito instalar algo para usarla?', a='No. Es un archivo que se abre en cualquier navegador y funciona sin conexión a internet. También está publicada en línea para consultarla directamente.', abierta=FALSE)
   ),
@@ -305,13 +314,13 @@ cfg <- list(
       'El producto final es un <strong>archivo HTML autónomo</strong> (<code class="inl">motor_categoria.html</code>): se abre en cualquier navegador, sin instalar nada, y permite explorar la distribución de categorías y la trayectoria de cada establecimiento. Está publicado para consulta en línea.'
     ),
     doc_pipeline = c(
-      'Detrás del archivo navegable hay un <strong>pipeline en R</strong> de cuatro etapas, orquestado por un único script (<code class="inl">00_run_all.R</code>). Cada etapa lee el resultado de la anterior y escribe el suyo, de modo que el proceso completo es reproducible de principio a fin. El motor resultante es un HTML autocontenido que embebe <em>inline</em> React 18.3.1, ReactDOM 18.3.1, D3 v7 y pako (versionados en <code class="inl">10_utils/</code>); su cuerpo está pre-transpilado a <code class="inl">React.createElement</code> (runtime clásico), de modo que <strong>no tiene ninguna dependencia de red</strong>. En prosa, las etapas son:'
+      'Detrás del archivo navegable hay un <strong>pipeline en R</strong> de cinco etapas, orquestado por un único script (<code class="inl">00_run_all.R</code>). Cada etapa lee el resultado de la anterior y escribe el suyo, de modo que el proceso completo es reproducible de principio a fin. El motor resultante es un HTML autocontenido que embebe <em>inline</em> React 18.3.1, ReactDOM 18.3.1, D3 v7 y pako (versionados en <code class="inl">10_utils/</code>); su cuerpo está pre-transpilado a <code class="inl">React.createElement</code> (runtime clásico), de modo que <strong>no tiene ninguna dependencia de red</strong>. En prosa, las etapas son:'
     ),
     gen_porque = c(
       'La Categoría de Desempeño se publica cada año en planillas separadas, con formatos que cambian y etiquetas que no siempre calzan entre un año y otro. Responder algo tan simple como <em>“¿cómo se reparten los establecimientos de mi comuna entre las categorías, y cómo cambió eso en el tiempo?”</em> normalmente exige horas de trabajo y conocimiento técnico.',
       'Esta herramienta hace ese trabajo una sola vez, con reglas claras, y entrega la respuesta lista para mirar. El objetivo es que la conversación sea sobre <strong>qué dicen los datos</strong>, no sobre cómo armarlos.'
     ),
-    etapas_pipeline = '<h3>1 · Construir el mapa del territorio</h3><p>Se arman los catálogos que traducen un establecimiento (RBD) a su comuna, su SLEP y su región.</p><h3>2 · Leer y limpiar las planillas</h3><p>Se leen los 7 archivos por nombre de columna, se homologan las categorías, se unifican las marcas de “sin categoría” y se recupera el territorio de cada establecimiento educacional.</p><h3>3 · Contar por territorio</h3><p>En cada comuna, SLEP, región y a nivel país se cuentan los establecimientos por categoría, <strong>sin ponderar por matrícula</strong>.</p><h3>4 · Generar el motor navegable</h3><p>Los conteos se empaquetan dentro de un archivo HTML autónomo y se copian a <code class="inl">docs/index.html</code> para publicarlos.</p>'
+    etapas_pipeline = '<h3>1. Construir el mapa del territorio</h3><p>Se arman los catálogos que traducen un establecimiento (RBD) a su comuna, su SLEP y su región.</p><h3>2. Leer y limpiar las planillas</h3><p>Se leen los 9 archivos por nombre de columna, se homologan las categorías, se unifican las marcas de “sin categoría” y se recupera el territorio de cada establecimiento educacional.</p><h3>3. Contar por territorio</h3><p>En cada comuna, SLEP, región y a nivel país se cuentan los establecimientos por categoría, <strong>sin ponderar por matrícula</strong>.</p><h3>4. Generar el motor navegable</h3><p>Los conteos se empaquetan dentro de un archivo HTML autónomo y se copian a <code class="inl">docs/index.html</code> para publicarlos.</p><h3>5. Generar la vista de trayectorias</h3><p>Una segunda página, <code class="inl">docs/trayectorias.html</code>, muestra el recorrido de cada Servicio Local por los años.</p>'
   ),
 
   # ---- 1.14 Gobernanza ------------------------------------------------------
@@ -342,7 +351,7 @@ cfg <- list(
     list(titulo='Solo las cuatro categorías reales',
          cuerpo='<p>El conteo y los porcentajes consideran solo Insuficiente · Medio-Bajo · Medio · Alto. Los establecimientos <span class="inl">s/i</span> se cuentan aparte, en <span class="inl">categoria_sin_vigente.parquet</span>.</p>'),
     list(titulo='Básica y media separadas',
-         cuerpo='<p>Los niveles nunca se combinan. Cada uno se cuenta por los años realmente disponibles: básica 2016–2019, media 2017–2019.</p>')
+         cuerpo='<p>Los niveles nunca se combinan. Cada uno se cuenta por los años realmente disponibles: básica 2016–2019 y 2026, media 2017–2019 y 2026.</p>')
   ),
 
   # ---- 1.18 Pie por documento -----------------------------------------------

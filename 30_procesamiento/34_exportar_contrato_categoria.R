@@ -17,14 +17,14 @@
 #     rbd, nivel, anio, categoria, motivo_sin_categoria. Se excluyen
 #     nom_rbd, cod_com_rbd, cod_reg_rbd, cod_depe2: redundantes para un
 #     consumidor que ya tiene su propio catálogo territorial (decisión de
-#     alcance del contrato v1, ver 50_documentacion/activa/
-#     contrato_categoria_desempeno_v1.md).
+#     alcance del contrato v1, vigente en la v2, ver 50_documentacion/activa/
+#     50_contrato_categoria_desempeno_v2.md).
 #
 # Sin filtrado: el contrato expone las mismas filas del intermedio origen
 # (una fila por rbd x nivel x anio, incluida la categoría "s/i"), solo con
 # menos columnas. El conteo de filas debe coincidir exacto entre ambos.
 #
-# Fecha: 2026-07-04
+# Fecha: 2026-07-04; v2 (2026 nacional), 2026-12-29
 # ----------------------------------------------------------------------------
 
 library(here)
@@ -62,13 +62,13 @@ df_contrato <- df_origen |>
 # ============================================================================
 
 CAT_DOMINIO <- c("ALTO", "MEDIO", "MEDIO-BAJO", "INSUFICIENTE", "s/i")
-ANIO_DOMINIO <- 2016:2019
+ANIO_DOMINIO <- c(2016:2019, 2026L)
 
 stopifnot(
   "el contrato no tiene filas" = nrow(df_contrato) > 0,
   "categoria fuera del dominio esperado" =
     all(df_contrato$categoria %in% CAT_DOMINIO),
-  "anio fuera del rango esperado (2016-2019)" =
+  "anio fuera del dominio esperado (2016-2019 y 2026)" =
     all(df_contrato$anio %in% ANIO_DOMINIO)
 )
 

@@ -16,7 +16,11 @@
 - **Categoría de Desempeño por establecimiento (RBD)**, publicada por la
   Agencia de Calidad de la Educación: etiqueta categórica (Alto / Medio /
   Medio-Bajo / Insuficiente) por establecimiento y año, para básica
-  (2016-2019) y media (2017-2019).
+  (2016 a 2019 y 2026) y media (2017 a 2019 y 2026). Las bases traen además la
+  matrícula del nivel, el nombre, la comuna, la región y la dependencia del
+  establecimiento: ningún dato de una persona. La base de 2026 llegó el
+  2026-12-29 con el mismo documento de condiciones de uso que ya estaba en
+  `20_insumos/auxiliares/condiciones_uso_bd.doc` (mismo md5).
 - **Catálogos territoriales y de establecimientos** (comunas, SLEPs, regiones,
   directorio oficial de EE): identificación administrativa pública.
 

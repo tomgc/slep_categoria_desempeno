@@ -54,8 +54,8 @@ Etapas (carpeta `30_procesamiento/`):
    enlazada desde el encabezado del motor.
 
 El motor HTML embebe **inline** React 18.3.1, ReactDOM 18.3.1, D3 v7 y pako (los
-cuatro versionados en `10_utils/`). La única dependencia de red en runtime es
-Babel 7.29.0 (CDN unpkg, con SRI).
+cuatro versionados en `10_utils/`). No usa ningún recurso de red: el JSX viaja ya
+transpilado.
 
 ## Verificación de cifras antes de publicar
 
@@ -70,18 +70,28 @@ Para certificar, corre:
 source(here::here("tests", "auditar_cifras.R"))
 source(here::here("tests", "spot_check_publicado.R"))
 source(here::here("tests", "test_alertas.R"))
-source(here::here("tests", "test_cobertura_vacia.R"))
 source(here::here("tests", "test_trayectorias.R"))
+source(here::here("tests", "test_base_nacional_2026.R"))
+source(here::here("tests", "test_postergaciones.R"))
+source(here::here("tests", "test_categoria.R"))
+source(here::here("tests", "test_auditoria_f3.R"))
+source(here::here("tests", "test_cobertura_parcial.R"))
 ```
 
 `test_alertas.R` prueba las reglas de la pestaña Avances y alertas (alertas,
 prioridades y avances) con casos fijos y contrasta el bloque de alertas del HTML
 publicado con su recálculo desde el parquet intermedio `categoria_rbd`.
-`test_cobertura_vacia.R` corre los pasos 32 y 33 en una copia temporal con 2026
-como año vigente nacional y `COBERTURA_PARCIAL` vacía, la configuración que
-tendrá el motor cuando llegue la base nacional 2026. `test_trayectorias.R`
-contrasta las cifras de la vista de trayectorias publicada con su recálculo desde
-los parquet intermedios.
+`test_trayectorias.R` contrasta las cifras de la vista de trayectorias publicada
+con su recálculo desde los parquet intermedios. `test_base_nacional_2026.R`
+compara, establecimiento por establecimiento, la Categoría 2026 que viaja en el
+HTML publicado con las planillas nacionales de la Agencia y con las fichas del
+portal archivadas. `test_postergaciones.R` corre el paso 30 en una copia y
+comprueba qué comunas entran a cada SLEP, hoy y en los casos que vienen (planilla
+al día, año siguiente, directorio posterior a un traspaso de julio).
+`test_categoria.R` y `test_auditoria_f3.R` prueban la lista cerrada de etiquetas y
+la familia F3 de la auditoría. `test_cobertura_parcial.R` corre los pasos 32 y 33
+en una copia con un año cubierto solo para un SLEP, la configuración que hará
+falta si la Agencia vuelve a publicar un año por partes.
 
 Conviene que los corras tras cada regeneración del motor (`run_all()` o
 `regenerar_motor()`) y antes de `git push`. Estos scripts **no** son parte de
@@ -100,7 +110,14 @@ documentada en `50_documentacion/activa/POLITICA_PROYECTO.md`.
 Los datos provienen de la **Agencia de Calidad de la Educación** de Chile
 (archivos `CDB`/`CDM` de Categoría de Desempeño, directorio oficial de
 establecimientos). Son información **pública** y se versionan directamente en
-este repositorio (`20_insumos/`).
+este repositorio (`20_insumos/`). La serie cubre 2016 a 2019 y 2026, con bases
+nacionales en todos los años.
+
+El año de traspaso de cada comuna sale de la planilla de Servicios Locales de la
+Dirección de Educación Pública, que no se modifica. Las postergaciones que esa
+planilla todavía no recoge van en
+`20_insumos/auxiliares/20261229_postergaciones_traspaso_slep.csv`, con su norma y
+su fuente; el paso 30 se detiene cuando la planilla las recoge y la fila sobra.
 
 Este proyecto **no** maneja, en ningún punto, datos por estudiante, RUT ni
 información personal de terceros. Ver `50_documentacion/activa/gobernanza_datos.md`
@@ -108,8 +125,8 @@ para la base de esta clasificación.
 
 ## Publicación (GitHub Pages)
 
-El sitio se sirve desde la carpeta `docs/` en la rama `main` (modelo de archivo
-único). `docs/index.html` es una copia derivada de `40_salidas/motor_categoria.html`,
+El sitio se sirve desde la carpeta `docs/` en la rama `main` y tiene dos páginas,
+cada una en un solo archivo. `docs/index.html` es una copia derivada de `40_salidas/motor_categoria.html`,
 regenerada automáticamente en cada corrida del paso 33. `docs/trayectorias.html`
 la escribe el paso 35 junto con `40_salidas/trayectorias.html`; las dos difieren
 solo en el enlace de vuelta al motor. `regenerar_motor()` no corre el paso 35:
