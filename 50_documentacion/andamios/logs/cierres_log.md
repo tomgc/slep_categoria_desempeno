@@ -606,3 +606,114 @@ IE1 pasa · IE2 pasa · IE3 reparada (índice regenerado, 2 filas) · IE4 pasa
 - hash de trabajo: `d29c076` (1 ruta: `50_documentacion/andamios/20261211_errores_asistente_sesion35.md`)
 - hash de documentación: `f566382` (traspaso v35, archivado de v34 en `traspasos/archivo/`, backlog, snapshots del escáner con poda de 2, índice de encargos regenerado)
 - push: por publicar
+
+## v36 — 2026-12-29
+
+Instrumento: cierre_sesion_autonomo_cc_v21.md | kit 32de4ee
+
+kit: sincronizado (fetch + merge --ff-only, sin divergencia: 0 0); 3 archivos versionados con cambios, los tres dentro de `50_documentacion/` del kit
+normativos: actualizados desde el kit (POLITICA_PROYECTO.md v6.8 → v6.9, SETTINGS_Y_PROMPTS_OPERACIONALES.md v53 → v57)
+
+### Tabla de severidades
+
+| condicion | severidad | resultado |
+|---|---|---|
+| F0.0 kit sincronizado (fetch + merge --ff-only) y sin cambios fuera de su documentación | BLOQUEA | pasa |
+| F0.0 kit con documentación a medio editar | ADVIERTE | advertencia: kit con documentación a medio editar (3 archivos) |
+| F0.0 POLITICA_PROYECTO.md al día respecto del kit | REPARA | reparada: v6.8 → v6.9 (copia desde el kit) |
+| F0.0 SETTINGS_Y_PROMPTS_OPERACIONALES.md al día respecto del kit | REPARA | reparada: v53 → v57 (copia desde el kit) |
+| F0.1 `.git` y `traspasos/` presentes | BLOQUEA | pasa |
+| F0.1 alias de estación (`slep.estacion` = `estacion_windows`) | BLOQUEA | pasa |
+| F0.2 un solo paquete, delimitadores y cero placeholders | BLOQUEA | pasa |
+| F0.2 campo derivado con valor en el front matter | ADVIERTE | pasa (ninguno) |
+| F0.3 guardia de repo (`proyecto` = nombre del remoto `origin`, en la raíz) | BLOQUEA | pasa |
+| F0.4 correlativo triple (`traspaso_nuevo` = nombre del paquete = máx(vNN)+1) | BLOQUEA | pasa |
+| F0.5 `n` = `backlog_entradas_nuevas` (8 = 8) | BLOQUEA | pasa |
+| F0.5 numeración provisional contigua ascendente (120-127) | BLOQUEA | pasa |
+| F0.5 desplazamiento `k` | REPARA | pasa (k = 0, sin renumeración) |
+| F0.5 `sesion_nueva` = última sesión en disco + 1 (36) | ADVIERTE | pasa |
+| F0.5 `fecha_cierre` = fecha de la máquina (2026-12-29) | ADVIERTE | pasa |
+| F0.5bis reparto contra disco (5 categorías existentes, control positivo) | BLOQUEA | pasa |
+| F0.5ter recuento temático | REPARA | pasa (`vigente`, no aplica) |
+| F0.6 `settings_version` = encabezado del kit sincronizado | BLOQUEA | pasa |
+| F0.6 `compuerta_dudas` (6 registradas = 6 filas del traspaso) | BLOQUEA | pasa |
+| F0.6 `fuera_del_repositorio` (5 declarados = 5 filas del traspaso) | BLOQUEA | pasa |
+| F0.7 árbol limpio en traspasos/, backlog, ESTADO, log y normativos | BLOQUEA | pasa |
+| F0.7bis archivos fuera de destinos (> 50 MB o datos sensibles) | BLOQUEA | pasa (4 rutas, ninguna > 50 MB ni sensible) |
+| F0.8 marcadores `<<EJECUTOR>>` en ESTADO | BLOQUEA | pasa |
+| F2 encabezados estructurales únicos (Detalle cronológico, Resumen, Delta, Clasificación temática) | BLOQUEA | pasa |
+| F2 columna del modelo en la fila del resumen | ADVIERTE | advertencia: el paquete no declara el modelo del chat; la fila 36 lleva `Opus 5.5`, el modelo de los siete logs de encargo |
+| F3 catálogo aplicable (R6, R10, R12, R13) | ADVIERTE | pasa (los cuatro dispararon) |
+| F3 cifras sin rótulo en zonas declarativas | ADVIERTE | pasa (ninguna nueva) |
+| F4 I1 numeración 1→127 contigua sin huecos ni duplicados | BLOQUEA | pasa |
+| F4 I2 cuadratura del resumen (suma 127) | BLOQUEA | pasa |
+| F4 I2bis cuadratura temática (columna N suma 127) | BLOQUEA | pasa |
+| F4 I3 filas del resumen (35→36) | BLOQUEA | pasa |
+| F4 I4 magnitudes viejas sobrevivientes | ADVIERTE | pasa (apariciones históricas legítimas, listadas abajo) |
+| F4 I5 autorreferencias de cifras | ADVIERTE | pasa (sin autorreferencia nueva) |
+| F4 I6 gobernanza (RUT, rutas absolutas, credenciales, atribución, placeholders) | BLOQUEA | pasa (0 disparos en las líneas agregadas y en los mensajes de commit) |
+| F4 I7 exactamente 1 traspaso vigente | BLOQUEA | pasa |
+| F4.1 IE1 archivos de encargo fuera de un expediente | ADVIERTE | pasa (0 rutas; migración declarada) |
+| F4.1 IE2 fichas válidas | ADVIERTE | pasa (fichas: 13, válidas: 13, inválidas: 0, interrumpidas: 0) |
+| F4.1 IE4 raíz de `andamios/` sin archivos de encargo | ADVIERTE | pasa (0 rutas) |
+| F7.1 staging sin rutas excluidas ni disparos de I6 | BLOQUEA | pasa |
+| F7.1 registro de errores de la sesión 36 contra la §15 del traspaso | ADVIERTE | advertencia: `50_documentacion/andamios/20261216_errores_asistente_sesion36.md` cita 3 hashes anteriores a la reescritura del 2026-12-27 (`6e99ae6`, `abb5e5a`, `40522e2`); la §15 trae los nuevos (`c209fea`, `300a4f0`, `14ec5f7`) |
+| F7.2 IE3 índice de encargos idéntico al regenerado | REPARA | pasa (indice: al dia, 0 filas cambiadas) |
+| F7.2 encargos de la sesión 36 en el índice | ADVIERTE | advertencia: los 7 encargos de la sesión 36 no pasan a `cerrado` (6 `auditado`, 1 `ejecutado`), porque el traspaso v36 los cita por nombre y no por la ruta completa del expediente |
+| F8 diff de distribución vacío (TRASPASO, ESTADO, BACKLOG_ENTRADAS) | BLOQUEA | pasa |
+
+renumeracion: sin desplazamiento (120→127, k = 0)
+
+patron de entrada: `^[0-9]+\. \*\*`
+
+### Rótulos
+
+| ID | disparos |
+|---|---|
+| R6 (total del resumen) | 1 |
+| R10 (nota de conteo: "tiene N entradas (1-N)") | 1 |
+| R12 (tabla temática: 10 filas con N o % cambiados; categoría líder en la nota de conteo) | 11 |
+| R13 (nota de conteo: "la tabla temática suma N") | 1 |
+
+catalogo no aplicable: R1, R2, R3, R4, R5, R7, R8, R9, R11 (9 de 13), sin disparos
+
+catalogo aplicable (del cierre v35): R6, R10, R12, R13; los cuatro dispararon.
+
+### Invariantes
+
+I1 pasa · I2 pasa · I2bis pasa (columna N suma 127 exacto; % suma 99 de 100, dentro del redondeo de 14 categorías independientes) · I3 pasa · I4 pasa · I5 pasa · I6 pasa · I7 pasa
+
+IE1 pasa · IE2 pasa · IE3 pasa (índice al día) · IE4 pasa
+
+### Clasificación temática resultante (sobre 127)
+
+| Categoría | N | % |
+|---|---|---|
+| Diseño UI — Motor base y diseño | 22 | 17 |
+| Scaffold e inicialización | 12 | 9 |
+| Diseño UI — Hoja comparativa | 9 | 7 |
+| Documentación de proyecto | 15 | 12 |
+| Diseño UI — Modo establecimiento | 13 | 10 |
+| Datos y normalización | 11 | 9 |
+| Pipeline R | 9 | 7 |
+| Orquestación | 4 | 3 |
+| Validación / integridad | 6 | 5 |
+| Documentación (en producto) | 2 | 2 |
+| Migración y publicación / DevOps | 12 | 9 |
+| Calidad de código / pipeline | 4 | 3 |
+| Gobernanza de datos | 3 | 2 |
+| Accesibilidad y usabilidad | 5 | 4 |
+
+### Apariciones de I4 (backlog tras el cierre)
+
+- línea 195: fila 35 del resumen, histórica
+- línea 1090: encabezado "Sesión 35 (cambios 117-119)", histórica
+- línea 1106: entrada 119, histórica
+- líneas 1384-1391: Delta v35 (116 → 119), nota fechada anterior a este cierre
+- línea 1394: Delta v36 "(119 → 127)", rango de origen del propio delta
+
+### Commits
+
+- hash de trabajo: `fdf04de` (4 rutas: `50_documentacion/andamios/20261216_errores_asistente_sesion36.md`, `50_documentacion/andamios/20261217_iniciativa_alineamiento_y_datos_canonicos.md`, `50_documentacion/andamios/20261217_linea_editorial_alertas.md`, `50_documentacion/andamios/20261218_diseno_avances_y_alertas.md`)
+- hash de documentación: `f569807` (traspaso v36, archivado de v35 en `traspasos/archivo/`, backlog, normativos copiados desde el kit, snapshots del escáner con poda de 2 archivos)
+- push: por publicar
