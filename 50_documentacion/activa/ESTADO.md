@@ -7,7 +7,7 @@ sesion_actual: v36
 ultima_actividad: 2026-12-29
 maneja_sensibles: true
 tipo_pendiente: nuevo
-sesion_abierta: false
+sesion_abierta: true
 maquina: estacion_windows
 commit_cierre: 601d3cb
 traspaso_vigente: traspaso_cierre_v36.md
