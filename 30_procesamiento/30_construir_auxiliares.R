@@ -11,7 +11,8 @@
 #   2. sleps_chile.parquet
 #        Desde 20261126_directorio_slep_total_comuna.xlsx + directorio oficial.
 #        Una fila por SLEP x RBD. Incluye rama prospectiva (traspaso hasta
-#        ANIO_EN_CURSO + 1).
+#        ANIO_EN_CURSO + 1), sin las comunas que postergaron su traspaso
+#        (20261229_postergaciones_traspaso_slep.csv).
 #
 #   3. establecimientos_chile.parquet
 #        Desde directorio_oficial_ee_publico.csv. Catalogo completo RBD -> comuna,
@@ -52,6 +53,12 @@ source(here::here("10_utils", "10_configuracion.R"))  # guarda de locale UTF-8 (
 # anio con datos de categoria de desempeno. La logica de traspaso SLEP depende
 # del estado actual del directorio, no del anio del dato.
 ANIO_DATOS_VIGENTE <- 2025L
+
+# Mes de corte del directorio (30 de abril). Una comuna que traspasa despues de
+# ese mes en el mismo anio del directorio puede figurar todavia como municipal:
+# el bloque 3.2 acepta para ella COD_DEPE 1, 2 o 6 (decision
+# 20261229_decision_postergaciones_traspaso.md).
+MES_CORTE_DIRECTORIO <- 4L
 
 # Anio en curso: ancla de la rama prospectiva (decision
 # 20261216_decision_slep_traspaso_2027.md). Es constante, no la fecha del
@@ -248,6 +255,14 @@ message(sprintf(
 # las postergaciones (regla de cartera D-C1, igual en slep_simce_adecuado y
 # slep_idps); agno_traspaso_educ no se usa.
 #
+# Las postergaciones posteriores a la planilla van en un archivo aparte, que no
+# la modifica: 20261229_postergaciones_traspaso_slep.csv, una fila por comuna,
+# con el anio que traia la planilla, el corregido, la norma y la fuente
+# (decision 20261229_decision_postergaciones_traspaso.md). Una comuna de ese
+# archivo no se asocia a ningun SLEP mientras su fila exista, aunque su anio
+# corregido caiga en la ventana. Si la planilla deja de traer el anio anotado,
+# el paso se detiene: la fila sobra y hay que retirarla.
+#
 # Esquema del parquet resultante (7 columnas):
 #   cod_slep      character   codigo numerico del SLEP (ej. "503")
 #   nombre_slep   character   nombre formateado (ej. "Costa Central")
@@ -289,10 +304,15 @@ df_slep_comunas <- df_sleps_raw |>
     cod_slep      = as.character(.data$cod_slep),
     nombre_slep   = .data$nombre_slep_formato,
     anio_traspaso = suppressWarnings(as.integer(sub("-.*$", "", .data$agno_mes_traspaso_educ))),
+    mes_traspaso  = suppressWarnings(as.integer(sub("^[^-]*-", "", .data$agno_mes_traspaso_educ))),
+    agno_mes      = .data$agno_mes_traspaso_educ,
     cod_com_rbd   = as.character(.data$cod_com_rbd)
   ) |>
   dplyr::distinct()
-stopifnot("Anio de traspaso no numerico en el directorio de SLEP (D-C1)" = !anyNA(df_slep_comunas$anio_traspaso))
+stopifnot(
+  "Anio de traspaso no numerico en el directorio de SLEP (D-C1)" = !anyNA(df_slep_comunas$anio_traspaso),
+  "Mes de traspaso fuera de 1 a 12 en el directorio de SLEP" = all(df_slep_comunas$mes_traspaso %in% 1:12)
+)
 
 message(sprintf(
   "    Directorio de SLEP leido: %d SLEPs, %d combinaciones SLEP x comuna.",
@@ -300,11 +320,55 @@ message(sprintf(
   nrow(df_slep_comunas)
 ))
 
+# ---- 3.1bis Comunas que postergaron su traspaso despues de la planilla ----
+ruta_posterg <- here::here(
+  "20_insumos", "auxiliares", "20261229_postergaciones_traspaso_slep.csv"
+)
+df_posterg <- readr::read_delim(
+  ruta_posterg, delim = ";", col_types = readr::cols(.default = "c"),
+  locale = readr::locale(encoding = "UTF-8"), progress = FALSE
+)
+cols_posterg <- c("cod_com_rbd", "nom_comuna", "cod_slep", "agno_mes_planilla",
+                  "agno_corregido", "norma", "fuente", "fecha_consulta")
+stopifnot(
+  "Faltan columnas en 20261229_postergaciones_traspaso_slep.csv" =
+    all(cols_posterg %in% names(df_posterg)),
+  "Postergaciones: celda vacia en una columna obligatoria" =
+    !anyNA(df_posterg[, cols_posterg]),
+  "Postergaciones: comuna repetida" = !anyDuplicated(df_posterg$cod_com_rbd)
+)
+cotejo_posterg <- dplyr::left_join(
+  df_posterg,
+  dplyr::select(df_slep_comunas, cod_com_rbd, cod_slep_planilla = cod_slep, agno_mes),
+  by = "cod_com_rbd"
+)
+stopifnot(
+  "Postergaciones: comuna que no esta en el directorio de SLEP, o con otro cod_slep" =
+    !anyNA(cotejo_posterg$cod_slep_planilla) &&
+      all(cotejo_posterg$cod_slep == cotejo_posterg$cod_slep_planilla)
+)
+vencidas <- cotejo_posterg[cotejo_posterg$agno_mes != cotejo_posterg$agno_mes_planilla, ]
+if (nrow(vencidas) > 0) {
+  stop(sprintf(
+    "Postergaciones: el directorio de SLEP ya no trae el anio anotado para %s. Su fila sobra en 20261229_postergaciones_traspaso_slep.csv: revisala y retirala.",
+    paste(sprintf("%s (anotado %s, hoy %s)", vencidas$nom_comuna,
+                  vencidas$agno_mes_planilla, vencidas$agno_mes), collapse = "; ")
+  ), call. = FALSE)
+}
+df_slep_comunas <- dplyr::filter(df_slep_comunas, !.data$cod_com_rbd %in% df_posterg$cod_com_rbd)
+message(sprintf(
+  "    Postergaciones: %d comunas fuera del catalogo de SLEP (%s).",
+  nrow(df_posterg), paste(df_posterg$nom_comuna, collapse = ", ")
+))
+
 # ---- 3.2 Join con directorio para obtener RBDs ----
 # Dos ramas segun el anio de traspaso de cada SLEP:
 #
 # (a) SLEP ya traspasados (anio_traspaso <= ANIO_DATOS_VIGENTE): sus
-#     establecimientos figuran con COD_DEPE == 6 en el directorio.
+#     establecimientos figuran con COD_DEPE == 6 en el directorio. Los que
+#     traspasan ese mismo anio despues de MES_CORTE_DIRECTORIO entran con la
+#     dependencia que el directorio les de (6, 1 o 2): en el de 2025, los de
+#     julio de 2025 ya figuran con 6, y otro directorio puede no traerlos asi.
 #
 # (b) SLEP con traspaso prospectivo (ANIO_DATOS_VIGENTE < anio_traspaso <=
 #     ANIO_EN_CURSO + 1): en el directorio aun aparecen como municipales
@@ -321,6 +385,14 @@ comunas_traspasadas <- df_slep_comunas |>
   dplyr::pull(cod_com_rbd) |>
   unique()
 
+comunas_tras_corte <- df_slep_comunas |>
+  dplyr::filter(
+    .data$anio_traspaso == ANIO_DATOS_VIGENTE,
+    .data$mes_traspaso > MES_CORTE_DIRECTORIO
+  ) |>
+  dplyr::pull(cod_com_rbd) |>
+  unique()
+
 comunas_prospectivas <- df_slep_comunas |>
   dplyr::filter(
     .data$anio_traspaso > ANIO_DATOS_VIGENTE,
@@ -330,7 +402,8 @@ comunas_prospectivas <- df_slep_comunas |>
   unique()
 
 # RBDs publicos: depe 6 en comunas ya traspasadas, o depe 1/2 (municipal) en
-# comunas con traspaso prospectivo. Un mismo RBD se asigna por su comuna.
+# comunas con traspaso prospectivo o posterior al corte del directorio. Un
+# mismo RBD se asigna por su comuna.
 df_dir_slep <- df_dir_raw |>
   dplyr::filter(
     .data$ESTADO_ESTAB == 1,
@@ -339,7 +412,8 @@ df_dir_slep <- df_dir_raw |>
   dplyr::mutate(cod_com_rbd = as.character(COD_COM_RBD)) |>
   dplyr::filter(
     (.data$COD_DEPE == 6 & .data$cod_com_rbd %in% comunas_traspasadas) |
-      (.data$COD_DEPE %in% c(1, 2) & .data$cod_com_rbd %in% comunas_prospectivas)
+      (.data$COD_DEPE %in% c(1, 2) &
+         .data$cod_com_rbd %in% c(comunas_prospectivas, comunas_tras_corte))
   ) |>
   dplyr::transmute(
     cod_com_rbd = cod_com_rbd,

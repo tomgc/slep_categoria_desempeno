@@ -4,7 +4,7 @@
 #
 # Ejecuta en orden los pasos de 30_procesamiento/:
 #   30. 30_construir_auxiliares.R  catalogos territoriales desde el directorio
-#   31. 31_leer_normalizar.R       lee 7 xlsx, normaliza categoria, cruza RBD
+#   31. 31_leer_normalizar.R       lee 9 xlsx, normaliza categoria, cruza RBD
 #   32. 32_agregar_territorial.R   conteo de EE por territorio x nivel x anio
 #   33. 33_generar_html.R          motor HTML autocontenido (producto final)
 #   35. 35_generar_trayectorias.R  vista de trayectorias de los SLEP (enlazada desde el motor)
@@ -53,7 +53,7 @@ source(file.path(raiz, "10_utils", "10_configuracion.R"))
 PASOS <- list(
   list(id = 30L, etiqueta = "Construir auxiliares (catalogos territoriales)",
        ruta = file.path("30_procesamiento", "30_construir_auxiliares.R")),
-  list(id = 31L, etiqueta = "Leer y normalizar categoria (7 xlsx -> RBD)",
+  list(id = 31L, etiqueta = "Leer y normalizar categoria (9 xlsx -> RBD)",
        ruta = file.path("30_procesamiento", "31_leer_normalizar.R")),
   list(id = 32L, etiqueta = "Agregar territorial (conteo de EE)",
        ruta = file.path("30_procesamiento", "32_agregar_territorial.R")),
@@ -191,7 +191,7 @@ regenerar_motor <- function() {
 # ============================================================================
 # run_all()                   # todos los pasos disponibles, en orden
 # run_all(skip = c(30, 31))   # omite auxiliares y normalizacion (reusa parquets)
-# run_all(from = 32)          # desde el paso 32 (agregacion + motor)
+# run_all(from = 32)          # desde el paso 32 (agregacion + motor + trayectorias)
 # run_all(only = 31)          # exactamente el paso 31
 # run_all(only = 33)          # solo regenera el motor HTML desde el template
 # regenerar_motor()           # atajo equivalente a run_all(only = 33)

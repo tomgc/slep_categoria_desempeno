@@ -507,7 +507,7 @@ function fmtSleps(nombres) {
 // cambia según el tipo de entidad. La matrícula contrasta desempeño "Medio
 // o Alto" vs "Insuficiente" (Medio-Bajo se omite del párrafo de matrícula);
 // anclada a la matrícula vigente (2025); la categoría es la del año vigente de
-// la entidad (2026 en un SLEP con cobertura parcial, 2019 en el resto).
+// la entidad (2026 en todo el país desde la base nacional, sesión 37).
 // Los porcentajes de matrícula se calculan sobre el total del nivel, así que
 // al omitir Medio-Bajo los dos tramos no suman 100% (queda implícito).
 // ============================================================
@@ -2744,7 +2744,8 @@ function NotasMetodologicas() {
                 Los SLEP son los organismos públicos que, en el marco de la Ley 21.040 (Sistema de
                 Educación Pública), asumen progresivamente la administración de los establecimientos
                 que antes dependían de los municipios. Cada SLEP recibe sus establecimientos en un{" "}
-                <b>año de traspaso</b> específico.
+                <b>año de traspaso</b> específico. Las comunas que postergaron su traspaso siguen
+                siendo municipales y no se cuentan en ningún SLEP.
               </p>
               <p>
                 En esta herramienta, los establecimientos se agrupan según su dependencia{" "}
@@ -2821,8 +2822,7 @@ function NotasMetodologicas() {
                 2025 no hubo categorización, <b>2019 y 2026 son evaluaciones seguidas</b>. Un año sin
                 categoría dentro de una racha de Insuficiente no la corta: la marca{" "}
                 <b>con interrupción</b> y conserva su gravedad. Las alertas se calculan desde la
-                Categoría de Desempeño {CatData.ANIO_ALERTAS_DESDE}; en los territorios con un año
-                vigente anterior se muestra un aviso.
+                Categoría de Desempeño {CatData.ANIO_ALERTAS_DESDE}.
               </p>
               <p>
                 La opción <b>Todos</b> del nivel existe solo en esta pestaña y muestra solo conteos

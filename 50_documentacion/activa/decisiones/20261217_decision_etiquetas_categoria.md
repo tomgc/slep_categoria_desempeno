@@ -3,7 +3,7 @@
 **Fecha:** 2026-12-17
 **Sesión:** 36
 **Tipo:** decisión técnica (primera parte del pendiente #22)
-**Estado:** vigente
+**Estado:** vigente; la base nacional 2026 antepone un encabezado fijo a cada etiqueta, que la comparación quita (`20261229_decision_base_nacional_2026.md`)
 
 ## Contexto
 

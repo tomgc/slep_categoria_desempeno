@@ -22,7 +22,8 @@
 #   - Denominador: los establecimientos con una de las cuatro categorías;
 #     los sin categoría (s/i) quedan fuera, como en el motor.
 #   - Referente municipal: establecimientos con dependencia municipal en el
-#     directorio vigente (cod_depe2 "1") que no están en el catálogo de SLEP.
+#     directorio vigente (cod_depe2 "1") que no están en el catálogo de SLEP,
+#     incluidas las comunas que postergaron su traspaso (paso 30).
 #   - Cobertura parcial (D-S33-9): los años de COBERTURA_PARCIAL quedan solo
 #     para los SLEP declarados (el referente no los tiene), como en el paso 32;
 #     la vista avisa que el resto llega con la base nacional. Con la lista

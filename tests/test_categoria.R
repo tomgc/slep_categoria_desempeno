@@ -2,8 +2,9 @@
 # test_categoria.R - Normalizacion de las etiquetas de Categoria de Desempeno
 # -----------------------------------------------------------------------------
 # Prueba normalizar_categoria() de 10_utils/10_categoria.R (#22, sesion 36):
-# las etiquetas historicas de las bases de la Agencia, las del portal y las de
-# los archivos de la DEP se traducen a la categoria y el motivo esperados, con
+# las etiquetas historicas de las bases de la Agencia, las de la base nacional
+# 2026 (con su encabezado fijo), las del portal y las de los archivos de la DEP
+# se traducen a la categoria y el motivo esperados, con
 # tolerancia de forma (mayusculas, tildes, espacios y guiones), y toda etiqueta
 # fuera de la lista cerrada detiene con su conteo. No lee datos del repositorio.
 # Insumos : 10_utils/10_categoria.R (o el archivo que se pase como argumento).
@@ -37,23 +38,32 @@ local({
       "Alto", "Medio", "Medio-Bajo", "Medio-Bajo (nuevo)", "Insuficiente",
       "Sin categor\u{00ED}a: baja matr\u{00ED}cula", "Sin categor\u{00ED}a: falta de informaci\u{00F3}n",
       # Tolerancia de forma: espacios, guion tipografico y espacio duro
-      "  medio  -  bajo ", "MEDIO\u{2013}BAJO", "SIN\u{00A0}CATEGORIA:  BAJA MATRICULA"
+      "  medio  -  bajo ", "MEDIO\u{2013}BAJO", "SIN\u{00A0}CATEGORIA:  BAJA MATRICULA",
+      # Base nacional 2026: las siete etiquetas, con su encabezado fijo
+      "CATEGOR\u{00CD}A DE DESEMPE\u{00D1}O ALTO", "CATEGOR\u{00CD}A DE DESEMPE\u{00D1}O MEDIO",
+      "CATEGOR\u{00CD}A DE DESEMPE\u{00D1}O MEDIO-BAJO",
+      "CATEGOR\u{00CD}A DE DESEMPE\u{00D1}O MEDIO-BAJO PROVISORIO (NUEVO)",
+      "CATEGOR\u{00CD}A DE DESEMPE\u{00D1}O INSUFICIENTE",
+      "CATEGOR\u{00CD}A DE DESEMPE\u{00D1}O SIN CATEGOR\u{00CD}A POR TAMA\u{00D1}O",
+      "CATEGOR\u{00CD}A DE DESEMPE\u{00D1}O SIN CATEGOR\u{00CD}A POR DATOS FALTANTES"
     ),
     categoria = c(
       "ALTO", "MEDIO", "MEDIO-BAJO", "MEDIO-BAJO", "INSUFICIENTE", "s/i", "s/i",
       "s/i", "s/i", "s/i", "MEDIO-BAJO", "MEDIO",
       "ALTO", "MEDIO", "MEDIO-BAJO", "MEDIO-BAJO", "INSUFICIENTE", "s/i", "s/i",
-      "MEDIO-BAJO", "MEDIO-BAJO", "s/i"
+      "MEDIO-BAJO", "MEDIO-BAJO", "s/i",
+      "ALTO", "MEDIO", "MEDIO-BAJO", "MEDIO-BAJO", "INSUFICIENTE", "s/i", "s/i"
     ),
     motivo = c(
       NA, NA, NA, NA, NA, "baja_matricula", "falta_informacion",
       "baja_matricula", "baja_matricula", "falta_informacion", NA, NA,
       NA, NA, NA, NA, NA, "baja_matricula", "falta_informacion",
-      NA, NA, "baja_matricula"
+      NA, NA, "baja_matricula",
+      NA, NA, NA, NA, NA, "baja_matricula", "falta_informacion"
     ),
     stringsAsFactors = FALSE
   )
-  stopifnot(nrow(casos) == 22L)
+  stopifnot(nrow(casos) == 29L)
 
   for (i in seq_len(nrow(casos))) {
     r <- tryCatch(normalizar(casos$entrada[i]), error = function(e) conditionMessage(e))
@@ -79,6 +89,8 @@ local({
     "Sin categor\u{00ED}a",            # DEP 2026: sin motivo
     "No est\u{00E1} en base 2026",     # DEP
     "MEDIO BAJO",                      # sin guion: no observada
+    "CATEGOR\u{00CD}A DE DESEMPE\u{00D1}O",             # encabezado sin etiqueta
+    "CATEGOR\u{00CD}A DE DESEMPE\u{00D1}O MUY ALTO",    # encabezado con etiqueta nueva
     "ALTO*", "", NA
   )
   for (d in desconocidas) {

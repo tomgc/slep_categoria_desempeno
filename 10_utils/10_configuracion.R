@@ -25,20 +25,16 @@ asegurar_locale_utf8("10_configuracion")
 ruta_insumos <- function(...) here::here("20_insumos", ...)
 
 # Vigencia de la Categoria por territorio (D-S33-9, sesion 33). El anio vigente
-# nacional es ANIO_VIGENTE_NACIONAL. Un anio con cobertura parcial solo es
-# vigente en los SLEP declarados en COBERTURA_PARCIAL (cod_slep, character):
-# ahi y en sus establecimientos manda ese anio; en comunas, regiones, el pais y
-# los demas SLEP sigue el nacional, y sus agregados de ese anio no se publican.
+# nacional es ANIO_VIGENTE_NACIONAL: 2026 desde la base nacional de la Agencia
+# (decision 20261229_decision_base_nacional_2026.md, sesion 37). Un anio con
+# cobertura parcial solo es vigente en los SLEP declarados en COBERTURA_PARCIAL
+# (una entrada por anio con sus cod_slep, por ejemplo "2030" = c("503")): ahi y
+# en sus establecimientos manda ese anio; en comunas, regiones, el pais y los
+# demas SLEP sigue el nacional, y sus agregados de ese anio no se publican.
 # Cuando la Agencia publique la base nacional del anio, este pasa a ser el
-# nacional y su entrada sale de la lista.
-ANIO_VIGENTE_NACIONAL <- 2019L
-COBERTURA_PARCIAL <- list(
-  # 2026: Costa Central (503, recoleccion por ficha, sesion 33) y los otros
-  # siete SLEP de la Region de Valparaiso (fichas del portal, sesion 36,
-  # D36-20): Valparaiso, del Litoral, Hanga Roa, Los Andes, Petorca,
-  # Aconcagua y Marga Marga.
-  "2026" = c("501", "502", "503", "504", "505", "506", "508", "509")
-)
+# nacional y su entrada sale de la lista. Hoy no hay anios parciales.
+ANIO_VIGENTE_NACIONAL <- 2026L
+COBERTURA_PARCIAL <- list()
 
 # Alertas del motor (#20, sesion 34): se calculan solo para los anios de corte
 # desde este anio (el vigente nacional y los parciales). Un territorio cuyo anio

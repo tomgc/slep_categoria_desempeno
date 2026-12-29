@@ -3,7 +3,7 @@
 **Fecha:** 2026-12-10
 **Sesión:** 34 (implementa D-S33-9 de la sesión 33; encargo de #15)
 **Tipo:** decisión metodológica
-**Estado:** vigente; reemplaza la «Implicancia» de `20260612_decision_cobertura_temporal.md` (año vigente como `max(anios_disp)`)
+**Estado:** vigente; reemplaza la «Implicancia» de `20260612_decision_cobertura_temporal.md` (año vigente como `max(anios_disp)`). Desde el 2026-12-29 no hay años con cobertura parcial: `20261229_decision_base_nacional_2026.md`
 
 ## Contexto
 

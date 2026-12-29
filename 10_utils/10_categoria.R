@@ -4,29 +4,31 @@
 # Fuente unica de la traduccion de etiquetas de la Agencia a las cinco
 # categorias del pipeline (ALTO, MEDIO, MEDIO-BAJO, INSUFICIENTE, s/i) y al
 # motivo de "sin categoria" (baja_matricula, falta_informacion). La leen
-# 30_procesamiento/31_leer_normalizar.R y la prueba tests/test_categoria.R; el
-# cotejo de la base nacional con los archivos de la DEP (#22) debe cargar este
-# archivo, no reescribir la tabla.
+# 30_procesamiento/31_leer_normalizar.R y la prueba tests/test_categoria.R.
 # Insumos : un vector de etiquetas tal como vienen en la fuente.
 # Salidas : ninguna en disco; devuelve un data frame alineado fila a fila con
 #           la entrada (categoria, motivo_sin_categoria), o se detiene.
 #
 # Reglas (#22, sesion 36):
 #   - Tolerancia solo de forma: mayusculas o minusculas, tildes y enes, espacios
-#     repetidos o en los bordes, y guiones tipograficos. La comparacion se hace
-#     sobre esa clave, nunca por prefijo ni por parecido.
+#     repetidos o en los bordes, guiones tipograficos y el encabezado fijo
+#     "CATEGORIA DE DESEMPENO " que la base nacional 2026 antepone a cada
+#     etiqueta. La comparacion se hace sobre esa clave completa, nunca por
+#     prefijo ni por parecido.
 #   - Lista cerrada: solo entran las etiquetas de ETIQUETAS_CATEGORIA, cada una
 #     con su equivalencia medida. Cualquier otra etiqueta, un valor vacio o un
 #     NA detienen el proceso con la lista de etiquetas desconocidas y su conteo:
 #     una etiqueta nueva de la Agencia nunca se publica sin decision.
 #   - Equivalencias medidas (sesion 36): en 2016-2019, las etiquetas del
 #     portal de la Agencia y las de sus bases coinciden fila a fila por RBD,
-#     nivel y anio en la recopilacion del portal de la sesion 33
-#     (20261210_portal_cd_2026_slep_region_valparaiso.tsv, SLEP de la Region
-#     de Valparaiso sin Costa Central): "SIN CATEGORIA POR TAMANO" con
+#     nivel y anio en la recopilacion del portal de la sesion 34
+#     (20261210_portal_cd_2026_slep_region_valparaiso.tsv, cinco SLEP de la
+#     Region de Valparaiso, hoy en _archivo/20261229/): "SIN CATEGORIA POR TAMANO" con
 #     "SIN CATEGORIA: BAJA MATRICULA" (212 de 212), "SIN CATEGORIA POR DATOS
 #     FALTANTES" con "SIN CATEGORIA: FALTA DE INFORMACION" (5 de 5) y
-#     "MEDIO-BAJO PROVISORIO (NUEVO)" con "MEDIO-BAJO (NUEVO)" (4 de 4).
+#     "MEDIO-BAJO PROVISORIO (NUEVO)" con "MEDIO-BAJO (NUEVO)" (4 de 4). La
+#     base nacional 2026 usa las etiquetas del portal: coinciden en las 1.080
+#     filas con ficha recopilada (sesion 37).
 #   - MEDIO-BAJO (NUEVO) colapsa en MEDIO-BAJO (decision 4 del proyecto: es la
 #     antiguedad del establecimiento, no otro nivel de desempeno).
 #   - Fuera de la lista a proposito: "SIN INFORMACION" (en el portal marca un
@@ -35,8 +37,8 @@
 # =============================================================================
 
 # Clave de comparacion de una etiqueta: sin tildes ni enes, en mayusculas, con
-# los guiones tipograficos como guion simple, sin espacios alrededor del guion
-# y con un solo espacio entre palabras.
+# los guiones tipograficos como guion simple, sin espacios alrededor del guion,
+# con un solo espacio entre palabras y sin el encabezado "CATEGORIA DE DESEMPENO ".
 clave_etiqueta <- function(x) {
   k <- stringi::stri_trans_general(as.character(x), "Latin-ASCII")
   k <- toupper(k)
@@ -44,7 +46,7 @@ clave_etiqueta <- function(x) {
   k <- gsub("[[:space:]\u{00A0}]+", " ", k)
   k <- trimws(k)
   k <- gsub(" ?- ?", "-", k)
-  k
+  sub("^CATEGORIA DE DESEMPENO ", "", k)
 }
 
 # Lista cerrada de etiquetas aceptadas (clave -> categoria y motivo).

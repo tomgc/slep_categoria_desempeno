@@ -32,9 +32,10 @@
 # Decisiones metodológicas (sesión 3):
 #   - Sin ponderación por matrícula, sin GSE: agregación = conteo de EE.
 #   - Distribución territorial sobre EE categorizados (s/i va aparte).
-#   - Cobertura 2016-2019 y 2026. Año vigente nacional = 2019
-#     (ANIO_VIGENTE_NACIONAL); 2026 con cobertura parcial: vigente solo en los
-#     SLEP de COBERTURA_PARCIAL y sus establecimientos (D-S33-9, sesión 33).
+#   - Cobertura 2016-2019 y 2026. Año vigente nacional = 2026
+#     (ANIO_VIGENTE_NACIONAL, base nacional de la sesión 37). Un año con
+#     cobertura parcial sería vigente solo en los SLEP de COBERTURA_PARCIAL y
+#     sus establecimientos (D-S33-9, sesión 33); hoy no hay ninguno.
 #     El motor recibe ambos en meta (anio_vigente y cobertura_parcial) y decide
 #     el año vigente de cada territorio. Ver decisiones/.
 #
@@ -169,7 +170,7 @@ message("[2] Construyendo JSON...")
 anios_disp <- sort(unique(as.integer(df_ter$anio)))
 
 # Anio vigente de matricula (tamano), separado del de categoria. La categoria
-# cubre 2016-2019 y 2026 (anio_vigente nacional 2019); la matricula viaja
+# cubre 2016-2019 y 2026 (anio_vigente nacional 2026); la matricula viaja
 # 2016-2025 como contexto de
 # tamano. Convivencia (D19, sesion 12): el tamano vigente es el ultimo anio con
 # dato de matricula; dinamico para no tocar codigo al ampliar cobertura (A17).

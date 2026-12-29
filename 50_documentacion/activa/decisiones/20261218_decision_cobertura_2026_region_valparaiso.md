@@ -3,7 +3,7 @@
 **Fecha:** 2026-12-18
 **Sesión:** 36 (D36-20; encargo `20261218_cobertura_2026_region_valparaiso`)
 **Tipo:** decisión de datos
-**Estado:** vigente; amplía el punto 2 de `20261210_decision_vigencia_por_territorio.md` sin cambiar su modelo
+**Estado:** reemplazada el 2026-12-29 por `20261229_decision_base_nacional_2026.md`; amplió el punto 2 de `20261210_decision_vigencia_por_territorio.md` sin cambiar su modelo
 
 ## Contexto
 

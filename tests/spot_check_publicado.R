@@ -9,7 +9,8 @@
 # seguridad rapida: si el motor publicado mostrara una cifra distinta a la del
 # parquet, aqui se detecta.
 #
-# Verifica un CONJUNTO de celdas ancla (DT-spot-check-cobertura). El JSON
+# Verifica un CONJUNTO de celdas ancla (DT-spot-check-cobertura) y, desde la
+# sesion 37, que TODAS las celdas publicadas sean las de los parquet. El JSON
 # embebido se extrae y descomprime una sola vez; cada celda se evalua en
 # memoria. No reemplaza la auditoria completa (F1-F4 a nivel parquet); la
 # complementa cerrando el tramo parquet -> JSON -> HTML en varios puntos.
@@ -28,8 +29,8 @@ library(here)
 
 # --- Celdas ancla a verificar (lista de constantes nombradas) ---------------
 # Cobertura representativa: ambos niveles (basica/media), extremos del rango
-# temporal (2016 y 2019), el anio de cobertura parcial 2026 (D-S33-9) y varias
-# categorias. Todas de tipo "slep".
+# temporal (2016 y 2019), el anio vigente 2026 (base nacional, sesion 37) y
+# varias categorias. Todas de tipo "slep".
 SPOT_CELDAS <- list(
   list(tipo = "slep", nom = "Costa Central", nivel = "basica", anio = 2019L, categoria = "MEDIO"),
   list(tipo = "slep", nom = "Costa Central", nivel = "basica", anio = 2019L, categoria = "INSUFICIENTE"),
@@ -39,8 +40,11 @@ SPOT_CELDAS <- list(
   list(tipo = "slep", nom = "Costa Central", nivel = "media",  anio = 2019L, categoria = "INSUFICIENTE"),
   list(tipo = "slep", nom = "Costa Central", nivel = "basica", anio = 2026L, categoria = "MEDIO"),
   list(tipo = "slep", nom = "Costa Central", nivel = "media",  anio = 2026L, categoria = "MEDIO-BAJO"),
-  # 2026 desde las fichas del portal en otro SLEP declarado (D36-20, sesion 36).
-  list(tipo = "slep", nom = "Marga Marga",   nivel = "basica", anio = 2026L, categoria = "MEDIO")
+  # 2026 fuera de Costa Central: en la region y en el resto del pais.
+  list(tipo = "slep", nom = "Marga Marga",   nivel = "basica", anio = 2026L, categoria = "MEDIO"),
+  list(tipo = "slep", nom = "Barrancas",     nivel = "basica", anio = 2026L, categoria = "MEDIO"),
+  # SLEP con una comuna que postergo su traspaso (paso 30, sesion 37).
+  list(tipo = "slep", nom = "La Quebrada",   nivel = "media",  anio = 2019L, categoria = "INSUFICIENTE")
 )
 
 SPOT_CAT_REALES <- c("ALTO", "MEDIO", "MEDIO-BAJO", "INSUFICIENTE")
@@ -53,8 +57,7 @@ SPOT_CAT_REALES <- c("ALTO", "MEDIO", "MEDIO-BAJO", "INSUFICIENTE")
 # no de una categoria puntual.
 SPOT_AUSENCIAS <- list(
   list(tipo = "slep", nom = "Costa Central", nivel = "media", anio = 2016L),
-  # 2026 tiene cobertura parcial: un SLEP no declarado no tiene datos ni celda.
-  list(tipo = "slep", nom = "Barrancas", nivel = "basica", anio = 2026L)
+  list(tipo = "slep", nom = "Barrancas",     nivel = "media", anio = 2016L)
 )
 
 
@@ -233,14 +236,40 @@ for (celda in SPOT_AUSENCIAS) {
 
 
 # ============================================================================
+# Paso 1-ter — Transporte completo: cada celda publicada es la del parquet
+# ============================================================================
+
+spot_llaves <- function(b, ultima) {
+  paste(b$tipo_entidad, b$cod_entidad, b$nivel, b$anio, b[[ultima]], sep = "|")
+}
+spot_transporte <- function(pub, parquet, ultima_pub, ultima_par, valores) {
+  par <- arrow::read_parquet(file.path(dir_int, parquet))
+  i <- match(spot_llaves(par, ultima_par), spot_llaves(pub, ultima_pub))
+  if (length(pub$n_ee) != nrow(par) || anyNA(i) || anyDuplicated(i)) return(-1L)
+  sum(Reduce(`|`, lapply(valores, function(v) as.integer(pub[[v]][i]) != as.integer(par[[v]]))))
+}
+dif_ter <- spot_transporte(ter, "categoria_territorial.parquet", "categoria", "categoria",
+                           c("n_ee", "n_categorizados"))
+dif_sv <- spot_transporte(json$sin_vigente, "categoria_sin_vigente.parquet", "motivo",
+                          "motivo_sin_categoria", "n_ee")
+message(sprintf("[1-ter] Transporte completo: %d celdas de distribucion y %d sin categoria.",
+                length(ter$n_ee), length(json$sin_vigente$n_ee)))
+if (dif_ter != 0L || dif_sv != 0L) {
+  message(sprintf("    FALLA celdas distintas: distribucion %d, sin categoria %d (-1: filas de mas o de menos)",
+                  dif_ter, dif_sv))
+  fallas <- c(fallas, "transporte completo")
+}
+
+
+# ============================================================================
 # Paso 2 — Veredicto agregado
 # ============================================================================
 
 message("")
 n_total <- length(SPOT_CELDAS) + length(SPOT_AUSENCIAS)
 if (length(fallas) == 0) {
-  message(sprintf("=== SPOT-CHECK OK: %d celdas de presencia + %d de ausencia verificadas. ===",
-                  length(SPOT_CELDAS), length(SPOT_AUSENCIAS)))
+  message(sprintf("=== SPOT-CHECK OK: %d celdas de presencia + %d de ausencia verificadas; transporte completo de %d celdas. ===",
+                  length(SPOT_CELDAS), length(SPOT_AUSENCIAS), length(ter$n_ee)))
 } else {
   stop(sprintf("SPOT-CHECK FALLA: %d de %d celdas no coinciden -> %s",
                length(fallas), n_total,

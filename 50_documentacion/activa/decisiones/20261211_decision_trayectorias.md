@@ -24,8 +24,9 @@ prototipo.
    Insuficiente» en rojo, del mismo tamaño, cada uno con su variación en
    puntos porcentuales desde el año categorizado anterior («Sin año anterior»
    en el primero). Etiquetas, cifras, variación y orden usan un solo redondeo,
-   el de los conteos de cada año, para que la vista no se contradiga. Bajo la barra, puntos con el borde del lado azul en los años
-   anteriores y uno que acompaña al año seleccionado.
+   el de los conteos de cada año, para que la vista no se contradiga. Bajo la
+   barra, puntos con el borde del lado azul en los años anteriores y uno que
+   acompaña al año seleccionado.
 2. **Movimiento.** Barras, etiquetas, cifras y punto se interpolan juntos
    cuadro a cuadro (1,4 s al elegir un año; en la reproducción, un tramo por
    año de 2,3 s, sin pausa entre tramos).

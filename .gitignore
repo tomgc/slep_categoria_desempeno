@@ -131,9 +131,13 @@ tests/reportes/
 # Retirada por 98_alinear_gitignore.R v1.1 (2026-12-08): SETTINGS_Y_PROMPTS_OPERACIONALES.md (ignoraba copias mecánicas)
 CLAUDE.md
 40_salidas/*.parquet
-# Reapertura de los insumos 2026 de Costa Central (encargo de #15, D-S33-9); filas en 50_datos_versionados_autorizados.md
+# Reapertura de las bases nacionales 2026 de la Agencia (#22, sesión 37); filas en 50_datos_versionados_autorizados.md
 !20_insumos/cdb_2026.xlsx
 !20_insumos/cdm_2026.xlsx
-# Reapertura de las fichas del portal 2026 de la Region de Valparaiso (D36-20); filas en 50_datos_versionados_autorizados.md
-!20_insumos/20261210_portal_cd_2026_slep_region_valparaiso.tsv
-!20_insumos/20261218_portal_cd_2026_resto_region_valparaiso.tsv
+# Reapertura de las fichas del portal 2026 de la Region de Valparaiso, archivadas en la sesión 37; filas en 50_datos_versionados_autorizados.md
+!_archivo/20261229/20_insumos/20261210_portal_cd_2026_slep_region_valparaiso.tsv
+!_archivo/20261229/20_insumos/20261218_portal_cd_2026_resto_region_valparaiso.tsv
+# Reapertura de las postergaciones de traspaso (#34, sesión 37); fila en 50_datos_versionados_autorizados.md
+!20_insumos/auxiliares/
+20_insumos/auxiliares/*
+!20_insumos/auxiliares/20261229_postergaciones_traspaso_slep.csv

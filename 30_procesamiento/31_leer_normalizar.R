@@ -9,7 +9,7 @@
 #
 # Esquema final (9 columnas):
 #   anio                  integer    2016-2019 y 2026 (basica) / 2017-2019 y
-#                                    2026 (media); 2026 con cobertura parcial
+#                                    2026 (media)
 #   nivel                 character  "basica" | "media"
 #   rbd                   character
 #   categoria             character  ALTO | MEDIO | MEDIO-BAJO | INSUFICIENTE | s/i
@@ -27,10 +27,11 @@
 # todos con headers correctos. clean_names() + seleccion por nombre resuelve
 # ambos.
 #
+# 2026 es la base nacional de la Agencia (cdb_2026.xlsx y cdm_2026.xlsx, sesion
+# 37), que reemplaza a las recopilaciones por ficha de las sesiones 33, 34 y 36.
 # Anios con cobertura parcial (COBERTURA_PARCIAL, 10_configuracion.R; D-S33-9):
-# 2026 solo trae los establecimientos de los SLEP declarados. Costa Central
-# viene de cdb_2026.xlsx y cdm_2026.xlsx (recoleccion por ficha, sesion 33); los
-# demas SLEP declarados, de las fichas del portal de la Agencia guardadas en
+# hoy ninguno. Un anio parcial solo trae los establecimientos de los SLEP
+# declarados, desde su xlsx o desde fichas del portal de la Agencia guardadas en
 # 20_insumos/AAAAMMDD_portal_cd_<anio>_*.tsv (bloque 4bis; D36-20, sesion 36).
 # La validacion 6.6 detiene el paso si un RBD de ese anio no pertenece a un
 # SLEP declarado, y el bloque 1 lo detiene si aparece en 20_insumos/ un anio
@@ -56,8 +57,8 @@ library(fs)
 # Constantes y parametros
 # ============================================================================
 
-# Cobertura esperada por nivel (traspaso v01, seccion 9; 2026 desde el
-# traspaso v33, con cobertura parcial segun COBERTURA_PARCIAL).
+# Cobertura esperada por nivel (traspaso v01, seccion 9; 2026 nacional desde la
+# sesion 37).
 ANIOS_BASICA <- c(2016:2019, 2026L)
 ANIOS_MEDIA  <- c(2017:2019, 2026L)
 

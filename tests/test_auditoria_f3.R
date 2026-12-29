@@ -3,10 +3,10 @@
 # -----------------------------------------------------------------------------
 # Prueba la familia F3 de tests/auditar_cifras.R (cierre por establecimiento:
 # el conteo nacional por categoria del paso 32 contra los EE distintos del
-# crudo) en la ruta de la base nacional 2026 (#22): 2026 como vigente nacional
-# y COBERTURA_PARCIAL vacia. Con los datos de hoy, Educacion Media 2026 tiene
-# categorias con 0 establecimientos, que el paso 32 publica en 0 y el crudo no
-# trae. Corre el paso 32 y la auditoria sobre una copia en un temporal, sin
+# crudo) cuando una categoria queda en 0 en el pais: el paso 32 la publica en 0
+# y el crudo no la trae. Con la base nacional 2026 ninguna celda esta en 0, asi
+# que la prueba planta el caso: quita de su copia a los establecimientos en Alto
+# de Educacion Media 2026. Corre el paso 32 y la auditoria sobre una copia en un temporal, sin
 # tocar 40_salidas/ ni tests/reportes/ del repositorio. Comprueba que F3 pase
 # con esas celdas en 0 y que siga detectando una discrepancia plantada en una
 # celda nacional (un EE de mas). Requiere el pipeline corrido. Pendiente #22,
@@ -48,9 +48,15 @@ local({
     file.copy(auditoria, file.path(tmp, "tests", "auditar_cifras.R")),
     file.copy(parquets, file.path(tmp, "40_salidas", "intermedios"))
   )
-  # La copia de la configuracion queda como con la base nacional (D-S34-1).
-  cat("\nANIO_VIGENTE_NACIONAL <- 2026L\nCOBERTURA_PARCIAL <- list()\n",
-      file = file.path(tmp, "10_utils", "10_configuracion.R"), append = TRUE)
+  # Caso plantado: ningun establecimiento en Alto en Educacion Media 2026.
+  # Lee el original y escribe la copia: en Windows, un parquet leido queda tomado.
+  ruta_cat <- file.path(tmp, "40_salidas", "intermedios", "categoria_rbd.parquet")
+  cat_rbd <- as.data.frame(arrow::read_parquet(
+    file.path(raiz_repo, "40_salidas", "intermedios", "categoria_rbd.parquet")
+  ))
+  quitar <- cat_rbd$nivel == "media" & cat_rbd$anio == 2026L & cat_rbd$categoria == "ALTO"
+  stopifnot("Escenario: no hay filas en Alto que quitar en Educacion Media 2026" = any(quitar))
+  arrow::write_parquet(cat_rbd[!quitar, ], ruta_cat)
 
   # Corre un script con here::here() apuntando a la copia, en su propio entorno.
   raiz <- function(...) file.path(tmp, ...)

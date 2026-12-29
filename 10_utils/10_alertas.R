@@ -27,7 +27,7 @@
 #   - Primer descenso incluye al establecimiento cuya unica evaluacion es
 #     Insuficiente (sin categoria anterior; peldanos NA).
 #   - Con varios anios parciales, la serie de un corte parcial usa solo los
-#     anios nacionales anteriores (limite declarado; hoy hay un solo parcial).
+#     anios nacionales anteriores (limite declarado; hoy no hay ninguno).
 #   - Una alerta por establecimiento y nivel, excluyentes:
 #       seguidas            Insuficiente en el corte, 2 o mas seguidas
 #       recaida             Insuficiente en el corte, 1 seguida, otra antes
