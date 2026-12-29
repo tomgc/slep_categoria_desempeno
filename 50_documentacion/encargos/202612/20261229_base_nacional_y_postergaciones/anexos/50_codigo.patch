@@ -1,0 +1,1338 @@
+diff --git a/.gitignore b/.gitignore
+index 2587267..9557df2 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -131,9 +131,13 @@ tests/reportes/
+ # Retirada por 98_alinear_gitignore.R v1.1 (2026-12-08): SETTINGS_Y_PROMPTS_OPERACIONALES.md (ignoraba copias mecánicas)
+ CLAUDE.md
+ 40_salidas/*.parquet
+-# Reapertura de los insumos 2026 de Costa Central (encargo de #15, D-S33-9); filas en 50_datos_versionados_autorizados.md
++# Reapertura de las bases nacionales 2026 de la Agencia (#22, sesión 37); filas en 50_datos_versionados_autorizados.md
+ !20_insumos/cdb_2026.xlsx
+ !20_insumos/cdm_2026.xlsx
+-# Reapertura de las fichas del portal 2026 de la Region de Valparaiso (D36-20); filas en 50_datos_versionados_autorizados.md
+-!20_insumos/20261210_portal_cd_2026_slep_region_valparaiso.tsv
+-!20_insumos/20261218_portal_cd_2026_resto_region_valparaiso.tsv
++# Reapertura de las fichas del portal 2026 de la Region de Valparaiso, archivadas en la sesión 37; filas en 50_datos_versionados_autorizados.md
++!_archivo/20261229/20_insumos/20261210_portal_cd_2026_slep_region_valparaiso.tsv
++!_archivo/20261229/20_insumos/20261218_portal_cd_2026_resto_region_valparaiso.tsv
++# Reapertura de las postergaciones de traspaso (#34, sesión 37); fila en 50_datos_versionados_autorizados.md
++!20_insumos/auxiliares/
++20_insumos/auxiliares/*
++!20_insumos/auxiliares/20261229_postergaciones_traspaso_slep.csv
+diff --git a/00_run_all.R b/00_run_all.R
+index 37f3534..b633aaf 100644
+--- a/00_run_all.R
++++ b/00_run_all.R
+@@ -4,7 +4,7 @@
+ #
+ # Ejecuta en orden los pasos de 30_procesamiento/:
+ #   30. 30_construir_auxiliares.R  catalogos territoriales desde el directorio
+-#   31. 31_leer_normalizar.R       lee 7 xlsx, normaliza categoria, cruza RBD
++#   31. 31_leer_normalizar.R       lee 9 xlsx, normaliza categoria, cruza RBD
+ #   32. 32_agregar_territorial.R   conteo de EE por territorio x nivel x anio
+ #   33. 33_generar_html.R          motor HTML autocontenido (producto final)
+ #   35. 35_generar_trayectorias.R  vista de trayectorias de los SLEP (enlazada desde el motor)
+@@ -53,7 +53,7 @@ source(file.path(raiz, "10_utils", "10_configuracion.R"))
+ PASOS <- list(
+   list(id = 30L, etiqueta = "Construir auxiliares (catalogos territoriales)",
+        ruta = file.path("30_procesamiento", "30_construir_auxiliares.R")),
+-  list(id = 31L, etiqueta = "Leer y normalizar categoria (7 xlsx -> RBD)",
++  list(id = 31L, etiqueta = "Leer y normalizar categoria (9 xlsx -> RBD)",
+        ruta = file.path("30_procesamiento", "31_leer_normalizar.R")),
+   list(id = 32L, etiqueta = "Agregar territorial (conteo de EE)",
+        ruta = file.path("30_procesamiento", "32_agregar_territorial.R")),
+@@ -191,7 +191,7 @@ regenerar_motor <- function() {
+ # ============================================================================
+ # run_all()                   # todos los pasos disponibles, en orden
+ # run_all(skip = c(30, 31))   # omite auxiliares y normalizacion (reusa parquets)
+-# run_all(from = 32)          # desde el paso 32 (agregacion + motor)
++# run_all(from = 32)          # desde el paso 32 (agregacion + motor + trayectorias)
+ # run_all(only = 31)          # exactamente el paso 31
+ # run_all(only = 33)          # solo regenera el motor HTML desde el template
+ # regenerar_motor()           # atajo equivalente a run_all(only = 33)
+diff --git a/10_utils/10_alertas.R b/10_utils/10_alertas.R
+index d38bb30..1716165 100644
+--- a/10_utils/10_alertas.R
++++ b/10_utils/10_alertas.R
+@@ -27,7 +27,7 @@
+ #   - Primer descenso incluye al establecimiento cuya unica evaluacion es
+ #     Insuficiente (sin categoria anterior; peldanos NA).
+ #   - Con varios anios parciales, la serie de un corte parcial usa solo los
+-#     anios nacionales anteriores (limite declarado; hoy hay un solo parcial).
++#     anios nacionales anteriores (limite declarado; hoy no hay ninguno).
+ #   - Una alerta por establecimiento y nivel, excluyentes:
+ #       seguidas            Insuficiente en el corte, 2 o mas seguidas
+ #       recaida             Insuficiente en el corte, 1 seguida, otra antes
+diff --git a/10_utils/10_categoria.R b/10_utils/10_categoria.R
+index 7608584..c45ebc4 100644
+--- a/10_utils/10_categoria.R
++++ b/10_utils/10_categoria.R
+@@ -4,29 +4,31 @@
+ # Fuente unica de la traduccion de etiquetas de la Agencia a las cinco
+ # categorias del pipeline (ALTO, MEDIO, MEDIO-BAJO, INSUFICIENTE, s/i) y al
+ # motivo de "sin categoria" (baja_matricula, falta_informacion). La leen
+-# 30_procesamiento/31_leer_normalizar.R y la prueba tests/test_categoria.R; el
+-# cotejo de la base nacional con los archivos de la DEP (#22) debe cargar este
+-# archivo, no reescribir la tabla.
++# 30_procesamiento/31_leer_normalizar.R y la prueba tests/test_categoria.R.
+ # Insumos : un vector de etiquetas tal como vienen en la fuente.
+ # Salidas : ninguna en disco; devuelve un data frame alineado fila a fila con
+ #           la entrada (categoria, motivo_sin_categoria), o se detiene.
+ #
+ # Reglas (#22, sesion 36):
+ #   - Tolerancia solo de forma: mayusculas o minusculas, tildes y enes, espacios
+-#     repetidos o en los bordes, y guiones tipograficos. La comparacion se hace
+-#     sobre esa clave, nunca por prefijo ni por parecido.
++#     repetidos o en los bordes, guiones tipograficos y el encabezado fijo
++#     "CATEGORIA DE DESEMPENO " que la base nacional 2026 antepone a cada
++#     etiqueta. La comparacion se hace sobre esa clave completa, nunca por
++#     prefijo ni por parecido.
+ #   - Lista cerrada: solo entran las etiquetas de ETIQUETAS_CATEGORIA, cada una
+ #     con su equivalencia medida. Cualquier otra etiqueta, un valor vacio o un
+ #     NA detienen el proceso con la lista de etiquetas desconocidas y su conteo:
+ #     una etiqueta nueva de la Agencia nunca se publica sin decision.
+ #   - Equivalencias medidas (sesion 36): en 2016-2019, las etiquetas del
+ #     portal de la Agencia y las de sus bases coinciden fila a fila por RBD,
+-#     nivel y anio en la recopilacion del portal de la sesion 33
+-#     (20261210_portal_cd_2026_slep_region_valparaiso.tsv, SLEP de la Region
+-#     de Valparaiso sin Costa Central): "SIN CATEGORIA POR TAMANO" con
++#     nivel y anio en la recopilacion del portal de la sesion 34
++#     (20261210_portal_cd_2026_slep_region_valparaiso.tsv, cinco SLEP de la
++#     Region de Valparaiso, hoy en _archivo/20261229/): "SIN CATEGORIA POR TAMANO" con
+ #     "SIN CATEGORIA: BAJA MATRICULA" (212 de 212), "SIN CATEGORIA POR DATOS
+ #     FALTANTES" con "SIN CATEGORIA: FALTA DE INFORMACION" (5 de 5) y
+-#     "MEDIO-BAJO PROVISORIO (NUEVO)" con "MEDIO-BAJO (NUEVO)" (4 de 4).
++#     "MEDIO-BAJO PROVISORIO (NUEVO)" con "MEDIO-BAJO (NUEVO)" (4 de 4). La
++#     base nacional 2026 usa las etiquetas del portal: coinciden en las 1.080
++#     filas con ficha recopilada (sesion 37).
+ #   - MEDIO-BAJO (NUEVO) colapsa en MEDIO-BAJO (decision 4 del proyecto: es la
+ #     antiguedad del establecimiento, no otro nivel de desempeno).
+ #   - Fuera de la lista a proposito: "SIN INFORMACION" (en el portal marca un
+@@ -35,8 +37,8 @@
+ # =============================================================================
+ 
+ # Clave de comparacion de una etiqueta: sin tildes ni enes, en mayusculas, con
+-# los guiones tipograficos como guion simple, sin espacios alrededor del guion
+-# y con un solo espacio entre palabras.
++# los guiones tipograficos como guion simple, sin espacios alrededor del guion,
++# con un solo espacio entre palabras y sin el encabezado "CATEGORIA DE DESEMPENO ".
+ clave_etiqueta <- function(x) {
+   k <- stringi::stri_trans_general(as.character(x), "Latin-ASCII")
+   k <- toupper(k)
+@@ -44,7 +46,7 @@ clave_etiqueta <- function(x) {
+   k <- gsub("[[:space:]\u{00A0}]+", " ", k)
+   k <- trimws(k)
+   k <- gsub(" ?- ?", "-", k)
+-  k
++  sub("^CATEGORIA DE DESEMPENO ", "", k)
+ }
+ 
+ # Lista cerrada de etiquetas aceptadas (clave -> categoria y motivo).
+diff --git a/10_utils/10_configuracion.R b/10_utils/10_configuracion.R
+index efaf295..6e558c3 100644
+--- a/10_utils/10_configuracion.R
++++ b/10_utils/10_configuracion.R
+@@ -25,20 +25,16 @@ asegurar_locale_utf8("10_configuracion")
+ ruta_insumos <- function(...) here::here("20_insumos", ...)
+ 
+ # Vigencia de la Categoria por territorio (D-S33-9, sesion 33). El anio vigente
+-# nacional es ANIO_VIGENTE_NACIONAL. Un anio con cobertura parcial solo es
+-# vigente en los SLEP declarados en COBERTURA_PARCIAL (cod_slep, character):
+-# ahi y en sus establecimientos manda ese anio; en comunas, regiones, el pais y
+-# los demas SLEP sigue el nacional, y sus agregados de ese anio no se publican.
++# nacional es ANIO_VIGENTE_NACIONAL: 2026 desde la base nacional de la Agencia
++# (decision 20261229_decision_base_nacional_2026.md, sesion 37). Un anio con
++# cobertura parcial solo es vigente en los SLEP declarados en COBERTURA_PARCIAL
++# (una entrada por anio con sus cod_slep, por ejemplo "2030" = c("503")): ahi y
++# en sus establecimientos manda ese anio; en comunas, regiones, el pais y los
++# demas SLEP sigue el nacional, y sus agregados de ese anio no se publican.
+ # Cuando la Agencia publique la base nacional del anio, este pasa a ser el
+-# nacional y su entrada sale de la lista.
+-ANIO_VIGENTE_NACIONAL <- 2019L
+-COBERTURA_PARCIAL <- list(
+-  # 2026: Costa Central (503, recoleccion por ficha, sesion 33) y los otros
+-  # siete SLEP de la Region de Valparaiso (fichas del portal, sesion 36,
+-  # D36-20): Valparaiso, del Litoral, Hanga Roa, Los Andes, Petorca,
+-  # Aconcagua y Marga Marga.
+-  "2026" = c("501", "502", "503", "504", "505", "506", "508", "509")
+-)
++# nacional y su entrada sale de la lista. Hoy no hay anios parciales.
++ANIO_VIGENTE_NACIONAL <- 2026L
++COBERTURA_PARCIAL <- list()
+ 
+ # Alertas del motor (#20, sesion 34): se calculan solo para los anios de corte
+ # desde este anio (el vigente nacional y los parciales). Un territorio cuyo anio
+diff --git a/20_insumos/auxiliares/20261229_postergaciones_traspaso_slep.csv b/20_insumos/auxiliares/20261229_postergaciones_traspaso_slep.csv
+new file mode 100644
+index 0000000..7f711ab
+--- /dev/null
++++ b/20_insumos/auxiliares/20261229_postergaciones_traspaso_slep.csv
+@@ -0,0 +1,6 @@
++cod_com_rbd;nom_comuna;cod_slep;agno_mes_planilla;agno_corregido;norma;fuente;fecha_consulta;observacion
++2102;Mejillones;201;2027-1;2028;Ley 21.859 (17-12-2026) y resolución del Mineduc informada el 21-12-2026;https://www.latercera.com/nacional/noticia/mineduc-ya-tiene-su-veredicto-cinco-municipios-cumplen-los-requisitos-para-aplazar-su-ingreso-a-los-slep/;2026-12-29;Primer año posible, no una fecha segura: se revisa cada año, con tope en 2035
++2103;Sierra Gorda;201;2027-1;2028;Ley 21.859 (17-12-2026) y resolución del Mineduc informada el 21-12-2026;https://www.latercera.com/nacional/noticia/mineduc-ya-tiene-su-veredicto-cinco-municipios-cumplen-los-requisitos-para-aplazar-su-ingreso-a-los-slep/;2026-12-29;Primer año posible, no una fecha segura: se revisa cada año, con tope en 2035
++6115;Rengo;602;2027-1;2028;Ley 21.859 (17-12-2026) y resolución del Mineduc informada el 21-12-2026;https://www.latercera.com/nacional/noticia/mineduc-ya-tiene-su-veredicto-cinco-municipios-cumplen-los-requisitos-para-aplazar-su-ingreso-a-los-slep/;2026-12-29;Primer año posible, no una fecha segura: se revisa cada año, con tope en 2035
++13120;Ñuñoa;1308;2027-1;2028;Ley 21.859 (17-12-2026) y resolución del Mineduc informada el 21-12-2026;https://www.latercera.com/nacional/noticia/mineduc-ya-tiene-su-veredicto-cinco-municipios-cumplen-los-requisitos-para-aplazar-su-ingreso-a-los-slep/;2026-12-29;Primer año posible, no una fecha segura: se revisa cada año, con tope en 2035
++13605;Peñaflor;1316;2027-1;2028;Ley 21.859 (17-12-2026) y resolución del Mineduc informada el 21-12-2026;https://www.latercera.com/nacional/noticia/mineduc-ya-tiene-su-veredicto-cinco-municipios-cumplen-los-requisitos-para-aplazar-su-ingreso-a-los-slep/;2026-12-29;Primer año posible, no una fecha segura: se revisa cada año, con tope en 2035
+diff --git a/30_procesamiento/30_construir_auxiliares.R b/30_procesamiento/30_construir_auxiliares.R
+index 9ab1831..c8df509 100644
+--- a/30_procesamiento/30_construir_auxiliares.R
++++ b/30_procesamiento/30_construir_auxiliares.R
+@@ -11,7 +11,8 @@
+ #   2. sleps_chile.parquet
+ #        Desde 20261126_directorio_slep_total_comuna.xlsx + directorio oficial.
+ #        Una fila por SLEP x RBD. Incluye rama prospectiva (traspaso hasta
+-#        ANIO_EN_CURSO + 1).
++#        ANIO_EN_CURSO + 1), sin las comunas que postergaron su traspaso
++#        (20261229_postergaciones_traspaso_slep.csv).
+ #
+ #   3. establecimientos_chile.parquet
+ #        Desde directorio_oficial_ee_publico.csv. Catalogo completo RBD -> comuna,
+@@ -53,6 +54,12 @@ source(here::here("10_utils", "10_configuracion.R"))  # guarda de locale UTF-8 (
+ # del estado actual del directorio, no del anio del dato.
+ ANIO_DATOS_VIGENTE <- 2025L
+ 
++# Mes de corte del directorio (30 de abril). Una comuna que traspasa despues de
++# ese mes en el mismo anio del directorio puede figurar todavia como municipal:
++# el bloque 3.2 acepta para ella COD_DEPE 1, 2 o 6 (decision
++# 20261229_decision_postergaciones_traspaso.md).
++MES_CORTE_DIRECTORIO <- 4L
++
+ # Anio en curso: ancla de la rama prospectiva (decision
+ # 20261216_decision_slep_traspaso_2027.md). Es constante, no la fecha del
+ # sistema, para que el pipeline sea reproducible; se actualiza cada enero, y el
+@@ -248,6 +255,14 @@ message(sprintf(
+ # las postergaciones (regla de cartera D-C1, igual en slep_simce_adecuado y
+ # slep_idps); agno_traspaso_educ no se usa.
+ #
++# Las postergaciones posteriores a la planilla van en un archivo aparte, que no
++# la modifica: 20261229_postergaciones_traspaso_slep.csv, una fila por comuna,
++# con el anio que traia la planilla, el corregido, la norma y la fuente
++# (decision 20261229_decision_postergaciones_traspaso.md). Una comuna de ese
++# archivo no se asocia a ningun SLEP mientras su fila exista, aunque su anio
++# corregido caiga en la ventana. Si la planilla deja de traer el anio anotado,
++# el paso se detiene: la fila sobra y hay que retirarla.
++#
+ # Esquema del parquet resultante (7 columnas):
+ #   cod_slep      character   codigo numerico del SLEP (ej. "503")
+ #   nombre_slep   character   nombre formateado (ej. "Costa Central")
+@@ -289,10 +304,15 @@ df_slep_comunas <- df_sleps_raw |>
+     cod_slep      = as.character(.data$cod_slep),
+     nombre_slep   = .data$nombre_slep_formato,
+     anio_traspaso = suppressWarnings(as.integer(sub("-.*$", "", .data$agno_mes_traspaso_educ))),
++    mes_traspaso  = suppressWarnings(as.integer(sub("^[^-]*-", "", .data$agno_mes_traspaso_educ))),
++    agno_mes      = .data$agno_mes_traspaso_educ,
+     cod_com_rbd   = as.character(.data$cod_com_rbd)
+   ) |>
+   dplyr::distinct()
+-stopifnot("Anio de traspaso no numerico en el directorio de SLEP (D-C1)" = !anyNA(df_slep_comunas$anio_traspaso))
++stopifnot(
++  "Anio de traspaso no numerico en el directorio de SLEP (D-C1)" = !anyNA(df_slep_comunas$anio_traspaso),
++  "Mes de traspaso fuera de 1 a 12 en el directorio de SLEP" = all(df_slep_comunas$mes_traspaso %in% 1:12)
++)
+ 
+ message(sprintf(
+   "    Directorio de SLEP leido: %d SLEPs, %d combinaciones SLEP x comuna.",
+@@ -300,11 +320,55 @@ message(sprintf(
+   nrow(df_slep_comunas)
+ ))
+ 
++# ---- 3.1bis Comunas que postergaron su traspaso despues de la planilla ----
++ruta_posterg <- here::here(
++  "20_insumos", "auxiliares", "20261229_postergaciones_traspaso_slep.csv"
++)
++df_posterg <- readr::read_delim(
++  ruta_posterg, delim = ";", col_types = readr::cols(.default = "c"),
++  locale = readr::locale(encoding = "UTF-8"), progress = FALSE
++)
++cols_posterg <- c("cod_com_rbd", "nom_comuna", "cod_slep", "agno_mes_planilla",
++                  "agno_corregido", "norma", "fuente", "fecha_consulta")
++stopifnot(
++  "Faltan columnas en 20261229_postergaciones_traspaso_slep.csv" =
++    all(cols_posterg %in% names(df_posterg)),
++  "Postergaciones: celda vacia en una columna obligatoria" =
++    !anyNA(df_posterg[, cols_posterg]),
++  "Postergaciones: comuna repetida" = !anyDuplicated(df_posterg$cod_com_rbd)
++)
++cotejo_posterg <- dplyr::left_join(
++  df_posterg,
++  dplyr::select(df_slep_comunas, cod_com_rbd, cod_slep_planilla = cod_slep, agno_mes),
++  by = "cod_com_rbd"
++)
++stopifnot(
++  "Postergaciones: comuna que no esta en el directorio de SLEP, o con otro cod_slep" =
++    !anyNA(cotejo_posterg$cod_slep_planilla) &&
++      all(cotejo_posterg$cod_slep == cotejo_posterg$cod_slep_planilla)
++)
++vencidas <- cotejo_posterg[cotejo_posterg$agno_mes != cotejo_posterg$agno_mes_planilla, ]
++if (nrow(vencidas) > 0) {
++  stop(sprintf(
++    "Postergaciones: el directorio de SLEP ya no trae el anio anotado para %s. Su fila sobra en 20261229_postergaciones_traspaso_slep.csv: revisala y retirala.",
++    paste(sprintf("%s (anotado %s, hoy %s)", vencidas$nom_comuna,
++                  vencidas$agno_mes_planilla, vencidas$agno_mes), collapse = "; ")
++  ), call. = FALSE)
++}
++df_slep_comunas <- dplyr::filter(df_slep_comunas, !.data$cod_com_rbd %in% df_posterg$cod_com_rbd)
++message(sprintf(
++  "    Postergaciones: %d comunas fuera del catalogo de SLEP (%s).",
++  nrow(df_posterg), paste(df_posterg$nom_comuna, collapse = ", ")
++))
++
+ # ---- 3.2 Join con directorio para obtener RBDs ----
+ # Dos ramas segun el anio de traspaso de cada SLEP:
+ #
+ # (a) SLEP ya traspasados (anio_traspaso <= ANIO_DATOS_VIGENTE): sus
+-#     establecimientos figuran con COD_DEPE == 6 en el directorio.
++#     establecimientos figuran con COD_DEPE == 6 en el directorio. Los que
++#     traspasan ese mismo anio despues de MES_CORTE_DIRECTORIO entran con la
++#     dependencia que el directorio les de (6, 1 o 2): en el de 2025, los de
++#     julio de 2025 ya figuran con 6, y otro directorio puede no traerlos asi.
+ #
+ # (b) SLEP con traspaso prospectivo (ANIO_DATOS_VIGENTE < anio_traspaso <=
+ #     ANIO_EN_CURSO + 1): en el directorio aun aparecen como municipales
+@@ -321,6 +385,14 @@ comunas_traspasadas <- df_slep_comunas |>
+   dplyr::pull(cod_com_rbd) |>
+   unique()
+ 
++comunas_tras_corte <- df_slep_comunas |>
++  dplyr::filter(
++    .data$anio_traspaso == ANIO_DATOS_VIGENTE,
++    .data$mes_traspaso > MES_CORTE_DIRECTORIO
++  ) |>
++  dplyr::pull(cod_com_rbd) |>
++  unique()
++
+ comunas_prospectivas <- df_slep_comunas |>
+   dplyr::filter(
+     .data$anio_traspaso > ANIO_DATOS_VIGENTE,
+@@ -330,7 +402,8 @@ comunas_prospectivas <- df_slep_comunas |>
+   unique()
+ 
+ # RBDs publicos: depe 6 en comunas ya traspasadas, o depe 1/2 (municipal) en
+-# comunas con traspaso prospectivo. Un mismo RBD se asigna por su comuna.
++# comunas con traspaso prospectivo o posterior al corte del directorio. Un
++# mismo RBD se asigna por su comuna.
+ df_dir_slep <- df_dir_raw |>
+   dplyr::filter(
+     .data$ESTADO_ESTAB == 1,
+@@ -339,7 +412,8 @@ df_dir_slep <- df_dir_raw |>
+   dplyr::mutate(cod_com_rbd = as.character(COD_COM_RBD)) |>
+   dplyr::filter(
+     (.data$COD_DEPE == 6 & .data$cod_com_rbd %in% comunas_traspasadas) |
+-      (.data$COD_DEPE %in% c(1, 2) & .data$cod_com_rbd %in% comunas_prospectivas)
++      (.data$COD_DEPE %in% c(1, 2) &
++         .data$cod_com_rbd %in% c(comunas_prospectivas, comunas_tras_corte))
+   ) |>
+   dplyr::transmute(
+     cod_com_rbd = cod_com_rbd,
+diff --git a/30_procesamiento/31_leer_normalizar.R b/30_procesamiento/31_leer_normalizar.R
+index 4103abd..4b073d0 100644
+--- a/30_procesamiento/31_leer_normalizar.R
++++ b/30_procesamiento/31_leer_normalizar.R
+@@ -9,7 +9,7 @@
+ #
+ # Esquema final (9 columnas):
+ #   anio                  integer    2016-2019 y 2026 (basica) / 2017-2019 y
+-#                                    2026 (media); 2026 con cobertura parcial
++#                                    2026 (media)
+ #   nivel                 character  "basica" | "media"
+ #   rbd                   character
+ #   categoria             character  ALTO | MEDIO | MEDIO-BAJO | INSUFICIENTE | s/i
+@@ -27,10 +27,11 @@
+ # todos con headers correctos. clean_names() + seleccion por nombre resuelve
+ # ambos.
+ #
++# 2026 es la base nacional de la Agencia (cdb_2026.xlsx y cdm_2026.xlsx, sesion
++# 37), que reemplaza a las recopilaciones por ficha de las sesiones 33, 34 y 36.
+ # Anios con cobertura parcial (COBERTURA_PARCIAL, 10_configuracion.R; D-S33-9):
+-# 2026 solo trae los establecimientos de los SLEP declarados. Costa Central
+-# viene de cdb_2026.xlsx y cdm_2026.xlsx (recoleccion por ficha, sesion 33); los
+-# demas SLEP declarados, de las fichas del portal de la Agencia guardadas en
++# hoy ninguno. Un anio parcial solo trae los establecimientos de los SLEP
++# declarados, desde su xlsx o desde fichas del portal de la Agencia guardadas en
+ # 20_insumos/AAAAMMDD_portal_cd_<anio>_*.tsv (bloque 4bis; D36-20, sesion 36).
+ # La validacion 6.6 detiene el paso si un RBD de ese anio no pertenece a un
+ # SLEP declarado, y el bloque 1 lo detiene si aparece en 20_insumos/ un anio
+@@ -56,8 +57,8 @@ library(fs)
+ # Constantes y parametros
+ # ============================================================================
+ 
+-# Cobertura esperada por nivel (traspaso v01, seccion 9; 2026 desde el
+-# traspaso v33, con cobertura parcial segun COBERTURA_PARCIAL).
++# Cobertura esperada por nivel (traspaso v01, seccion 9; 2026 nacional desde la
++# sesion 37).
+ ANIOS_BASICA <- c(2016:2019, 2026L)
+ ANIOS_MEDIA  <- c(2017:2019, 2026L)
+ 
+diff --git a/30_procesamiento/33_app.jsx b/30_procesamiento/33_app.jsx
+index 8af0fae..a2fcf15 100644
+--- a/30_procesamiento/33_app.jsx
++++ b/30_procesamiento/33_app.jsx
+@@ -507,7 +507,7 @@ function fmtSleps(nombres) {
+ // cambia según el tipo de entidad. La matrícula contrasta desempeño "Medio
+ // o Alto" vs "Insuficiente" (Medio-Bajo se omite del párrafo de matrícula);
+ // anclada a la matrícula vigente (2025); la categoría es la del año vigente de
+-// la entidad (2026 en un SLEP con cobertura parcial, 2019 en el resto).
++// la entidad (2026 en todo el país desde la base nacional, sesión 37).
+ // Los porcentajes de matrícula se calculan sobre el total del nivel, así que
+ // al omitir Medio-Bajo los dos tramos no suman 100% (queda implícito).
+ // ============================================================
+@@ -2744,7 +2744,8 @@ function NotasMetodologicas() {
+                 Los SLEP son los organismos públicos que, en el marco de la Ley 21.040 (Sistema de
+                 Educación Pública), asumen progresivamente la administración de los establecimientos
+                 que antes dependían de los municipios. Cada SLEP recibe sus establecimientos en un{" "}
+-                <b>año de traspaso</b> específico.
++                <b>año de traspaso</b> específico. Las comunas que postergaron su traspaso siguen
++                siendo municipales y no se cuentan en ningún SLEP.
+               </p>
+               <p>
+                 En esta herramienta, los establecimientos se agrupan según su dependencia{" "}
+@@ -2821,8 +2822,7 @@ function NotasMetodologicas() {
+                 2025 no hubo categorización, <b>2019 y 2026 son evaluaciones seguidas</b>. Un año sin
+                 categoría dentro de una racha de Insuficiente no la corta: la marca{" "}
+                 <b>con interrupción</b> y conserva su gravedad. Las alertas se calculan desde la
+-                Categoría de Desempeño {CatData.ANIO_ALERTAS_DESDE}; en los territorios con un año
+-                vigente anterior se muestra un aviso.
++                Categoría de Desempeño {CatData.ANIO_ALERTAS_DESDE}.
+               </p>
+               <p>
+                 La opción <b>Todos</b> del nivel existe solo en esta pestaña y muestra solo conteos
+diff --git a/30_procesamiento/33_generar_html.R b/30_procesamiento/33_generar_html.R
+index b53436b..059aaae 100644
+--- a/30_procesamiento/33_generar_html.R
++++ b/30_procesamiento/33_generar_html.R
+@@ -32,9 +32,10 @@
+ # Decisiones metodológicas (sesión 3):
+ #   - Sin ponderación por matrícula, sin GSE: agregación = conteo de EE.
+ #   - Distribución territorial sobre EE categorizados (s/i va aparte).
+-#   - Cobertura 2016-2019 y 2026. Año vigente nacional = 2019
+-#     (ANIO_VIGENTE_NACIONAL); 2026 con cobertura parcial: vigente solo en los
+-#     SLEP de COBERTURA_PARCIAL y sus establecimientos (D-S33-9, sesión 33).
++#   - Cobertura 2016-2019 y 2026. Año vigente nacional = 2026
++#     (ANIO_VIGENTE_NACIONAL, base nacional de la sesión 37). Un año con
++#     cobertura parcial sería vigente solo en los SLEP de COBERTURA_PARCIAL y
++#     sus establecimientos (D-S33-9, sesión 33); hoy no hay ninguno.
+ #     El motor recibe ambos en meta (anio_vigente y cobertura_parcial) y decide
+ #     el año vigente de cada territorio. Ver decisiones/.
+ #
+@@ -169,7 +170,7 @@ message("[2] Construyendo JSON...")
+ anios_disp <- sort(unique(as.integer(df_ter$anio)))
+ 
+ # Anio vigente de matricula (tamano), separado del de categoria. La categoria
+-# cubre 2016-2019 y 2026 (anio_vigente nacional 2019); la matricula viaja
++# cubre 2016-2019 y 2026 (anio_vigente nacional 2026); la matricula viaja
+ # 2016-2025 como contexto de
+ # tamano. Convivencia (D19, sesion 12): el tamano vigente es el ultimo anio con
+ # dato de matricula; dinamico para no tocar codigo al ampliar cobertura (A17).
+diff --git a/30_procesamiento/33_motor_template.html b/30_procesamiento/33_motor_template.html
+index 19dccc5..e0d8322 100644
+--- a/30_procesamiento/33_motor_template.html
++++ b/30_procesamiento/33_motor_template.html
+@@ -3427,7 +3427,7 @@ function NotasMetodologicas() {
+     className: "note"
+   }, /*#__PURE__*/React.createElement("h4", null, "Categoría de Desempeño"), /*#__PURE__*/React.createElement("p", null, "La Categoría de Desempeño es un", " ", /*#__PURE__*/React.createElement("b", null, "componente del Sistema de Aseguramiento de la Calidad de la Educación"), " de nuestro país, que clasifica a cada establecimiento educacional integrando sus resultados de aprendizaje (Simce y otros indicadores)", " ", /*#__PURE__*/React.createElement("b", null, "junto con el contexto socioeconómico de sus estudiantes"), ". A diferencia del Simce por estudiante, es una ", /*#__PURE__*/React.createElement("b", null, "etiqueta por establecimiento"), ", no un puntaje individual, y por eso no se segmenta por GSE. La distribución se calcula sobre los establecimientos efectivamente categorizados; los sin categoría vigente se reportan aparte."), /*#__PURE__*/React.createElement("p", null, "Comprende cuatro categorías, de menor a mayor desempeño, definidas siempre respecto de ", /*#__PURE__*/React.createElement("b", null, "lo esperado para el contexto social"), " de los estudiantes del establecimiento:"), /*#__PURE__*/React.createElement("p", null, /*#__PURE__*/React.createElement("b", null, "Insuficiente:"), " resultados ", /*#__PURE__*/React.createElement("b", null, "muy por debajo"), " de lo esperado."), /*#__PURE__*/React.createElement("p", null, /*#__PURE__*/React.createElement("b", null, "Medio-Bajo:"), " resultados ", /*#__PURE__*/React.createElement("b", null, "por debajo"), " de lo esperado."), /*#__PURE__*/React.createElement("p", null, /*#__PURE__*/React.createElement("b", null, "Medio:"), " resultados ", /*#__PURE__*/React.createElement("b", null, "similares"), " a lo esperado."), /*#__PURE__*/React.createElement("p", null, /*#__PURE__*/React.createElement("b", null, "Alto:"), " resultados que ", /*#__PURE__*/React.createElement("b", null, "sobresalen"), " respecto de lo esperado."), /*#__PURE__*/React.createElement("p", null, "La clasificación combina varios indicadores: ", /*#__PURE__*/React.createElement("b", null, "67%"), " proviene de los Estándares de Aprendizaje (la distribución de estudiantes en niveles Adecuado, Elemental e Insuficiente del Simce) y el ", /*#__PURE__*/React.createElement("b", null, "33%"), " restante se reparte entre puntaje Simce, su tendencia y los Indicadores de Desarrollo Personal y Social. El índice se ajusta luego por el contexto de los estudiantes y se calcula", " ", /*#__PURE__*/React.createElement("b", null, "por separado para básica y media"), ".")), /*#__PURE__*/React.createElement("div", {
+     className: "note"
+-  }, /*#__PURE__*/React.createElement("h4", null, "Servicios Locales de Educación Pública (SLEP)"), /*#__PURE__*/React.createElement("p", null, "Los SLEP son los organismos públicos que, en el marco de la Ley 21.040 (Sistema de Educación Pública), asumen progresivamente la administración de los establecimientos que antes dependían de los municipios. Cada SLEP recibe sus establecimientos en un", " ", /*#__PURE__*/React.createElement("b", null, "año de traspaso"), " específico."), /*#__PURE__*/React.createElement("p", null, "En esta herramienta, los establecimientos se agrupan según su dependencia", " ", /*#__PURE__*/React.createElement("b", null, "actual"), ". Un SLEP agrupa a sus establecimientos en toda la serie histórica, incluidos los años anteriores a su traspaso, cuando la gestión era municipal. Por lo tanto,", " ", /*#__PURE__*/React.createElement("b", null, "las cifras previas al año de traspaso no son atribuibles a la gestión del SLEP"), ", sino a la administración municipal de ese periodo.")), /*#__PURE__*/React.createElement("div", {
++  }, /*#__PURE__*/React.createElement("h4", null, "Servicios Locales de Educación Pública (SLEP)"), /*#__PURE__*/React.createElement("p", null, "Los SLEP son los organismos públicos que, en el marco de la Ley 21.040 (Sistema de Educación Pública), asumen progresivamente la administración de los establecimientos que antes dependían de los municipios. Cada SLEP recibe sus establecimientos en un", " ", /*#__PURE__*/React.createElement("b", null, "año de traspaso"), " específico. Las comunas que postergaron su traspaso siguen siendo municipales y no se cuentan en ningún SLEP."), /*#__PURE__*/React.createElement("p", null, "En esta herramienta, los establecimientos se agrupan según su dependencia", " ", /*#__PURE__*/React.createElement("b", null, "actual"), ". Un SLEP agrupa a sus establecimientos en toda la serie histórica, incluidos los años anteriores a su traspaso, cuando la gestión era municipal. Por lo tanto,", " ", /*#__PURE__*/React.createElement("b", null, "las cifras previas al año de traspaso no son atribuibles a la gestión del SLEP"), ", sino a la administración municipal de ese periodo.")), /*#__PURE__*/React.createElement("div", {
+     className: "note"
+   }, /*#__PURE__*/React.createElement("h4", null, "Conteo de establecimientos, sin ponderación"), /*#__PURE__*/React.createElement("p", null, "La distribución de un territorio (comuna, SLEP, región o nivel nacional) es el", " ", /*#__PURE__*/React.createElement("b", null, "conteo de establecimientos educacionales"), " en cada categoría, con su porcentaje sobre el total categorizado del territorio."), /*#__PURE__*/React.createElement("p", null, "A diferencia del Simce por estudiante,", " ", /*#__PURE__*/React.createElement("b", null, "no se promedia ni se pondera por matrícula"), ": cada establecimiento aporta una unidad a su categoría, independientemente de su tamaño. El porcentaje de una categoría es su número de establecimientos dividido por el total de establecimientos categorizados del territorio."), /*#__PURE__*/React.createElement("p", null, "Es una ", /*#__PURE__*/React.createElement("b", null, "elección deliberada"), " de esta herramienta: la pregunta que responde es cómo se distribuyen los ", /*#__PURE__*/React.createElement("i", null, "establecimientos"), " de un territorio entre categorías, no cuántos estudiantes hay en cada una. Una agregación ponderada por matrícula respondería una pregunta distinta y daría otra lectura.")), /*#__PURE__*/React.createElement("div", {
+     className: "note"
+@@ -3435,7 +3435,7 @@ function NotasMetodologicas() {
+     className: "note"
+   }, /*#__PURE__*/React.createElement("h4", null, "Categoría vigente"), /*#__PURE__*/React.createElement("p", null, "La categoría que se muestra para cada establecimiento es la del", /*#__PURE__*/React.createElement("b", null, " año vigente del territorio consultado"), " (", textoVigencia, "). La trayectoria histórica a la derecha de cada fila muestra la categoría año a año."), /*#__PURE__*/React.createElement("p", null, "Los establecimientos ", /*#__PURE__*/React.createElement("b", null, "sin categoría en el año vigente"), " (por ejemplo, los que no rindieron las evaluaciones requeridas ese año) se reportan aparte y", " ", /*#__PURE__*/React.createElement("b", null, "no entran en el denominador"), " de la distribución. Por eso cada territorio informa, junto a su total categorizado, el número de establecimientos sin categoría vigente.")), /*#__PURE__*/React.createElement("div", {
+     className: "note"
+-  }, /*#__PURE__*/React.createElement("h4", null, "Avances y alertas"), /*#__PURE__*/React.createElement("p", null, "La pestaña ", /*#__PURE__*/React.createElement("b", null, "Avances y alertas"), " muestra primero a los establecimientos que mejoraron y luego a los que están en las situaciones más críticas, según su trayectoria. Los ", /*#__PURE__*/React.createElement("b", null, "avances"), " son tres: salió de Insuficiente, ascenso sostenido (dos subidas seguidas, o una de dos peldaños) y Alto sostenido. Las ", /*#__PURE__*/React.createElement("b", null, "alertas"), " ", "se agrupan por prioridad: ", /*#__PURE__*/React.createElement("b", null, "crítica"), " (Insuficiente en 4 o más evaluaciones seguidas, o sin categoría en el año vigente después de esa racha), ", /*#__PURE__*/React.createElement("b", null, "alta"), " (2 o 3 seguidas, también sin categoría después, o recaída en Insuficiente) y", " ", /*#__PURE__*/React.createElement("b", null, "seguimiento"), " (primer descenso a Insuficiente, o descenso sostenido sin llegar a Insuficiente). Cada establecimiento tiene a lo más un avance o una alerta por nivel."), /*#__PURE__*/React.createElement("p", null, "Las evaluaciones se cuentan sobre la serie del establecimiento. Como entre 2020 y 2025 no hubo categorización, ", /*#__PURE__*/React.createElement("b", null, "2019 y 2026 son evaluaciones seguidas"), ". Un año sin categoría dentro de una racha de Insuficiente no la corta: la marca", " ", /*#__PURE__*/React.createElement("b", null, "con interrupción"), " y conserva su gravedad. Las alertas se calculan desde la Categoría de Desempeño ", CatData.ANIO_ALERTAS_DESDE, "; en los territorios con un año vigente anterior se muestra un aviso."), /*#__PURE__*/React.createElement("p", null, "La opción ", /*#__PURE__*/React.createElement("b", null, "Todos"), " del nivel existe solo en esta pestaña y muestra solo conteos de establecimientos, nunca distribuciones, porcentajes ni matrícula; su total en Insuficiente cuenta establecimientos distintos y va siempre con su desglose por nivel.")), /*#__PURE__*/React.createElement("div", {
++  }, /*#__PURE__*/React.createElement("h4", null, "Avances y alertas"), /*#__PURE__*/React.createElement("p", null, "La pestaña ", /*#__PURE__*/React.createElement("b", null, "Avances y alertas"), " muestra primero a los establecimientos que mejoraron y luego a los que están en las situaciones más críticas, según su trayectoria. Los ", /*#__PURE__*/React.createElement("b", null, "avances"), " son tres: salió de Insuficiente, ascenso sostenido (dos subidas seguidas, o una de dos peldaños) y Alto sostenido. Las ", /*#__PURE__*/React.createElement("b", null, "alertas"), " ", "se agrupan por prioridad: ", /*#__PURE__*/React.createElement("b", null, "crítica"), " (Insuficiente en 4 o más evaluaciones seguidas, o sin categoría en el año vigente después de esa racha), ", /*#__PURE__*/React.createElement("b", null, "alta"), " (2 o 3 seguidas, también sin categoría después, o recaída en Insuficiente) y", " ", /*#__PURE__*/React.createElement("b", null, "seguimiento"), " (primer descenso a Insuficiente, o descenso sostenido sin llegar a Insuficiente). Cada establecimiento tiene a lo más un avance o una alerta por nivel."), /*#__PURE__*/React.createElement("p", null, "Las evaluaciones se cuentan sobre la serie del establecimiento. Como entre 2020 y 2025 no hubo categorización, ", /*#__PURE__*/React.createElement("b", null, "2019 y 2026 son evaluaciones seguidas"), ". Un año sin categoría dentro de una racha de Insuficiente no la corta: la marca", " ", /*#__PURE__*/React.createElement("b", null, "con interrupción"), " y conserva su gravedad. Las alertas se calculan desde la Categoría de Desempeño ", CatData.ANIO_ALERTAS_DESDE, "."), /*#__PURE__*/React.createElement("p", null, "La opción ", /*#__PURE__*/React.createElement("b", null, "Todos"), " del nivel existe solo en esta pestaña y muestra solo conteos de establecimientos, nunca distribuciones, porcentajes ni matrícula; su total en Insuficiente cuenta establecimientos distintos y va siempre con su desglose por nivel.")), /*#__PURE__*/React.createElement("div", {
+     className: "note"
+   }, /*#__PURE__*/React.createElement("h4", null, "Cobertura temporal"), /*#__PURE__*/React.createElement("p", null, "La serie cubre ", /*#__PURE__*/React.createElement("b", null, fmtRangoAnios(CatData.YEARS)), ". La Categoría de Desempeño en enseñanza básica está disponible desde 2016 y en enseñanza media desde 2017. La enseñanza básica y la media ", /*#__PURE__*/React.createElement("b", null, "nunca se combinan"), " en una distribución ni en un porcentaje: el selector de nivel gobierna toda la vista. La excepción son los conteos de establecimientos de la opción «Todos» de Avances y alertas; su total en Insuficiente va siempre con su desglose por nivel."), parciales.map(c => /*#__PURE__*/React.createElement("p", {
+     key: c.anio
+diff --git a/30_procesamiento/35_generar_trayectorias.R b/30_procesamiento/35_generar_trayectorias.R
+index fd916f1..a65e779 100644
+--- a/30_procesamiento/35_generar_trayectorias.R
++++ b/30_procesamiento/35_generar_trayectorias.R
+@@ -22,7 +22,8 @@
+ #   - Denominador: los establecimientos con una de las cuatro categorías;
+ #     los sin categoría (s/i) quedan fuera, como en el motor.
+ #   - Referente municipal: establecimientos con dependencia municipal en el
+-#     directorio vigente (cod_depe2 "1") que no están en el catálogo de SLEP.
++#     directorio vigente (cod_depe2 "1") que no están en el catálogo de SLEP,
++#     incluidas las comunas que postergaron su traspaso (paso 30).
+ #   - Cobertura parcial (D-S33-9): los años de COBERTURA_PARCIAL quedan solo
+ #     para los SLEP declarados (el referente no los tiene), como en el paso 32;
+ #     la vista avisa que el resto llega con la base nacional. Con la lista
+diff --git a/30_procesamiento/35_trayectorias_template.html b/30_procesamiento/35_trayectorias_template.html
+index c5e2f06..4d7c3da 100644
+--- a/30_procesamiento/35_trayectorias_template.html
++++ b/30_procesamiento/35_trayectorias_template.html
+@@ -111,7 +111,7 @@ section h2{margin:0;font-size:19px}
+   <details class="notas">
+     <summary>Notas metodológicas</summary>
+     <p>Los porcentajes se calculan sobre los establecimientos categorizados de cada Servicio Local en el nivel y el año elegidos; los que quedan sin categoría (por baja matrícula o falta de información) no entran en el denominador, como en el motor. Se redondean sin decimales con el método del mayor resto, así que siempre suman 100%; un segmento en 0% no lleva etiqueta.</p>
+-    <p>Entre 2020 y 2025 no hubo una nueva categorización: 2019 y 2026 son evaluaciones seguidas. La fila de referencia reúne a los establecimientos que el directorio oficial registra como municipales, fuera de los Servicios Locales.</p>
++    <p>Entre 2020 y 2025 no hubo una nueva categorización: 2019 y 2026 son evaluaciones seguidas. La fila de referencia reúne a los establecimientos que el directorio oficial registra como municipales, fuera de los Servicios Locales; incluye a las comunas que postergaron su traspaso.</p>
+     <p>El cambio desde el año anterior compara cada porcentaje (Medio o Alto, Insuficiente) con el último año categorizado previo, en puntos porcentuales (pp).</p>
+     <p id="nota-cobertura" hidden></p>
+   </details>
+diff --git a/50_documentacion/activa/50_datos_versionados_autorizados.md b/50_documentacion/activa/50_datos_versionados_autorizados.md
+index e31f2ea..9ac60a2 100644
+--- a/50_documentacion/activa/50_datos_versionados_autorizados.md
++++ b/50_documentacion/activa/50_datos_versionados_autorizados.md
+@@ -20,6 +20,7 @@
+ 
+ ```
+ 20_insumos/auxiliares/20261126_directorio_slep_total_comuna.xlsx    # directorio público de SLEP por comuna (reemplaza a 202602_Listado_SLEP_2026_vf.xlsx, sesión 33); 0 coincidencias del patrón de RUT de R3 en 8746 celdas y 0 columnas con nombre MRUN, RUN o RUT, medido en R (readxl, todas las hojas) en la sesión 33, 2026-12-09, con control positivo
++20_insumos/auxiliares/20261229_postergaciones_traspaso_slep.csv    # comunas que postergaron su traspaso a un SLEP, con el año de la planilla, el corregido, la norma y la fuente (#34); escrito en la sesión 37; 0 líneas con el patrón de RUT de R3 en 6 líneas y 0 columnas MRUN, RUN o RUT, medido con grep -E en la sesión 37, 2026-12-29, con control positivo
+ 20_insumos/auxiliares/caracterizacion_establecimientos.xlsx    # caracterización pública de los establecimientos del SLEP (la columna DV es el dígito del RBD); 0 coincidencias en 592 celdas y 0 columnas MRUN, RUN o RUT, medido en R en el a11b, 2026-09-26, con control positivo
+ 20_insumos/auxiliares/diccionario_territorios.xlsx    # catálogo territorial público; 0 coincidencias en 1392 celdas y 0 columnas MRUN, RUN o RUT, medido en R en el a11b, 2026-09-26, con control positivo
+ 20_insumos/auxiliares/directorio_oficial_ee_publico.csv    # directorio oficial depurado sin MRUN ni RUT_SOSTENEDOR (gobernanza_datos.md); 0 líneas con el patrón de RUT en 16769 líneas y 0 columnas MRUN, RUN o RUT, medido en R en el a11b, 2026-09-26, con control positivo
+@@ -30,10 +31,10 @@
+ 20_insumos/cdm_2017.xlsx    # Categoría de Desempeño media 2017, pública; 0 coincidencias en 20405 celdas, medido en R en el a11b, 2026-09-26, con control positivo
+ 20_insumos/cdm_2018.xlsx    # Categoría de Desempeño media 2018, pública; 0 coincidencias en 20559 celdas, medido en R en el a11b, 2026-09-26, con control positivo
+ 20_insumos/cdm_2019.xlsx    # Categoría de Desempeño media 2019, pública; 0 coincidencias en 20559 celdas, medido en R en el a11b, 2026-09-26, con control positivo
+-20_insumos/cdb_2026.xlsx    # Categoría de Desempeño básica 2026 del SLEP Costa Central (cobertura parcial, D-S33-9), recopilada de la ficha pública de cada establecimiento en el portal de la Agencia (sesión 33); 0 coincidencias del patrón de RUT de R3 en 366 celdas, encabezado incluido, y 0 columnas MRUN, RUN o RUT, medido en R (readxl, todas las hojas) en la sesión 34, 2026-12-10, con control positivo
+-20_insumos/cdm_2026.xlsx    # Categoría de Desempeño media 2026 del SLEP Costa Central (cobertura parcial, D-S33-9), recopilada de la ficha pública de cada establecimiento en el portal de la Agencia (sesión 33); 0 coincidencias del patrón de RUT de R3 en 84 celdas, encabezado incluido, y 0 columnas MRUN, RUN o RUT, medido en R (readxl, todas las hojas) en la sesión 34, 2026-12-10, con control positivo
+-20_insumos/20261210_portal_cd_2026_slep_region_valparaiso.tsv    # fichas públicas del portal de la Agencia (Categoría de Desempeño 2016 a 2026 por establecimiento) de cinco SLEP de la Región de Valparaíso (Valparaíso, Los Andes, Petorca, Aconcagua y Marga Marga), recopiladas en la sesión 34; 2026 entra al motor como cobertura parcial (D36-20); 0 líneas con el patrón de RUT de R3 en 271 líneas y sin columnas MRUN, RUN o RUT (dos campos: RBD y texto de la ficha), medido con grep -E del patrón de R3 en la sesión 36, 2026-12-18, con control positivo
+-20_insumos/20261218_portal_cd_2026_resto_region_valparaiso.tsv    # fichas públicas del portal de la Agencia del resto de la Región de Valparaíso (521 RBD; del motor entran solo los 44 de los SLEP del Litoral y Hanga Roa, D36-20), recopiladas en la sesión 36; 0 líneas con el patrón de RUT de R3 en 521 líneas y sin columnas MRUN, RUN o RUT (dos campos: RBD y texto de la ficha), medido con grep -E del patrón de R3 en la sesión 36, 2026-12-18, con control positivo
++20_insumos/cdb_2026.xlsx    # Categoría de Desempeño básica 2026, base nacional de la Agencia de Calidad, pública (#22); reemplaza a la recopilación de Costa Central; 0 coincidencias del patrón de RUT de R3 en 52178 celdas, encabezado incluido, y 0 columnas MRUN, RUN o RUT, medido en R (readxl, todas las hojas) en la sesión 37, 2026-12-29, con control positivo
++20_insumos/cdm_2026.xlsx    # Categoría de Desempeño media 2026, base nacional de la Agencia de Calidad, pública (#22); reemplaza a la recopilación de Costa Central; 0 coincidencias del patrón de RUT de R3 en 21056 celdas, encabezado incluido, y 0 columnas MRUN, RUN o RUT, medido en R (readxl, todas las hojas) en la sesión 37, 2026-12-29, con control positivo
++_archivo/20261229/20_insumos/20261210_portal_cd_2026_slep_region_valparaiso.tsv    # fichas públicas del portal de la Agencia (Categoría de Desempeño 2016 a 2026 por establecimiento) de cinco SLEP de la Región de Valparaíso (Valparaíso, Los Andes, Petorca, Aconcagua y Marga Marga), recopiladas en la sesión 34; archivado en la sesión 37, cuando llegó la base nacional; 0 líneas con el patrón de RUT de R3 en 271 líneas y sin columnas MRUN, RUN o RUT (dos campos: RBD y texto de la ficha), medido con grep -E del patrón de R3 en la sesión 36, 2026-12-18, con control positivo
++_archivo/20261229/20_insumos/20261218_portal_cd_2026_resto_region_valparaiso.tsv    # fichas públicas del portal de la Agencia del resto de la Región de Valparaíso (521 RBD), recopiladas en la sesión 36 y archivadas en la 37, cuando llegó la base nacional; 0 líneas con el patrón de RUT de R3 en 521 líneas y sin columnas MRUN, RUN o RUT (dos campos: RBD y texto de la ficha), medido con grep -E del patrón de R3 en la sesión 36, 2026-12-18, con control positivo
+ 20_insumos/matricula_rbd_ense.parquet    # matrícula agregada por RBD y tipo de enseñanza, sin datos por estudiante; 0 coincidencias en 1056955 valores y 0 columnas MRUN, RUN o RUT, medido en R (arrow) en el a11b, 2026-09-26, con control positivo
+ 20_insumos/matricula_rbd_grado.parquet    # matrícula agregada por RBD y grado, sin datos por estudiante; 0 coincidencias en 4567495 valores y 0 columnas MRUN, RUN o RUT, medido en R (arrow) en el a11b, 2026-09-26, con control positivo
+ renv/settings.json    # configuración de renv, no es dato; 0 líneas con el patrón de RUT en 19 líneas, medido en R en el a11b, 2026-09-26
+diff --git a/50_documentacion/activa/decisiones/20261210_decision_vigencia_por_territorio.md b/50_documentacion/activa/decisiones/20261210_decision_vigencia_por_territorio.md
+index c013a43..60a1ae0 100644
+--- a/50_documentacion/activa/decisiones/20261210_decision_vigencia_por_territorio.md
++++ b/50_documentacion/activa/decisiones/20261210_decision_vigencia_por_territorio.md
+@@ -3,7 +3,7 @@
+ **Fecha:** 2026-12-10
+ **Sesión:** 34 (implementa D-S33-9 de la sesión 33; encargo de #15)
+ **Tipo:** decisión metodológica
+-**Estado:** vigente; reemplaza la «Implicancia» de `20260612_decision_cobertura_temporal.md` (año vigente como `max(anios_disp)`)
++**Estado:** vigente; reemplaza la «Implicancia» de `20260612_decision_cobertura_temporal.md` (año vigente como `max(anios_disp)`). Desde el 2026-12-29 no hay años con cobertura parcial: `20261229_decision_base_nacional_2026.md`
+ 
+ ## Contexto
+ 
+diff --git a/50_documentacion/activa/decisiones/20261211_decision_trayectorias.md b/50_documentacion/activa/decisiones/20261211_decision_trayectorias.md
+index a3ae452..45591a6 100644
+--- a/50_documentacion/activa/decisiones/20261211_decision_trayectorias.md
++++ b/50_documentacion/activa/decisiones/20261211_decision_trayectorias.md
+@@ -24,8 +24,9 @@ prototipo.
+    Insuficiente» en rojo, del mismo tamaño, cada uno con su variación en
+    puntos porcentuales desde el año categorizado anterior («Sin año anterior»
+    en el primero). Etiquetas, cifras, variación y orden usan un solo redondeo,
+-   el de los conteos de cada año, para que la vista no se contradiga. Bajo la barra, puntos con el borde del lado azul en los años
+-   anteriores y uno que acompaña al año seleccionado.
++   el de los conteos de cada año, para que la vista no se contradiga. Bajo la
++   barra, puntos con el borde del lado azul en los años anteriores y uno que
++   acompaña al año seleccionado.
+ 2. **Movimiento.** Barras, etiquetas, cifras y punto se interpolan juntos
+    cuadro a cuadro (1,4 s al elegir un año; en la reproducción, un tramo por
+    año de 2,3 s, sin pausa entre tramos).
+diff --git a/50_documentacion/activa/decisiones/20261216_decision_slep_traspaso_2027.md b/50_documentacion/activa/decisiones/20261216_decision_slep_traspaso_2027.md
+index 4cf37a0..0215012 100644
+--- a/50_documentacion/activa/decisiones/20261216_decision_slep_traspaso_2027.md
++++ b/50_documentacion/activa/decisiones/20261216_decision_slep_traspaso_2027.md
+@@ -3,7 +3,7 @@
+ **Fecha:** 2026-12-16
+ **Sesión:** 36
+ **Tipo:** decisión de producto y técnica
+-**Estado:** vigente (revisada el mismo día para aplicar la regla de cartera D-C1)
++**Estado:** vigente (revisada el mismo día para aplicar la regla de cartera D-C1); las postergaciones de diciembre de 2026 y el mes de traspaso los precisa `20261229_decision_postergaciones_traspaso.md`
+ 
+ ## Contexto
+ 
+diff --git a/50_documentacion/activa/decisiones/20261217_decision_etiquetas_categoria.md b/50_documentacion/activa/decisiones/20261217_decision_etiquetas_categoria.md
+index 474c7ae..7a88b17 100644
+--- a/50_documentacion/activa/decisiones/20261217_decision_etiquetas_categoria.md
++++ b/50_documentacion/activa/decisiones/20261217_decision_etiquetas_categoria.md
+@@ -3,7 +3,7 @@
+ **Fecha:** 2026-12-17
+ **Sesión:** 36
+ **Tipo:** decisión técnica (primera parte del pendiente #22)
+-**Estado:** vigente
++**Estado:** vigente; la base nacional 2026 antepone un encabezado fijo a cada etiqueta, que la comparación quita (`20261229_decision_base_nacional_2026.md`)
+ 
+ ## Contexto
+ 
+diff --git a/50_documentacion/activa/decisiones/20261218_decision_cobertura_2026_region_valparaiso.md b/50_documentacion/activa/decisiones/20261218_decision_cobertura_2026_region_valparaiso.md
+index e7e1391..3ee3514 100644
+--- a/50_documentacion/activa/decisiones/20261218_decision_cobertura_2026_region_valparaiso.md
++++ b/50_documentacion/activa/decisiones/20261218_decision_cobertura_2026_region_valparaiso.md
+@@ -3,7 +3,7 @@
+ **Fecha:** 2026-12-18
+ **Sesión:** 36 (D36-20; encargo `20261218_cobertura_2026_region_valparaiso`)
+ **Tipo:** decisión de datos
+-**Estado:** vigente; amplía el punto 2 de `20261210_decision_vigencia_por_territorio.md` sin cambiar su modelo
++**Estado:** reemplazada el 2026-12-29 por `20261229_decision_base_nacional_2026.md`; amplió el punto 2 de `20261210_decision_vigencia_por_territorio.md` sin cambiar su modelo
+ 
+ ## Contexto
+ 
+diff --git a/50_documentacion/activa/decisiones/20261229_decision_base_nacional_2026.md b/50_documentacion/activa/decisiones/20261229_decision_base_nacional_2026.md
+new file mode 100644
+index 0000000..72ba807
+--- /dev/null
++++ b/50_documentacion/activa/decisiones/20261229_decision_base_nacional_2026.md
+@@ -0,0 +1,83 @@
++# Decisión: la Categoría 2026 se lee de la base nacional de la Agencia
++
++**Fecha:** 2026-12-29
++**Sesión:** 37 (pendiente #22, parte 2)
++**Tipo:** decisión de datos
++**Estado:** vigente; reemplaza a `20261218_decision_cobertura_2026_region_valparaiso.md` y cumple la «Implicancia» de `20261210_decision_vigencia_por_territorio.md`
++
++## Contexto
++
++La Agencia publicó la Categoría de Desempeño 2026 sin una base descargable, y el
++motor la mostraba solo en los ocho SLEP de la Región de Valparaíso: Costa Central
++desde dos planillas recopiladas ficha por ficha y los otros siete desde las fichas
++del portal. El 2026-12-29 el titular entregó las bases nacionales:
++`CDB2026.xlsx` (7.453 establecimientos con Educación Básica) y `CDM2026.xlsx`
++(3.007 con Educación Media), un establecimiento por fila.
++
++## Cotejo previo
++
++Antes de reemplazar nada se comparó la base con cada fuente disponible, por RBD y
++nivel:
++
++| Fuente comparada | Básica | Media | Diferencias | Ausentes de la base |
++|---|---|---|---|---|
++| Planillas de Costa Central (sesión 33) | 60 | 13 | 0 | 0 |
++| Archivos de la DEP, territorio de Costa Central | 120 | 54 | 0 | 0 |
++| Fichas del portal, siete SLEP de la región | 261 | 75 | 0 | 0 |
++| Fichas del portal, resto de la región | 441 | 303 | 0 | 0 |
++
++En nueve filas de básica, el archivo de la DEP dice «Sin categoría» sin motivo; la
++base las trae sin categoría y con su motivo.
++
++## Decisión
++
++1. **Una sola fuente.** `20_insumos/cdb_2026.xlsx` y `20_insumos/cdm_2026.xlsx`
++   pasan a ser las bases nacionales de la Agencia, sin cambios en su contenido.
++   Reemplazan a las planillas de Costa Central, que quedan en el historial de git.
++2. **2026 es el año vigente nacional.** `ANIO_VIGENTE_NACIONAL` pasa a 2026 y
++   `COBERTURA_PARCIAL` queda vacía. Comunas, regiones, el país, todos los SLEP y
++   el referente municipal de la vista de trayectorias tienen 2026, y los avances y
++   las alertas se calculan en todo el país, también para los establecimientos
++   particulares.
++3. **Las fichas del portal se archivan** en `_archivo/20261229/20_insumos/`. El
++   paso 31 ya no las lee; las usa `tests/test_base_nacional_2026.R` como fuente
++   de contraste.
++4. **Los archivos de la DEP no entran al pipeline.** La decisión D-S34-5 (sesión
++   34) los fijaba como fuente canónica 2026 de Costa Central, con los particulares
++   subvencionados, y pedía ingerirlos junto con la base nacional. Esta decisión la
++   reemplaza: coinciden con la base en las 174 filas comparables, y la base trae a
++   los mismos particulares y al resto del país, así que ingerirlos sería guardar
++   dos veces el mismo dato. Quedan en la máquina con Windows como fuente de
++   contraste. Con eso queda sin efecto el nombre de columna
++   `trayectoria_2019_2026` (D-S33-10), que era de esa fuente.
++5. **El encabezado de las etiquetas.** La base 2026 escribe «CATEGORÍA DE
++   DESEMPEÑO » delante de cada etiqueta. La comparación quita ese texto exacto y
++   después exige que el resto esté en la lista cerrada, como siempre. Las siete
++   etiquetas de la base ya estaban en la lista, y coinciden una a una con las del
++   portal en las 1.080 filas con ficha.
++6. **Se conserva el mecanismo de cobertura parcial,** sin uso hoy: es lo que hará
++   falta si la Agencia vuelve a publicar un año por partes. Lo prueba
++   `tests/test_cobertura_parcial.R`.
++
++## Implicancia
++
++- Las cifras de 2016 a 2019 no cambian por esta decisión, y las de 2026 ya
++  publicadas tampoco. Lo que se agrega es 2026 en el resto del país.
++- 44 filas de la base (42 de básica y 2 de media) son de establecimientos que no
++  están en el directorio oficial 2025 en funcionamiento y con matrícula. Todas
++  están sin categoría: no entran a ninguna distribución, y cuentan solo en
++  el total nacional sin categoría.
++- El contrato público pasa a la versión 2
++  (`50_documentacion/activa/50_contrato_categoria_desempeno_v2.md`). No exporta los
++  avances ni las alertas: son una lectura de la misma serie, con sus reglas en
++  `10_utils/10_alertas.R`, y copiarlas crearía otra fuente.
++- La referencia regional del resumen de «Avances y alertas» (pendiente #28) sigue
++  esperando una maqueta aprobada. La parte de cobertura de ese pendiente, región y
++  comunas de Valparaíso con 2026, queda resuelta aquí.
++
++## Alternativas descartadas
++
++- **Mantener las planillas de Costa Central y agregar la base para el resto.** Dos
++  fuentes para el mismo dato, que ya se probó igual.
++- **Agregar las etiquetas con su encabezado a la lista cerrada.** Duplica la lista
++  por una diferencia de forma.
+diff --git a/50_documentacion/activa/decisiones/20261229_decision_postergaciones_traspaso.md b/50_documentacion/activa/decisiones/20261229_decision_postergaciones_traspaso.md
+new file mode 100644
+index 0000000..df7c307
+--- /dev/null
++++ b/50_documentacion/activa/decisiones/20261229_decision_postergaciones_traspaso.md
+@@ -0,0 +1,90 @@
++# Decisión: comunas que postergaron su traspaso y mes de corte del directorio
++
++**Fecha:** 2026-12-29
++**Sesión:** 37 (pendientes #34 y #35; prepara #29)
++**Tipo:** decisión de datos
++**Estado:** vigente; precisa los puntos 1, 2, 4 y 6 de `20261216_decision_slep_traspaso_2027.md`
++
++## Contexto
++
++La planilla de Servicios Locales por comuna de la Dirección de Educación Pública
++(`20261126_directorio_slep_total_comuna.xlsx`) es del 26 de noviembre de 2026. En
++diciembre se publicó la Ley 21.859 (17 de diciembre) y el Ministerio de Educación
++resolvió las solicitudes de postergación (21 de diciembre). Cinco comunas que la
++planilla trae con traspaso en enero de 2027 siguen siendo municipales durante 2027:
++Mejillones y Sierra Gorda (SLEP Antofagasta), Rengo (Valle Cachapoal), Ñuñoa
++(La Quebrada) y Peñaflor (Talagante). El motor asignaba sus 65 establecimientos a
++esos cuatro SLEP.
++
++El resto de los cambios de diciembre no afecta a este proyecto: Los Viñedos y
++Chacabuco ya figuran en 2028 en la columna que se usa
++(`agno_mes_traspaso_educ`), y los traspasos de julio de 2027 se muestran con su
++año, que es correcto.
++
++## Decisión
++
++1. **La planilla no se modifica.** La corrección va en un archivo aparte,
++   `20_insumos/auxiliares/20261229_postergaciones_traspaso_slep.csv`: una fila por
++   comuna, con el año que traía la planilla, el corregido, la norma, la fuente y la
++   fecha de consulta.
++2. **Una comuna que postergó no se asocia a ningún SLEP** mientras su fila exista,
++   aunque su año corregido caiga en la ventana de traspasos. El año 2028 es el
++   primero posible, no una fecha segura: la postergación se revisa cada año, con
++   tope en 2035.
++3. **El archivo avisa cuando sobra.** Si la planilla deja de traer el año anotado,
++   el paso 30 se detiene y nombra la comuna. Es una detención y no un aviso, por la
++   misma razón que en `20261217_decision_etiquetas_categoria.md`: un aviso se pierde.
++4. **Mes de corte del directorio.** El directorio oficial es una foto al 30 de
++   abril. Una comuna que traspasa después de ese mes, en el mismo año del
++   directorio, entra al catálogo con la dependencia que el directorio le dé:
++   Servicio Local o municipal. En el directorio de 2025, los traspasos de julio de
++   2025 (Costa Central y Elqui) ya figuran como Servicio Local; el de 2027 puede no
++   traerlos así, y sin esta regla del Litoral, Los Cerezos y Los Copihues
++   desaparecerían del motor.
++
++## Implicancia
++
++- **La categoría de cada establecimiento no cambia.** Cambian las agrupaciones: un
++  SLEP reúne a sus establecimientos actuales en toda la serie, así que las
++  distribuciones de esos cuatro SLEP cambian en todos los años, 2016 a 2019
++  incluidos. El titular lo aprobó el 2026-12-29. Establecimientos con categoría en
++  2019:
++
++  | Territorio | Básica antes | Básica ahora | Media antes | Media ahora |
++  |---|---|---|---|---|
++  | Antofagasta | 44 | 39 | 16 | 15 |
++  | La Quebrada | 44 | 34 | 24 | 17 |
++  | Talagante | 33 | 24 | 10 | 8 |
++  | Valle Cachapoal | 58 | 38 | 11 | 6 |
++  | Referente municipal | 940 | 984 | 266 | 281 |
++
++- Los 65 establecimientos vuelven al referente municipal de la vista de
++  trayectorias.
++- Siguen siendo nueve los SLEP con traspaso 2027, ahora con 43 comunas en vez de
++  48. El md5 del conjunto de códigos no cambia, así que no sirve para comparar esta
++  corrección entre productos: hay que comparar SLEP por comuna.
++- **`slep_simce_adecuado` y `slep_idps`** comparten la regla de cartera D-C1 y
++  tienen el mismo error. Deben usar el mismo archivo, sin cambiarlo, antes de que
++  se publique cualquiera de los tres.
++- **Enero de 2027 (#29).** Al pasar `ANIO_EN_CURSO` a 2027 entran los doce SLEP con
++  traspaso 2028 en la planilla. Las cinco comunas de este archivo siguen fuera y
++  ningún SLEP queda con dos años, así que el cambio es esa sola línea. Que esos doce
++  SLEP deban mostrarse, con un calendario que la ley permite reprogramar hasta 2030,
++  es una decisión del titular y no de esta.
++
++## Por confirmar
++
++- **Calbuco y Requínoa:** el Ministerio rechazó su postergación y podían apelar
++  hasta el 2026-12-29. Traspasan el 1 de enero mientras no haya otra resolución. Si
++  la hay, se agrega su fila.
++- Las cinco postergaciones se conocen por la prensa y de la Ley 21.859 se leyó un
++  extracto. Cuando se publiquen las resoluciones, se reemplaza la fuente en el
++  archivo.
++
++## Alternativas descartadas
++
++- **Corregir la planilla:** es de la Dirección de Educación Pública, y la próxima
++  versión borraría la corrección sin que nadie lo notara.
++- **Esperar una planilla al día:** deja publicado un error conocido.
++- **Usar el año corregido como año de traspaso de la comuna:** desde enero de 2027
++  pondría a la comuna otra vez en un SLEP, con una fecha que no es segura.
+diff --git a/20_insumos/20261210_portal_cd_2026_slep_region_valparaiso.tsv b/_archivo/20261229/20_insumos/20261210_portal_cd_2026_slep_region_valparaiso.tsv
+similarity index 100%
+rename from 20_insumos/20261210_portal_cd_2026_slep_region_valparaiso.tsv
+rename to _archivo/20261229/20_insumos/20261210_portal_cd_2026_slep_region_valparaiso.tsv
+diff --git a/20_insumos/20261218_portal_cd_2026_resto_region_valparaiso.tsv b/_archivo/20261229/20_insumos/20261218_portal_cd_2026_resto_region_valparaiso.tsv
+similarity index 100%
+rename from 20_insumos/20261218_portal_cd_2026_resto_region_valparaiso.tsv
+rename to _archivo/20261229/20_insumos/20261218_portal_cd_2026_resto_region_valparaiso.tsv
+diff --git a/tests/spot_check_publicado.R b/tests/spot_check_publicado.R
+index 83597e4..e9c8860 100644
+--- a/tests/spot_check_publicado.R
++++ b/tests/spot_check_publicado.R
+@@ -9,7 +9,8 @@
+ # seguridad rapida: si el motor publicado mostrara una cifra distinta a la del
+ # parquet, aqui se detecta.
+ #
+-# Verifica un CONJUNTO de celdas ancla (DT-spot-check-cobertura). El JSON
++# Verifica un CONJUNTO de celdas ancla (DT-spot-check-cobertura) y, desde la
++# sesion 37, que TODAS las celdas publicadas sean las de los parquet. El JSON
+ # embebido se extrae y descomprime una sola vez; cada celda se evalua en
+ # memoria. No reemplaza la auditoria completa (F1-F4 a nivel parquet); la
+ # complementa cerrando el tramo parquet -> JSON -> HTML en varios puntos.
+@@ -28,8 +29,8 @@ library(here)
+ 
+ # --- Celdas ancla a verificar (lista de constantes nombradas) ---------------
+ # Cobertura representativa: ambos niveles (basica/media), extremos del rango
+-# temporal (2016 y 2019), el anio de cobertura parcial 2026 (D-S33-9) y varias
+-# categorias. Todas de tipo "slep".
++# temporal (2016 y 2019), el anio vigente 2026 (base nacional, sesion 37) y
++# varias categorias. Todas de tipo "slep".
+ SPOT_CELDAS <- list(
+   list(tipo = "slep", nom = "Costa Central", nivel = "basica", anio = 2019L, categoria = "MEDIO"),
+   list(tipo = "slep", nom = "Costa Central", nivel = "basica", anio = 2019L, categoria = "INSUFICIENTE"),
+@@ -39,8 +40,11 @@ SPOT_CELDAS <- list(
+   list(tipo = "slep", nom = "Costa Central", nivel = "media",  anio = 2019L, categoria = "INSUFICIENTE"),
+   list(tipo = "slep", nom = "Costa Central", nivel = "basica", anio = 2026L, categoria = "MEDIO"),
+   list(tipo = "slep", nom = "Costa Central", nivel = "media",  anio = 2026L, categoria = "MEDIO-BAJO"),
+-  # 2026 desde las fichas del portal en otro SLEP declarado (D36-20, sesion 36).
+-  list(tipo = "slep", nom = "Marga Marga",   nivel = "basica", anio = 2026L, categoria = "MEDIO")
++  # 2026 fuera de Costa Central: en la region y en el resto del pais.
++  list(tipo = "slep", nom = "Marga Marga",   nivel = "basica", anio = 2026L, categoria = "MEDIO"),
++  list(tipo = "slep", nom = "Barrancas",     nivel = "basica", anio = 2026L, categoria = "MEDIO"),
++  # SLEP con una comuna que postergo su traspaso (paso 30, sesion 37).
++  list(tipo = "slep", nom = "La Quebrada",   nivel = "media",  anio = 2019L, categoria = "INSUFICIENTE")
+ )
+ 
+ SPOT_CAT_REALES <- c("ALTO", "MEDIO", "MEDIO-BAJO", "INSUFICIENTE")
+@@ -53,8 +57,7 @@ SPOT_CAT_REALES <- c("ALTO", "MEDIO", "MEDIO-BAJO", "INSUFICIENTE")
+ # no de una categoria puntual.
+ SPOT_AUSENCIAS <- list(
+   list(tipo = "slep", nom = "Costa Central", nivel = "media", anio = 2016L),
+-  # 2026 tiene cobertura parcial: un SLEP no declarado no tiene datos ni celda.
+-  list(tipo = "slep", nom = "Barrancas", nivel = "basica", anio = 2026L)
++  list(tipo = "slep", nom = "Barrancas",     nivel = "media", anio = 2016L)
+ )
+ 
+ 
+@@ -232,6 +235,32 @@ for (celda in SPOT_AUSENCIAS) {
+ }
+ 
+ 
++# ============================================================================
++# Paso 1-ter — Transporte completo: cada celda publicada es la del parquet
++# ============================================================================
++
++spot_llaves <- function(b, ultima) {
++  paste(b$tipo_entidad, b$cod_entidad, b$nivel, b$anio, b[[ultima]], sep = "|")
++}
++spot_transporte <- function(pub, parquet, ultima_pub, ultima_par, valores) {
++  par <- arrow::read_parquet(file.path(dir_int, parquet))
++  i <- match(spot_llaves(par, ultima_par), spot_llaves(pub, ultima_pub))
++  if (length(pub$n_ee) != nrow(par) || anyNA(i) || anyDuplicated(i)) return(-1L)
++  sum(Reduce(`|`, lapply(valores, function(v) as.integer(pub[[v]][i]) != as.integer(par[[v]]))))
++}
++dif_ter <- spot_transporte(ter, "categoria_territorial.parquet", "categoria", "categoria",
++                           c("n_ee", "n_categorizados"))
++dif_sv <- spot_transporte(json$sin_vigente, "categoria_sin_vigente.parquet", "motivo",
++                          "motivo_sin_categoria", "n_ee")
++message(sprintf("[1-ter] Transporte completo: %d celdas de distribucion y %d sin categoria.",
++                length(ter$n_ee), length(json$sin_vigente$n_ee)))
++if (dif_ter != 0L || dif_sv != 0L) {
++  message(sprintf("    FALLA celdas distintas: distribucion %d, sin categoria %d (-1: filas de mas o de menos)",
++                  dif_ter, dif_sv))
++  fallas <- c(fallas, "transporte completo")
++}
++
++
+ # ============================================================================
+ # Paso 2 — Veredicto agregado
+ # ============================================================================
+@@ -239,8 +268,8 @@ for (celda in SPOT_AUSENCIAS) {
+ message("")
+ n_total <- length(SPOT_CELDAS) + length(SPOT_AUSENCIAS)
+ if (length(fallas) == 0) {
+-  message(sprintf("=== SPOT-CHECK OK: %d celdas de presencia + %d de ausencia verificadas. ===",
+-                  length(SPOT_CELDAS), length(SPOT_AUSENCIAS)))
++  message(sprintf("=== SPOT-CHECK OK: %d celdas de presencia + %d de ausencia verificadas; transporte completo de %d celdas. ===",
++                  length(SPOT_CELDAS), length(SPOT_AUSENCIAS), length(ter$n_ee)))
+ } else {
+   stop(sprintf("SPOT-CHECK FALLA: %d de %d celdas no coinciden -> %s",
+                length(fallas), n_total,
+diff --git a/tests/test_auditoria_f3.R b/tests/test_auditoria_f3.R
+index 40525ed..4bb8c67 100644
+--- a/tests/test_auditoria_f3.R
++++ b/tests/test_auditoria_f3.R
+@@ -3,10 +3,10 @@
+ # -----------------------------------------------------------------------------
+ # Prueba la familia F3 de tests/auditar_cifras.R (cierre por establecimiento:
+ # el conteo nacional por categoria del paso 32 contra los EE distintos del
+-# crudo) en la ruta de la base nacional 2026 (#22): 2026 como vigente nacional
+-# y COBERTURA_PARCIAL vacia. Con los datos de hoy, Educacion Media 2026 tiene
+-# categorias con 0 establecimientos, que el paso 32 publica en 0 y el crudo no
+-# trae. Corre el paso 32 y la auditoria sobre una copia en un temporal, sin
++# crudo) cuando una categoria queda en 0 en el pais: el paso 32 la publica en 0
++# y el crudo no la trae. Con la base nacional 2026 ninguna celda esta en 0, asi
++# que la prueba planta el caso: quita de su copia a los establecimientos en Alto
++# de Educacion Media 2026. Corre el paso 32 y la auditoria sobre una copia en un temporal, sin
+ # tocar 40_salidas/ ni tests/reportes/ del repositorio. Comprueba que F3 pase
+ # con esas celdas en 0 y que siga detectando una discrepancia plantada en una
+ # celda nacional (un EE de mas). Requiere el pipeline corrido. Pendiente #22,
+@@ -48,9 +48,15 @@ local({
+     file.copy(auditoria, file.path(tmp, "tests", "auditar_cifras.R")),
+     file.copy(parquets, file.path(tmp, "40_salidas", "intermedios"))
+   )
+-  # La copia de la configuracion queda como con la base nacional (D-S34-1).
+-  cat("\nANIO_VIGENTE_NACIONAL <- 2026L\nCOBERTURA_PARCIAL <- list()\n",
+-      file = file.path(tmp, "10_utils", "10_configuracion.R"), append = TRUE)
++  # Caso plantado: ningun establecimiento en Alto en Educacion Media 2026.
++  # Lee el original y escribe la copia: en Windows, un parquet leido queda tomado.
++  ruta_cat <- file.path(tmp, "40_salidas", "intermedios", "categoria_rbd.parquet")
++  cat_rbd <- as.data.frame(arrow::read_parquet(
++    file.path(raiz_repo, "40_salidas", "intermedios", "categoria_rbd.parquet")
++  ))
++  quitar <- cat_rbd$nivel == "media" & cat_rbd$anio == 2026L & cat_rbd$categoria == "ALTO"
++  stopifnot("Escenario: no hay filas en Alto que quitar en Educacion Media 2026" = any(quitar))
++  arrow::write_parquet(cat_rbd[!quitar, ], ruta_cat)
+ 
+   # Corre un script con here::here() apuntando a la copia, en su propio entorno.
+   raiz <- function(...) file.path(tmp, ...)
+diff --git a/tests/test_base_nacional_2026.R b/tests/test_base_nacional_2026.R
+new file mode 100644
+index 0000000..3aa8df0
+--- /dev/null
++++ b/tests/test_base_nacional_2026.R
+@@ -0,0 +1,101 @@
++# =============================================================================
++# test_base_nacional_2026.R - La Categoria 2026 publicada contra sus fuentes
++# -----------------------------------------------------------------------------
++# Compara, por RBD y nivel, la Categoria de Desempeno 2026 que viaja dentro de
++# docs/index.html (bloque rbd del JSON embebido) con:
++#   1. las dos bases nacionales de la Agencia (20_insumos/cdb_2026.xlsx y
++#      cdm_2026.xlsx): mismas filas y misma categoria y motivo;
++#   2. las fichas del portal de la Agencia recopiladas en las sesiones 34 y 36
++#      para la Region de Valparaiso (_archivo/20261229/20_insumos/).
++# La traduccion de etiquetas se escribe aqui, sin usar 10_utils/10_categoria.R:
++# es otro camino que el del pipeline. Pendiente #22, sesion 37.
++# Insumos : docs/index.html, las dos bases y los dos archivos de fichas.
++# Salidas : ninguna.
++# Uso     : Rscript --no-init-file tests/test_base_nacional_2026.R [<html>]
++#           (desde la raiz; codigo 0 y "=== BASE NACIONAL 2026 OK" si pasa). Con
++#           <html>, compara ese archivo en vez de docs/index.html (calibracion).
++# =============================================================================
++
++source(here::here("10_utils", "10_locale.R"))
++asegurar_locale_utf8("test_base_nacional_2026")
++
++local({
++  args <- commandArgs(TRUE)
++  ruta_html <- if (length(args) >= 1) args[1] else here::here("docs", "index.html")
++
++  # Etiqueta de la fuente -> "categoria|motivo", sin tildes ni encabezado.
++  TRADUCE <- c(
++    "ALTO" = "ALTO|", "MEDIO" = "MEDIO|", "MEDIO-BAJO" = "MEDIO-BAJO|",
++    "MEDIO-BAJO PROVISORIO (NUEVO)" = "MEDIO-BAJO|", "INSUFICIENTE" = "INSUFICIENTE|",
++    "SIN CATEGORIA POR TAMANO" = "s/i|baja_matricula",
++    "SIN CATEGORIA POR DATOS FALTANTES" = "s/i|falta_informacion"
++  )
++  traducir <- function(x, origen) {
++    k <- trimws(chartr("\u{00C1}\u{00C9}\u{00CD}\u{00D3}\u{00DA}\u{00D1}", "AEIOUN", x))
++    k <- sub("CATEGORIA DE DESEMPENO ", "", k, fixed = TRUE)
++    r <- unname(TRADUCE[k])
++    if (anyNA(r)) stop(origen, ": etiqueta sin traduccion: ", k[is.na(r)][1], call. = FALSE)
++    r
++  }
++
++  # Publicado: el JSON embebido.
++  html <- readLines(ruta_html, warn = FALSE, encoding = "UTF-8")
++  linea <- grep('Uint8Array.from(atob("', html, fixed = TRUE, value = TRUE)
++  if (length(linea) != 1) stop("No se encontro el JSON embebido en el HTML.", call. = FALSE)
++  b64 <- sub('.*atob\\("([^"]*)"\\).*', "\\1", linea)
++  js <- rawToChar(memDecompress(jsonlite::base64_dec(b64), type = "gzip"))
++  Encoding(js) <- "UTF-8"
++  r <- jsonlite::fromJSON(js, simplifyVector = TRUE)$rbd
++  en <- r$anio == 2026L
++  pub <- stats::setNames(
++    paste0(r$categoria[en], "|", ifelse(is.na(r$motivo[en]), "", r$motivo[en])),
++    paste(r$rbd[en], r$nivel[en])
++  )
++  if (length(pub) == 0 || anyDuplicated(names(pub))) {
++    stop("El HTML no trae 2026, o repite un RBD y nivel.", call. = FALSE)
++  }
++
++  # 1. Bases nacionales: igualdad completa.
++  leer_base <- function(archivo, nivel) {
++    d <- readxl::read_excel(here::here("20_insumos", archivo), col_types = "text")
++    names(d) <- toupper(names(d))
++    col <- grep("^CATEGORIA", names(d))
++    if (length(col) != 1 || !"RBD" %in% names(d)) stop(archivo, ": columnas inesperadas.", call. = FALSE)
++    stats::setNames(traducir(d[[col]], archivo), paste(d$RBD, nivel))
++  }
++  base <- c(leer_base("cdb_2026.xlsx", "basica"), leer_base("cdm_2026.xlsx", "media"))
++  if (anyDuplicated(names(base))) stop("Las bases repiten un RBD.", call. = FALSE)
++  sobran <- setdiff(names(pub), names(base)); faltan <- setdiff(names(base), names(pub))
++  dif <- names(base)[names(base) %in% names(pub) & base != pub[names(base)]]
++  if (length(sobran) + length(faltan) + length(dif) > 0) {
++    stop(sprintf("Bases nacionales: %d filas publicadas de mas, %d de menos y %d con otra categoria.",
++                 length(sobran), length(faltan), length(dif)), call. = FALSE)
++  }
++
++  # 2. Fichas del portal: toda ficha con 2026 esta en lo publicado, igual.
++  dir_f <- here::here("_archivo", "20261229", "20_insumos")
++  archivos <- list.files(dir_f, pattern = "_portal_cd_2026_.*\\.tsv$", full.names = TRUE)
++  if (length(archivos) != 2) stop("Faltan los dos archivos de fichas archivados.", call. = FALSE)
++  ln <- unlist(lapply(archivos, readLines, encoding = "UTF-8", warn = FALSE))
++  ln <- ln[nzchar(ln)]
++  rbd <- sub("\t.*$", "", ln)
++  fichas <- character(0)
++  for (nv in c(basica = "basica", media = "media")) {
++    seg <- if (nv == "basica") sub("^.*\\|\\| B:(.*) \\|\\| M:.*$", "\\1", ln) else
++      sub("^.*\\|\\| M:(.*) \\|\\| X:.*$", "\\1", ln)
++    con <- grepl("(^|;)2026=", seg)
++    et <- sub("^(.*;)?2026=([^;]*).*$", "\\2", seg[con])
++    ok <- trimws(et) != "SIN INFORMACI\u{00D3}N"
++    fichas <- c(fichas, stats::setNames(traducir(et[ok], "fichas"), paste(rbd[con][ok], nv)))
++  }
++  iguales <- fichas == pub[names(fichas)]
++  if (length(fichas) == 0 || anyNA(iguales) || !all(iguales)) {
++    stop(sprintf("Fichas del portal: %d de %d distintas o ausentes de lo publicado.",
++                 sum(is.na(iguales) | !iguales), length(fichas)), call. = FALSE)
++  }
++
++  cat(sprintf(
++    "=== BASE NACIONAL 2026 OK: %d filas publicadas iguales a las bases (basica %d, media %d); %d fichas del portal iguales ===\n",
++    length(pub), sum(endsWith(names(base), " basica")), sum(endsWith(names(base), " media")), length(fichas)
++  ))
++})
+diff --git a/tests/test_categoria.R b/tests/test_categoria.R
+index e0c14de..011deb5 100644
+--- a/tests/test_categoria.R
++++ b/tests/test_categoria.R
+@@ -2,8 +2,9 @@
+ # test_categoria.R - Normalizacion de las etiquetas de Categoria de Desempeno
+ # -----------------------------------------------------------------------------
+ # Prueba normalizar_categoria() de 10_utils/10_categoria.R (#22, sesion 36):
+-# las etiquetas historicas de las bases de la Agencia, las del portal y las de
+-# los archivos de la DEP se traducen a la categoria y el motivo esperados, con
++# las etiquetas historicas de las bases de la Agencia, las de la base nacional
++# 2026 (con su encabezado fijo), las del portal y las de los archivos de la DEP
++# se traducen a la categoria y el motivo esperados, con
+ # tolerancia de forma (mayusculas, tildes, espacios y guiones), y toda etiqueta
+ # fuera de la lista cerrada detiene con su conteo. No lee datos del repositorio.
+ # Insumos : 10_utils/10_categoria.R (o el archivo que se pase como argumento).
+@@ -37,23 +38,32 @@ local({
+       "Alto", "Medio", "Medio-Bajo", "Medio-Bajo (nuevo)", "Insuficiente",
+       "Sin categor\u{00ED}a: baja matr\u{00ED}cula", "Sin categor\u{00ED}a: falta de informaci\u{00F3}n",
+       # Tolerancia de forma: espacios, guion tipografico y espacio duro
+-      "  medio  -  bajo ", "MEDIO\u{2013}BAJO", "SIN\u{00A0}CATEGORIA:  BAJA MATRICULA"
++      "  medio  -  bajo ", "MEDIO\u{2013}BAJO", "SIN\u{00A0}CATEGORIA:  BAJA MATRICULA",
++      # Base nacional 2026: las siete etiquetas, con su encabezado fijo
++      "CATEGOR\u{00CD}A DE DESEMPE\u{00D1}O ALTO", "CATEGOR\u{00CD}A DE DESEMPE\u{00D1}O MEDIO",
++      "CATEGOR\u{00CD}A DE DESEMPE\u{00D1}O MEDIO-BAJO",
++      "CATEGOR\u{00CD}A DE DESEMPE\u{00D1}O MEDIO-BAJO PROVISORIO (NUEVO)",
++      "CATEGOR\u{00CD}A DE DESEMPE\u{00D1}O INSUFICIENTE",
++      "CATEGOR\u{00CD}A DE DESEMPE\u{00D1}O SIN CATEGOR\u{00CD}A POR TAMA\u{00D1}O",
++      "CATEGOR\u{00CD}A DE DESEMPE\u{00D1}O SIN CATEGOR\u{00CD}A POR DATOS FALTANTES"
+     ),
+     categoria = c(
+       "ALTO", "MEDIO", "MEDIO-BAJO", "MEDIO-BAJO", "INSUFICIENTE", "s/i", "s/i",
+       "s/i", "s/i", "s/i", "MEDIO-BAJO", "MEDIO",
+       "ALTO", "MEDIO", "MEDIO-BAJO", "MEDIO-BAJO", "INSUFICIENTE", "s/i", "s/i",
+-      "MEDIO-BAJO", "MEDIO-BAJO", "s/i"
++      "MEDIO-BAJO", "MEDIO-BAJO", "s/i",
++      "ALTO", "MEDIO", "MEDIO-BAJO", "MEDIO-BAJO", "INSUFICIENTE", "s/i", "s/i"
+     ),
+     motivo = c(
+       NA, NA, NA, NA, NA, "baja_matricula", "falta_informacion",
+       "baja_matricula", "baja_matricula", "falta_informacion", NA, NA,
+       NA, NA, NA, NA, NA, "baja_matricula", "falta_informacion",
+-      NA, NA, "baja_matricula"
++      NA, NA, "baja_matricula",
++      NA, NA, NA, NA, NA, "baja_matricula", "falta_informacion"
+     ),
+     stringsAsFactors = FALSE
+   )
+-  stopifnot(nrow(casos) == 22L)
++  stopifnot(nrow(casos) == 29L)
+ 
+   for (i in seq_len(nrow(casos))) {
+     r <- tryCatch(normalizar(casos$entrada[i]), error = function(e) conditionMessage(e))
+@@ -79,6 +89,8 @@ local({
+     "Sin categor\u{00ED}a",            # DEP 2026: sin motivo
+     "No est\u{00E1} en base 2026",     # DEP
+     "MEDIO BAJO",                      # sin guion: no observada
++    "CATEGOR\u{00CD}A DE DESEMPE\u{00D1}O",             # encabezado sin etiqueta
++    "CATEGOR\u{00CD}A DE DESEMPE\u{00D1}O MUY ALTO",    # encabezado con etiqueta nueva
+     "ALTO*", "", NA
+   )
+   for (d in desconocidas) {
+diff --git a/tests/test_cobertura_vacia.R b/tests/test_cobertura_parcial.R
+similarity index 55%
+rename from tests/test_cobertura_vacia.R
+rename to tests/test_cobertura_parcial.R
+index 9587d6f..96ee295 100644
+--- a/tests/test_cobertura_vacia.R
++++ b/tests/test_cobertura_parcial.R
+@@ -1,31 +1,34 @@
+ # =============================================================================
+-# test_cobertura_vacia.R - Pasos 32 y 33 con COBERTURA_PARCIAL vacia
++# test_cobertura_parcial.R - Pasos 32 y 33 con un anio de cobertura parcial
+ # -----------------------------------------------------------------------------
+-# Prueba la ruta que usara la ingesta de la base nacional 2026 (#22, D-S34-1):
+-# mover 2026 a ANIO_VIGENTE_NACIONAL y vaciar COBERTURA_PARCIAL. Corre los
+-# pasos 32 y 33 sobre una copia de los insumos en un temporal, con esos dos
+-# cambios en una copia de 10_configuracion.R, sin tocar 40_salidas/ ni docs/
+-# del repositorio. Requiere el pipeline corrido (lee los parquet de
+-# 40_salidas/intermedios/). Pendiente #24, sesion 35.
++# Desde la base nacional 2026 (sesion 37) COBERTURA_PARCIAL esta vacia y el
++# pipeline no ejerce la cobertura parcial (D-S33-9), que hara falta si la
++# Agencia vuelve a publicar un anio por partes. Esta prueba la ejerce: corre los
++# pasos 32 y 33 sobre una copia de los insumos en un temporal, con 2019 como
++# vigente nacional y 2026 cubierto solo para Costa Central en una copia de
++# 10_configuracion.R, sin tocar 40_salidas/ ni docs/ del repositorio. Requiere
++# el pipeline corrido (lee los parquet de 40_salidas/intermedios/). Reemplaza a
++# test_cobertura_vacia.R (sesion 35), que probaba la configuracion que hoy es la
++# del proyecto.
+ # Insumos : 10_utils/, 30_procesamiento/32_agregar_territorial.R,
+ #           30_procesamiento/33_generar_html.R y 33_motor_template.html,
+ #           20_insumos/matricula_rbd_ense.parquet y los seis parquet de
+ #           40_salidas/intermedios/.
+ # Salidas : ninguna en el repositorio; el temporal se borra al terminar.
+-# Uso     : Rscript --no-init-file tests/test_cobertura_vacia.R [<carpeta>]
+-#           (desde la raiz; codigo 0 y "=== COBERTURA VACIA OK" si pasa). Con
++# Uso     : Rscript --no-init-file tests/test_cobertura_parcial.R [<carpeta>]
++#           (desde la raiz; codigo 0 y "=== COBERTURA PARCIAL OK" si pasa). Con
+ #           <carpeta>, toma de ahi los pasos 32 y 33 y la plantilla en vez de
+ #           30_procesamiento/ (calibracion con una version anterior del paso 32).
+ # =============================================================================
+ 
+ source(here::here("10_utils", "10_locale.R"))
+-asegurar_locale_utf8("test_cobertura_vacia")
++asegurar_locale_utf8("test_cobertura_parcial")
+ 
+ local({
+   raiz_repo <- here::here()
+   args <- commandArgs(TRUE)
+   dir_pasos <- if (length(args) >= 1) args[1] else file.path(raiz_repo, "30_procesamiento")
+-  tmp <- tempfile("cobertura_vacia_")
++  tmp <- tempfile("cobertura_parcial_")
+   on.exit(unlink(tmp, recursive = TRUE), add = TRUE)
+ 
+   # Copia minima del repositorio: utilidades, los dos pasos y sus insumos.
+@@ -46,9 +49,9 @@ local({
+               file.path(tmp, "20_insumos")),
+     file.copy(parquets, file.path(tmp, "40_salidas", "intermedios"))
+   )
+-  # La copia de la configuracion termina como quedara con la base nacional
+-  # (D-S34-1): 2026 como vigente nacional y la lista vacia.
+-  cat("\nANIO_VIGENTE_NACIONAL <- 2026L\nCOBERTURA_PARCIAL <- list()\n",
++  # La copia de la configuracion termina con un anio parcial: 2019 como vigente
++  # nacional y 2026 solo para Costa Central (503).
++  cat("\nANIO_VIGENTE_NACIONAL <- 2019L\nCOBERTURA_PARCIAL <- list(\"2026\" = c(\"503\"))\n",
+       file = file.path(tmp, "10_utils", "10_configuracion.R"), append = TRUE)
+ 
+   # Corre un paso con here::here() apuntando a la copia.
+@@ -67,28 +70,40 @@ local({
+   }
+ 
+   e32 <- tryCatch(correr("32_agregar_territorial.R"), error = function(e) {
+-    stop("Paso 32 con COBERTURA_PARCIAL vacia: ", conditionMessage(e), call. = FALSE)
++    stop("Paso 32 con un anio parcial: ", conditionMessage(e), call. = FALSE)
+   })
+-  stopifnot("Paso 32: la copia no tomo la lista vacia" = length(get("COBERTURA_PARCIAL", envir = e32)) == 0)
++  stopifnot("Paso 32: la copia no tomo la lista" =
++              identical(names(get("COBERTURA_PARCIAL", envir = e32)), "2026"))
+   ter <- arrow::read_parquet(raiz("40_salidas", "intermedios", "categoria_territorial.parquet"))
+-  # Sin cobertura parcial, cada anio de categoria_rbd tiene su celda nacional.
++  en_2026 <- unique(ter[ter$anio == 2026L, c("tipo_entidad", "cod_entidad")])
+   anios_rbd <- sort(unique(as.integer(e32$df_cat$anio)))
+   anios_nac <- sort(unique(as.integer(ter$anio[ter$tipo_entidad == "nacional"])))
+-  stopifnot("Paso 32: falta la celda nacional de algun anio" = identical(anios_rbd, anios_nac))
++  stopifnot(
++    "Escenario: los datos no traen 2026" = 2026L %in% anios_rbd,
++    "Paso 32: 2026 tiene celdas fuera del SLEP declarado" =
++      nrow(en_2026) == 1L && en_2026$tipo_entidad == "slep" && en_2026$cod_entidad == "503",
++    "Paso 32: los anios con celda nacional no son los no parciales" =
++      identical(anios_nac, setdiff(anios_rbd, 2026L))
++  )
+ 
+   e33 <- tryCatch(correr("33_generar_html.R"), error = function(e) {
+-    stop("Paso 33 con COBERTURA_PARCIAL vacia: ", conditionMessage(e), call. = FALSE)
++    stop("Paso 33 con un anio parcial: ", conditionMessage(e), call. = FALSE)
+   })
++  rbd_503 <- as.character(e33$df_slep$rbd[as.character(e33$df_slep$cod_slep) == "503"])
++  filas_503 <- unique(e33$df_rbd[e33$df_rbd$anio == 2026L &
++                                   as.character(e33$df_rbd$rbd) %in% rbd_503, c("rbd", "nivel")])
+   stopifnot(
+-    "Paso 33: meta.cobertura_parcial no esta vacia" = length(e33$meta$cobertura_parcial) == 0,
++    "Paso 33: meta.cobertura_parcial no declara 2026 para 503" =
++      length(e33$meta$cobertura_parcial) == 1L &&
++        identical(as.character(unlist(e33$meta$cobertura_parcial[[1]]$cod_slep)), "503"),
+     "Paso 33: no escribio el motor" = file.exists(raiz("docs", "index.html")),
+-    "Paso 33: el anio vigente nacional no es 2026" = identical(e33$meta$anio_vigente, 2026L),
+-    # Con 2026 nacional, las alertas cubren todo rbd x nivel con fila en 2026.
+-    "Paso 33: las alertas no cubren todo 2026" =
+-      nrow(e33$df_alertas) == nrow(unique(e33$df_rbd[e33$df_rbd$anio == 2026L, c("rbd", "nivel")]))
++    "Paso 33: el anio vigente nacional no es 2019" = identical(e33$meta$anio_vigente, 2019L),
++    # Las alertas de un anio parcial cubren solo a los RBD del SLEP declarado.
++    "Paso 33: las alertas no son las de Costa Central" =
++      nrow(filas_503) > 0L && nrow(e33$df_alertas) == nrow(filas_503)
+   )
+   cat(sprintf(
+-    "=== COBERTURA VACIA OK: pasos 32 y 33 con 2026 nacional y sin cobertura parcial; celdas nacionales en %d anios; alertas %d filas ===\n",
++    "=== COBERTURA PARCIAL OK: pasos 32 y 33 con 2026 solo en Costa Central; celdas nacionales en %d anios; alertas %d filas ===\n",
+     length(anios_nac), nrow(e33$df_alertas)
+   ))
+ })
+diff --git a/tests/test_postergaciones.R b/tests/test_postergaciones.R
+new file mode 100644
+index 0000000..b529e10
+--- /dev/null
++++ b/tests/test_postergaciones.R
+@@ -0,0 +1,150 @@
++# =============================================================================
++# test_postergaciones.R - Comunas que entran a cada SLEP (paso 30)
++# -----------------------------------------------------------------------------
++# Corre el paso 30 en una copia, con sus constantes e insumos cambiados, y
++# comprueba que comunas quedan en el catalogo de SLEP en cinco casos:
++#   1. hoy: las comunas de 20261229_postergaciones_traspaso_slep.csv no estan en
++#      ningun SLEP, sus establecimientos siguen en el catalogo nacional, y el
++#      resto es lo que dice la planilla (recalculado aqui);
++#   2. planilla al dia (ya no trae el anio anotado): el paso se detiene y nombra
++#      la comuna;
++#   3. fila sin fuente: el paso se detiene;
++#   4. ANIO_EN_CURSO en 2027 (#29): entran los SLEP de 2028, las postergadas
++#      siguen fuera y ningun SLEP queda con dos anios de traspaso;
++#   5. directorio 2027 al 30 de abril (#35): las comunas de julio, todavia
++#      municipales, siguen en su SLEP.
++# Pendientes #34, #35 y #29, sesion 37.
++# Insumos : 10_utils/, 30_procesamiento/30_construir_auxiliares.R y
++#           20_insumos/auxiliares/.
++# Salidas : ninguna en el repositorio; el temporal se borra al terminar.
++# Uso     : Rscript --no-init-file tests/test_postergaciones.R [<paso 30>]
++#           (desde la raiz; codigo 0 y "=== POSTERGACIONES OK" si pasa). Con
++#           <paso 30>, usa esa version del paso (calibracion).
++# =============================================================================
++
++source(here::here("10_utils", "10_locale.R"))
++asegurar_locale_utf8("test_postergaciones")
++
++local({
++  args <- commandArgs(TRUE)
++  paso <- if (length(args) >= 1) args[1] else
++    here::here("30_procesamiento", "30_construir_auxiliares.R")
++  tmp <- tempfile("postergaciones_")
++  on.exit(unlink(tmp, recursive = TRUE), add = TRUE)
++  for (d in c("10_utils", "20_insumos/auxiliares", "40_salidas/intermedios")) {
++    dir.create(file.path(tmp, d), recursive = TRUE, showWarnings = FALSE)
++  }
++  POST <- "20261229_postergaciones_traspaso_slep.csv"
++  DIRE <- "directorio_oficial_ee_publico.csv"
++  PLAN <- "20261126_directorio_slep_total_comuna.xlsx"
++  aux <- function(f) here::here("20_insumos", "auxiliares", f)
++  stopifnot(
++    file.copy(here::here("10_utils", c("10_configuracion.R", "10_locale.R")), file.path(tmp, "10_utils")),
++    file.copy(aux(c(PLAN, POST, DIRE, "caracterizacion_establecimientos.xlsx")),
++              file.path(tmp, "20_insumos", "auxiliares"))
++  )
++  raiz <- function(...) file.path(tmp, ...)
++  txt0 <- readLines(paso, encoding = "UTF-8", warn = FALSE)
++  txt0 <- gsub("here::here(", "raiz(", txt0, fixed = TRUE)
++  txt0 <- sub("^library\\(here\\)$", "", txt0)
++  txt0 <- sub("source\\((raiz\\([^)]*\\))\\)", "source(\\1, local = TRUE)", txt0)
++  txt0 <- gsub("fs::path_rel\\(([a-z_]+), raiz\\(\\)\\)", "basename(\\1)", txt0)
++
++  # Corre el paso con otras constantes; devuelve los catalogos o el error.
++  correr <- function(directorio = NULL, en_curso = NULL) {
++    txt <- txt0
++    poner <- function(txt, nombre, valor) {
++      i <- grep(paste0("^", nombre, " <- "), txt)
++      stopifnot("La constante no esta una sola vez en el paso 30" = length(i) == 1)
++      txt[i] <- sprintf("%s <- %dL", nombre, valor)
++      txt
++    }
++    if (!is.null(directorio)) txt <- poner(txt, "ANIO_DATOS_VIGENTE", directorio)
++    if (!is.null(en_curso)) txt <- poner(txt, "ANIO_EN_CURSO", en_curso)
++    env <- new.env(parent = globalenv())
++    env$raiz <- raiz
++    tryCatch({
++      suppressWarnings(suppressMessages(eval(parse(text = txt, encoding = "UTF-8"), envir = env)))
++      list(sleps = env$df_sleps, estab = env$df_establecimientos)
++    }, error = function(e) conditionMessage(e))
++  }
++  falla <- function(caso, que) stop(sprintf("Caso %d: %s.", caso, que), call. = FALSE)
++
++  post <- utils::read.csv2(aux(POST), colClasses = "character", encoding = "UTF-8")
++  # Las comunas que hoy deben estar en el archivo, escritas aparte: una fila que
++  # se pierde o se agrega tiene que cambiar tambien aqui, con su decision.
++  CINCO <- c("2102", "2103", "6115", "13120", "13605")
++  if (!setequal(post$cod_com_rbd, CINCO)) falla(1, "las comunas del archivo no son las de la decision del 2026-12-29")
++  plan <- readxl::read_excel(aux(PLAN), sheet = "Sheet 1", col_types = "text")
++  plan$anio <- as.integer(substr(plan$agno_mes_traspaso_educ, 1, 4))
++  plan$mes <- as.integer(substring(plan$agno_mes_traspaso_educ, 6))
++  dire <- readLines(aux(DIRE), encoding = "UTF-8", warn = FALSE)
++  d <- utils::read.csv2(text = dire, colClasses = "character", check.names = FALSE)
++  names(d)[1] <- sub("^\\W+", "", names(d)[1])
++  op <- d$ESTADO_ESTAB == "1" & d$MATRICULA == "1"
++  # Pares SLEP y comuna que deben quedar, recalculados desde la planilla.
++  pares <- function(hasta) {
++    p <- plan[plan$anio <= hasta & !plan$cod_com_rbd %in% post$cod_com_rbd, ]
++    p <- p[p$cod_com_rbd %in% d$COD_COM_RBD[op & d$COD_DEPE %in% c("1", "2", "6")], ]
++    sort(unique(paste(p$cod_slep, p$cod_com_rbd)))
++  }
++  obtenidos <- function(r) sort(unique(paste(r$sleps$cod_slep, r$sleps$cod_com_rbd)))
++
++  # 1. Hoy.
++  r1 <- correr()
++  if (is.character(r1)) falla(1, r1)
++  en_curso <- as.integer(sub("^ANIO_EN_CURSO <- ([0-9]+)L.*$", "\\1",
++                             grep("^ANIO_EN_CURSO <- ", txt0, value = TRUE)))
++  rbd_post <- d$RBD[op & d$COD_COM_RBD %in% post$cod_com_rbd & d$COD_DEPE %in% c("1", "2")]
++  if (any(r1$sleps$cod_com_rbd %in% post$cod_com_rbd)) falla(1, "una comuna que postergo esta en un SLEP")
++  if (length(rbd_post) == 0 || !all(rbd_post %in% r1$estab$rbd)) falla(1, "faltan sus establecimientos en el catalogo nacional")
++  if (!identical(obtenidos(r1), pares(en_curso + 1L))) falla(1, "los pares SLEP y comuna no son los de la planilla")
++  n1 <- length(unique(r1$sleps$cod_com_rbd[r1$sleps$anio_traspaso == en_curso + 1L]))
++
++  # 2. La planilla ya no trae el anio anotado.
++  ruta_post <- raiz("20_insumos", "auxiliares", POST)
++  original <- readLines(ruta_post, encoding = "UTF-8", warn = FALSE)
++  escribir <- function(ruta, x) { con <- file(ruta, "wb"); writeBin(charToRaw(enc2utf8(paste0(paste(x, collapse = "\n"), "\n"))), con); close(con) }
++  escribir(ruta_post, sub(";2027-1;", ";2026-1;", original, fixed = TRUE))
++  r2 <- correr()
++  if (!is.character(r2) || !grepl("revisala y retirala", r2, fixed = TRUE) || !grepl(post$nom_comuna[1], r2, fixed = TRUE)) {
++    falla(2, "no se detuvo, o no nombro la comuna")
++  }
++
++  # 3. Una fila sin fuente.
++  escribir(ruta_post, c(original[1], sub(";https?://[^;]*;", ";;", original[2]), original[-(1:2)]))
++  r3 <- correr()
++  if (!is.character(r3) || !grepl("celda vacia", r3, fixed = TRUE)) falla(3, "no se detuvo con una fila sin fuente")
++  escribir(ruta_post, original)
++
++  # 4. Enero de 2027.
++  r4 <- correr(en_curso = 2027L)
++  if (is.character(r4)) falla(4, r4)
++  if (!identical(obtenidos(r4), pares(2028L))) falla(4, "los pares SLEP y comuna no son los de la planilla hasta 2028")
++  por_slep <- unique(r4$sleps[, c("cod_slep", "anio_traspaso")])
++  if (anyDuplicated(por_slep$cod_slep)) falla(4, "un SLEP queda con dos anios de traspaso")
++  n4 <- length(unique(por_slep$cod_slep[por_slep$anio_traspaso == 2028L]))
++
++  # 5. Directorio 2027: lo traspasado hasta abril figura como Servicio Local (6);
++  #    lo de julio sigue municipal.
++  hasta_abril <- plan$cod_com_rbd[(plan$anio < 2027L | (plan$anio == 2027L & plan$mes <= 4L)) &
++                                    !plan$cod_com_rbd %in% post$cod_com_rbd]
++  julio <- plan$cod_com_rbd[plan$anio == 2027L & plan$mes > 4L]
++  campos <- strsplit(dire, ";", fixed = TRUE)
++  j_dep <- match("COD_DEPE", campos[[1]])
++  cambiar <- c(FALSE, d$COD_COM_RBD %in% hasta_abril & d$COD_DEPE %in% c("1", "2"))
++  stopifnot("El directorio no se leyo completo" = length(cambiar) == length(dire), "Sin COD_DEPE" = !is.na(j_dep))
++  dire5 <- dire
++  dire5[cambiar] <- vapply(campos[cambiar], function(x) { x[j_dep] <- "6"; paste(x, collapse = ";") }, character(1))
++  escribir(raiz("20_insumos", "auxiliares", DIRE), dire5)
++  r5 <- correr(directorio = 2027L, en_curso = 2027L)
++  if (is.character(r5)) falla(5, r5)
++  rbd_julio <- d$RBD[op & d$COD_COM_RBD %in% julio & d$COD_DEPE %in% c("1", "2")]
++  if (length(rbd_julio) == 0 || !all(rbd_julio %in% r5$sleps$rbd)) falla(5, "faltan establecimientos de los traspasos de julio")
++  if (any(r5$sleps$cod_com_rbd %in% post$cod_com_rbd)) falla(5, "una comuna que postergo esta en un SLEP")
++
++  cat(sprintf(
++    "=== POSTERGACIONES OK: %d comunas fuera de los SLEP con %d establecimientos; %d comunas con traspaso %d; en 2027 entran %d SLEP; %d establecimientos de julio conservados ===\n",
++    nrow(post), length(unique(rbd_post)), n1, en_curso + 1L, n4, length(unique(rbd_julio))
++  ))
++})
