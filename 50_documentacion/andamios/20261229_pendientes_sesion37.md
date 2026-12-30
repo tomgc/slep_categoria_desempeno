@@ -173,3 +173,11 @@ Encargo `20261230_criterios_y_nombres`, publicado en `6c97bff`.
 ## #40: aprobado por el titular (2026-12-30)
 
 «Nunca ha superado Medio-Bajo» reemplaza a «Siempre en Medio-Bajo». La regla, la medición y lo que cambia están en `activa/decisiones/20261230_decision_criterios_avances_y_alertas.md`. Se instala con el encargo `20261230_nunca_supero_medio_bajo`.
+
+## #40: instalado y publicado (2026-12-30)
+
+Encargo `20261230_nunca_supero_medio_bajo`, publicado en `f566d6f`. La página servida por el sitio es igual a `docs/index.html`.
+
+## #31: aprobado por el titular (2026-12-30)
+
+Los puntos medios y las rayas largas que quedaban en la cabecera, la tarjeta de cada establecimiento y «Comparar territorios» pasan a comas, paréntesis o dos puntos. Decisión: `activa/decisiones/20261230_decision_separadores_y_palabras_completas.md`; maqueta: `20261230_maqueta_separadores.png`. Se instala con el encargo `20261230_separadores`.
