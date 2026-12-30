@@ -1,0 +1,8 @@
+# Entorno del encargo: la máquina con Windows. `~` abre una expresión regular; `*` pide solo que exista.
+sistema: windows
+r_version: ~^4\.5\.
+bash_en_path: *
+git: *
+var.HERRAMIENTAS_DEV_PATH: valida
+var.CLAUDE_CODE_EFFORT_LEVEL: ausente
+var.CLAUDE_CODE_SUBAGENT_MODEL: ausente
