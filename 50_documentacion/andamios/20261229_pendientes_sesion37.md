@@ -16,13 +16,13 @@ Registrados el 2026-12-29, al abrir la sesión, y actualizados el mismo día con
 
 | Comuna | Código | SLEP | Año en la planilla | Año correcto | Establecimientos en el motor |
 |---|---|---|---|---|---|
-| Mejillones | 2102 | Antofagasta (201) | 2027-1 | 2028 | 5 |
-| Sierra Gorda | 2103 | Antofagasta (201) | 2027-1 | 2028 | 2 |
-| Rengo | 6115 | Valle Cachapoal (602) | 2027-1 | 2028 | 27 |
-| Ñuñoa | 13120 | La Quebrada (1308) | 2027-1 | 2028 | 18 |
-| Peñaflor | 13605 | Talagante (1316) | 2027-1 | 2028 | 13 |
+| Mejillones | 2102 | Antofagasta (201) | 2027-1 | 2035-1 | 5 |
+| Sierra Gorda | 2103 | Antofagasta (201) | 2027-1 | 2035-1 | 2 |
+| Rengo | 6115 | Valle Cachapoal (602) | 2027-1 | 2035-1 | 27 |
+| Ñuñoa | 13120 | La Quebrada (1308) | 2027-1 | 2035-1 | 18 |
+| Peñaflor | 13605 | Talagante (1316) | 2027-1 | 2035-1 | 13 |
 
-El año 2028 es el primero posible, no una fecha segura (se revisa cada año, con tope en 2035). Norma: Ley 21.859 (17 de diciembre de 2026) y resolución del Mineduc informada el 21 de diciembre. Fuentes, según la revisión de la sesión 12 de `slep_central_datos` (no se releyeron aquí): <https://www.bcn.cl/leychile/navegar?idNorma=1231832> y <https://www.latercera.com/nacional/noticia/mineduc-ya-tiene-su-veredicto-cinco-municipios-cumplen-los-requisitos-para-aplazar-su-ingreso-a-los-slep/>.
+El valor `2035-1` es el plazo máximo de la ley, no una fecha prevista: la postergación se evalúa cada año y la comuna puede traspasar desde 2028. El titular lo eligió el 2026-12-29 en lugar de 2028, que era el valor de la primera versión del archivo, para usar el mismo en los tres productos. Norma: Ley 21.040, artículo décimo transitorio (leído completo en su texto vigente), modificado por las leyes 21.819 y 21.859, y resolución del Mineduc informada el 21 de diciembre. Fuentes: <https://www.bcn.cl/leychile/navegar?idNorma=1111237&idParte=9853090> y <https://www.latercera.com/nacional/noticia/mineduc-ya-tiene-su-veredicto-cinco-municipios-cumplen-los-requisitos-para-aplazar-su-ingreso-a-los-slep/>.
 
 **Las cifras históricas sí cambian.** El motor agrupa a cada SLEP con sus establecimientos actuales en toda la serie. Sacar las cinco comunas no cambia la categoría de ningún establecimiento, pero sí las distribuciones 2016-2019 de cuatro SLEP y el referente municipal de la vista de trayectorias. Establecimientos con categoría en 2019:
 
@@ -36,7 +36,7 @@ El año 2028 es el primero posible, no una fecha segura (se revisa cada año, co
 
 **Falta confirmar:** Calbuco (38 establecimientos) y Requínoa (10), con postergación rechazada y plazo de apelación hasta el 2026-12-29. Se mantienen con traspaso 2027 mientras no haya otra resolución; se revisan antes de redactar el encargo.
 
-**Forma de la corrección:** un archivo aparte del proyecto con la comuna, el año de la planilla, el año correcto, la norma y la fuente. La planilla no se toca. El paso 30 compara el año de la planilla con el del archivo y se detiene cuando ya no coinciden, para retirar la fila. La regla D-C1 es común a `slep_simce_adecuado` y `slep_idps`: los tres usan el mismo archivo y publican el mismo conjunto de comunas. El md5 del conjunto de SLEP no detecta esta diferencia, porque los nueve SLEP siguen siendo los mismos: hay que comparar SLEP por comuna.
+**Forma de la corrección:** un archivo aparte del proyecto con la comuna, el año de la planilla, el año correcto, la norma y la fuente. La planilla no se toca. El paso 30 compara el año de la planilla con el del archivo y se detiene cuando ya no coinciden, para retirar la fila. La regla D-C1 es común a `slep_simce_adecuado` y `slep_idps`: los tres usan el mismo archivo y publican el mismo conjunto de comunas. El md5 del conjunto de SLEP no detecta esta diferencia, porque los nueve SLEP siguen siendo los mismos: se compara la lista de SLEP, comuna y RBD, con el comando y el valor esperado de `20261229_decision_postergaciones_traspaso.md`.
 
 **Decisión del titular (2026-12-29):** #34 entra en el encargo de #22, aunque cambie las cifras 2016-2019 de esos cuatro SLEP y del referente. `slep_idps` y `slep_simce_adecuado` usan el mismo archivo antes de publicar.
 

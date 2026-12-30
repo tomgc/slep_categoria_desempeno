@@ -257,7 +257,8 @@ message(sprintf(
 #
 # Las postergaciones posteriores a la planilla van en un archivo aparte, que no
 # la modifica: 20261229_postergaciones_traspaso_slep.csv, una fila por comuna,
-# con el anio que traia la planilla, el corregido, la norma y la fuente
+# con el anio y mes que traia la planilla, el corregido (2035-1, el plazo maximo
+# de la ley, como anota la propia planilla a las postergadas), la norma y la fuente
 # (decision 20261229_decision_postergaciones_traspaso.md). Una comuna de ese
 # archivo no se asocia a ningun SLEP mientras su fila exista, aunque su anio
 # corregido caiga en la ventana. Si la planilla deja de traer el anio anotado,
@@ -329,13 +330,15 @@ df_posterg <- readr::read_delim(
   locale = readr::locale(encoding = "UTF-8"), progress = FALSE
 )
 cols_posterg <- c("cod_com_rbd", "nom_comuna", "cod_slep", "agno_mes_planilla",
-                  "agno_corregido", "norma", "fuente", "fecha_consulta")
+                  "agno_mes_corregido", "norma", "fuente", "fecha_consulta")
 stopifnot(
   "Faltan columnas en 20261229_postergaciones_traspaso_slep.csv" =
     all(cols_posterg %in% names(df_posterg)),
   "Postergaciones: celda vacia en una columna obligatoria" =
     !anyNA(df_posterg[, cols_posterg]),
-  "Postergaciones: comuna repetida" = !anyDuplicated(df_posterg$cod_com_rbd)
+  "Postergaciones: comuna repetida" = !anyDuplicated(df_posterg$cod_com_rbd),
+  "Postergaciones: agno_mes_corregido no tiene la forma anio-mes de la planilla" =
+    all(grepl("^[0-9]{4}-[0-9]{1,2}$", df_posterg$agno_mes_corregido))
 )
 cotejo_posterg <- dplyr::left_join(
   df_posterg,

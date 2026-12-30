@@ -75,6 +75,8 @@ local({
   # se pierde o se agrega tiene que cambiar tambien aqui, con su decision.
   CINCO <- c("2102", "2103", "6115", "13120", "13605")
   if (!setequal(post$cod_com_rbd, CINCO)) falla(1, "las comunas del archivo no son las de la decision del 2026-12-29")
+  # Mismo valor que slep_idps y slep_simce_adecuado, que comparten el archivo.
+  if (!all(post$agno_mes_corregido == "2035-1")) falla(1, "el anio corregido no es 2035-1, el de la decision del 2026-12-29")
   plan <- readxl::read_excel(aux(PLAN), sheet = "Sheet 1", col_types = "text")
   plan$anio <- as.integer(substr(plan$agno_mes_traspaso_educ, 1, 4))
   plan$mes <- as.integer(substring(plan$agno_mes_traspaso_educ, 6))

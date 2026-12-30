@@ -28,9 +28,12 @@ año, que es correcto.
    comuna, con el año que traía la planilla, el corregido, la norma, la fuente y la
    fecha de consulta.
 2. **Una comuna que postergó no se asocia a ningún SLEP** mientras su fila exista,
-   aunque su año corregido caiga en la ventana de traspasos. El año 2028 es el
-   primero posible, no una fecha segura: la postergación se revisa cada año, con
-   tope en 2035.
+   sin mirar su año corregido. Ese año es `2035-1` en las cinco: el plazo máximo
+   que fija la Ley 21.040 (artículo décimo transitorio), y la forma en que la
+   planilla ya anota a Zapallar, El Carmen y Santo Domingo. No es una fecha
+   prevista: el Ministerio evalúa la postergación cada año y la comuna puede
+   traspasar antes, desde 2028. El titular lo decidió el 2026-12-29, después de la
+   primera versión de este archivo, que anotaba 2028.
 3. **El archivo avisa cuando sobra.** Si la planilla deja de traer el año anotado,
    el paso 30 se detiene y nombra la comuna. Es una detención y no un aviso, por la
    misma razón que en `20261217_decision_etiquetas_categoria.md`: un aviso se pierde.
@@ -62,29 +65,54 @@ año, que es correcto.
   trayectorias.
 - Siguen siendo nueve los SLEP con traspaso 2027, ahora con 43 comunas en vez de
   48. El md5 del conjunto de códigos no cambia, así que no sirve para comparar esta
-  corrección entre productos: hay que comparar SLEP por comuna.
+  corrección entre productos: se compara la lista de SLEP, comuna y RBD (ver
+  «Comparación entre productos»).
 - **`slep_simce_adecuado` y `slep_idps`** comparten la regla de cartera D-C1 y
   tienen el mismo error. Deben usar el mismo archivo, sin cambiarlo, antes de que
-  se publique cualquiera de los tres.
+  se publique cualquiera de los tres. Esos dos productos aplican el año corregido en
+  vez de excluir la comuna; con `2035-1` el resultado es el mismo hasta que
+  `ANIO_EN_CURSO` llegue a 2034. Con 2028, en cambio, cuatro SLEP quedarían con dos
+  años de traspaso en enero de 2027.
+- **Lugar del archivo.** El traspaso v38 de `slep_simce_adecuado` (D38-5) lo deja
+  para el repositorio común de bases. Mientras no esté ahí, cada producto lleva una
+  copia idéntica, igual que con la planilla.
 - **Enero de 2027 (#29).** Al pasar `ANIO_EN_CURSO` a 2027 entran los doce SLEP con
   traspaso 2028 en la planilla. Las cinco comunas de este archivo siguen fuera y
   ningún SLEP queda con dos años, así que el cambio es esa sola línea. Que esos doce
   SLEP deban mostrarse, con un calendario que la ley permite reprogramar hasta 2030,
   es una decisión del titular y no de esta.
 
+## Comparación entre productos
+
+Los tres pueden publicarse cuando este comando, corrido en la raíz de cada uno
+después de regenerar `sleps_chile.parquet`, da el mismo resultado:
+
+```r
+d <- arrow::read_parquet(here::here("40_salidas", "intermedios", "sleps_chile.parquet"))
+f <- tempfile()
+x <- sort(unique(paste(d$cod_slep, d$cod_com_rbd, d$rbd)), method = "radix")
+writeBin(charToRaw(paste(x, collapse = "\n")), f)
+cat(length(x), unname(tools::md5sum(f)))
+```
+
+Esperado: `2992 07719a36f9949145de8631d4b5ddd2dd` (45 SLEP y 211 comunas; de ellos, 9
+SLEP, 43 comunas y 655 establecimientos con traspaso 2027). Se calculó con los
+insumos de los tres repositorios y coincide con el motor de este proyecto.
+
 ## Por confirmar
 
 - **Calbuco y Requínoa:** el Ministerio rechazó su postergación y podían apelar
   hasta el 2026-12-29. Traspasan el 1 de enero mientras no haya otra resolución. Si
   la hay, se agrega su fila.
-- Las cinco postergaciones se conocen por la prensa y de la Ley 21.859 se leyó un
-  extracto. Cuando se publiquen las resoluciones, se reemplaza la fuente en el
-  archivo.
+- Las cinco postergaciones se conocen por la prensa; el artículo de la ley que las
+  regula se leyó completo en su texto vigente. Cuando se publiquen las
+  resoluciones, se agregan a la fuente del archivo.
 
 ## Alternativas descartadas
 
 - **Corregir la planilla:** es de la Dirección de Educación Pública, y la próxima
   versión borraría la corrección sin que nadie lo notara.
 - **Esperar una planilla al día:** deja publicado un error conocido.
-- **Usar el año corregido como año de traspaso de la comuna:** desde enero de 2027
-  pondría a la comuna otra vez en un SLEP, con una fecha que no es segura.
+- **Anotar 2028, el primer año posible:** es una fecha que nadie ha fijado, y un
+  producto que use el año corregido volvería a poner a la comuna en su SLEP desde
+  enero de 2027.
