@@ -169,3 +169,7 @@ Quienes venían de Medio-Bajo y habían estado antes en Insuficiente pasaron a I
 ## #38 y #39: instalados y publicados (2026-12-30)
 
 Encargo `20261230_criterios_y_nombres`, publicado en `6c97bff`.
+
+## #40: aprobado por el titular (2026-12-30)
+
+«Nunca ha superado Medio-Bajo» reemplaza a «Siempre en Medio-Bajo». La regla, la medición y lo que cambia están en `activa/decisiones/20261230_decision_criterios_avances_y_alertas.md`. Se instala con el encargo `20261230_nunca_supero_medio_bajo`.
