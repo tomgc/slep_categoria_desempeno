@@ -163,3 +163,9 @@ Con la función de `slep_ficha_establecimiento`, que hoy es pieza común del kit
 ## #40: Medio-Bajo con algún Insuficiente antes (2026-12-30, decide el titular)
 
 Quienes venían de Medio-Bajo y habían estado antes en Insuficiente pasaron a Insuficiente en 2026 más que quienes siempre estuvieron en Medio-Bajo (11,9% y 8,6% en básica; 11,2% y 7,8% en media). Los que siguen en Medio-Bajo, 254 filas en el país, no tienen alerta. Falta decidir si van también en seguimiento. Lo encontró la revisión del encargo `20261230_criterios_y_nombres`.
+
+**Precisión del mismo día.** Dentro de ese grupo, el riesgo no es parejo: cayó el 12,6% en básica (42 de 334) y el 11,3% en media (20 de 177) de quienes nunca habían superado Medio-Bajo, y ninguno de los 19 que sí lo habían superado. La propuesta queda en un solo criterio, «Nunca ha superado Medio-Bajo», que reemplaza a «Siempre en Medio-Bajo»: Medio-Bajo en el año vigente, ninguna evaluación anterior sobre Medio-Bajo, 3 anteriores o más y sin ser un avance. Suma 249 filas en el país (137 de básica y 112 de media) y 3 en Costa Central (RBD 1691 en básica; 1674 y 1685 en media).
+
+## #38 y #39: instalados y publicados (2026-12-30)
+
+Encargo `20261230_criterios_y_nombres`, publicado en `6c97bff`.
