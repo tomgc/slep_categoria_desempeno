@@ -1,4 +1,4 @@
-# Contrato público: Categoría de Desempeño por establecimiento (v2)
+# Contrato público: Categoría de Desempeño por establecimiento (v2.1)
 
 ## Archivo
 
@@ -15,14 +15,14 @@
 | `rbd` | character | Rol Base de Datos: identificador único del establecimiento. |
 | `nivel` | character | `"basica"` \| `"media"`. Nunca se mezclan. |
 | `anio` | integer | 2016 a 2019 y 2026. Entre 2020 y 2025 no hubo una nueva categorización. |
-| `categoria` | character | `"ALTO"`, `"MEDIO"`, `"MEDIO-BAJO"`, `"INSUFICIENTE"`, `"s/i"`. **`"s/i"` es un valor de categoría válido** (sin categoría vigente ese año), **no un `NA`**. `"MEDIO-BAJO"` incluye a «Medio-Bajo provisorio», la etiqueta de un establecimiento nuevo en el nivel; el parquet no la distingue. |
+| `categoria` | character | `"ALTO"`, `"MEDIO"`, `"MEDIO-BAJO"`, `"INSUFICIENTE"`, `"s/i"`. **`"s/i"` es un valor de categoría válido** (sin categoría vigente ese año), **no un `NA`**. `"MEDIO-BAJO"` incluye a «Medio-Bajo provisorio», la etiqueta de un establecimiento nuevo en el nivel; la distingue `provisorio`. |
 | `motivo_sin_categoria` | character | `"baja_matricula"` \| `"falta_informacion"` \| `NA`. **Poblado únicamente cuando `categoria == "s/i"`**; `NA` en el resto de las filas. |
+| `provisorio` | logical | `TRUE` si la Agencia etiquetó la categoría como «Medio-Bajo provisorio (nuevo)» o «Medio-Bajo (nuevo)»; `FALSE` en el resto, nunca `NA`. Solo es `TRUE` cuando `categoria == "MEDIO-BAJO"`. No es un resultado (`decisiones/20261230_decision_medio_bajo_provisorio.md`): un consumidor que muestre la categoría de un establecimiento debería decirlo. |
 
 Columnas excluidas del contrato (presentes en el intermedio de origen, no
 expuestas aquí por ser redundantes para un consumidor que ya mantiene su
 propio catálogo territorial, p. ej. vía `slep_minuta_asistencia`): `nom_rbd`,
-`cod_com_rbd`, `cod_reg_rbd`, `cod_depe2`. Tampoco viaja `provisorio`, la marca de
-«Medio-Bajo provisorio» (desde el 2026-12-30): ningún consumidor la pide hoy.
+`cod_com_rbd`, `cod_reg_rbd`, `cod_depe2`.
 
 ## Grano
 
@@ -41,8 +41,7 @@ serie, 2019 y 2026 son evaluaciones seguidas.
 
 Los avances y las alertas del motor no se exportan. Quien los necesite carga las
 reglas de `10_utils/10_alertas.R` (`alertas_de_cortes()`), que son la única fuente,
-y no las reescribe. Este parquet no basta para eso: las reglas piden la columna
-`provisorio`, que está en el intermedio `categoria_rbd.parquet`. El SLEP de
+y no las reescribe; desde la v2.1, este parquet trae las columnas que piden. El SLEP de
 cada establecimiento tampoco viaja aquí: cambia con cada traspaso y cada
 postergación, y su fuente es el catálogo territorial de cada proyecto.
 
@@ -67,8 +66,8 @@ entrada, no como el resultado de esa evaluación.
 
 ## Versionado
 
-- **Nota sin cambio de versión** (2026-12-30): el intermedio de origen suma la
-  columna `provisorio`. El parquet exportado no cambia.
+- **v2.1** (2026-12-30): suma la columna `provisorio`, pedida por
+  `slep_ficha_establecimiento`. Las otras cinco columnas y sus filas no cambian.
 - **v2** (2026-12-29): entra 2026, desde la base nacional de la Agencia. Las
   columnas, sus tipos y las 41.244 filas de 2016 a 2019 no cambian. Un consumidor
   que supone años contiguos, o que 2019 es el último, tiene que revisarlo.

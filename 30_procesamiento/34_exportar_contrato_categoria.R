@@ -9,23 +9,23 @@
 #
 # Insumo:
 #   - 40_salidas/intermedios/categoria_rbd.parquet (interno, producido por
-#     31_leer_normalizar.R; grano rbd x nivel x anio, 10 columnas).
+#     31_leer_normalizar.R; grano rbd x nivel x anio).
 #
 # Salida:
 #   - 40_salidas/categoria_rbd_contrato.parquet (público, fuera de
-#     intermedios/ para distinguir "interno" de "expuesto"). 5 columnas:
-#     rbd, nivel, anio, categoria, motivo_sin_categoria. Se excluyen
-#     nom_rbd, cod_com_rbd, cod_reg_rbd, cod_depe2: redundantes para un
-#     consumidor que ya tiene su propio catálogo territorial (decisión de
-#     alcance del contrato v1, vigente en la v2, ver 50_documentacion/activa/
-#     50_contrato_categoria_desempeno_v2.md), y provisorio, la marca de
-#     "Medio-Bajo provisorio", que ningún consumidor pide.
+#     intermedios/ para distinguir "interno" de "expuesto"). 6 columnas:
+#     rbd, nivel, anio, categoria, motivo_sin_categoria y provisorio, la
+#     marca de "Medio-Bajo provisorio" (v2.1). Se excluyen nom_rbd,
+#     cod_com_rbd, cod_reg_rbd, cod_depe2: redundantes para un consumidor
+#     que ya tiene su propio catálogo territorial (decisión de alcance del
+#     contrato v1, vigente en la v2, ver 50_documentacion/activa/
+#     50_contrato_categoria_desempeno_v2.md).
 #
 # Sin filtrado: el contrato expone las mismas filas del intermedio origen
 # (una fila por rbd x nivel x anio, incluida la categoría "s/i"), solo con
 # menos columnas. El conteo de filas debe coincidir exacto entre ambos.
 #
-# Fecha: 2026-07-04; v2 (2026 nacional), 2026-12-29
+# Fecha: 2026-07-04; v2 (2026 nacional), 2026-12-29; v2.1 (provisorio), 2026-12-30
 # ----------------------------------------------------------------------------
 
 library(here)
@@ -55,7 +55,7 @@ message(sprintf("    %d filas leídas del intermedio.", nrow(df_origen)))
 message("[2] Seleccionando columnas del contrato...")
 
 df_contrato <- df_origen |>
-  dplyr::select(rbd, nivel, anio, categoria, motivo_sin_categoria)
+  dplyr::select(rbd, nivel, anio, categoria, motivo_sin_categoria, provisorio)
 
 
 # ============================================================================
@@ -70,7 +70,11 @@ stopifnot(
   "categoria fuera del dominio esperado" =
     all(df_contrato$categoria %in% CAT_DOMINIO),
   "anio fuera del dominio esperado (2016-2019 y 2026)" =
-    all(df_contrato$anio %in% ANIO_DOMINIO)
+    all(df_contrato$anio %in% ANIO_DOMINIO),
+  "provisorio trae valores ausentes" =
+    is.logical(df_contrato$provisorio) && !anyNA(df_contrato$provisorio),
+  "provisorio marca una categoria que no es MEDIO-BAJO" =
+    all(df_contrato$categoria[df_contrato$provisorio] == "MEDIO-BAJO")
 )
 
 # Sin filtrado: el contrato debe tener exactamente las mismas filas del origen.
@@ -109,6 +113,7 @@ message(sprintf("  Filas exportadas: %d", nrow(df_contrato)))
 message(sprintf("  Columnas:         %s", paste(names(df_contrato), collapse = ", ")))
 message(sprintf("  Categorías:       %s", paste(sort(unique(df_contrato$categoria)), collapse = ", ")))
 message(sprintf("  Años:             %s", paste(sort(unique(df_contrato$anio)), collapse = ", ")))
+message(sprintf("  Provisorios:      %d", sum(df_contrato$provisorio)))
 message("")
 message(sprintf("34_exportar_contrato_categoria.R: OK. Contrato en %s",
                 fs::path_rel(ruta_salida, here::here())))
