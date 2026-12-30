@@ -1,0 +1,12 @@
+auditar_cifras | === AUDITORIA: TODAS LAS FAMILIAS EN VERDE ===
+spot_check_publicado | === SPOT-CHECK OK: 11 celdas de presencia + 2 de ausencia verificadas; transporte completo de 14180 celdas. ===
+test_alertas | === ALERTAS OK: 49 casos + 12 de prioridad + transporte de 10460 filas; 341 en Insuficiente, todos en prioridad critica ===
+test_trayectorias | === TRAYECTORIAS OK: 45 SLEP, 405 filas, referente 9 filas, enlaces 2 ===
+test_base_nacional_2026 | === BASE NACIONAL 2026 OK: 10460 filas publicadas iguales a las bases (basica 7453, media 3007); 1080 fichas del portal iguales ===
+test_postergaciones | === POSTERGACIONES OK: 5 comunas fuera de los SLEP con 65 establecimientos; 43 comunas con traspaso 2027; en 2028 entran 12 SLEP; 285 establecimientos de julio conservados ===
+test_categoria | === CATEGORIA OK: 29 etiquetas reconocidas + 9 desconocidas detenidas ===
+test_auditoria_f3 | === AUDITORIA F3 OK: 1 celdas nacionales en 0 sin discrepancia; discrepancia plantada detectada ===
+test_cobertura_parcial | === COBERTURA PARCIAL OK: pasos 32 y 33 con 2026 solo en Costa Central; celdas nacionales en 4 anios; alertas 73 filas ===
+test_resumenes | === RESUMENES OK: 1054 referencias, 8526 comparaciones, 812 resumenes por territorio y 8861 textos; 11 comprobaciones de uso; 262 provisorios marcados; 1004 filas de avances y alertas ===
+test_provisorios | === PROVISORIOS OK: 9 casos; 272 filas iguales a las bases, 21 del anio vigente; 10460 filas de avances y alertas sin apoyarse en ellas ===
+test_nombres | === NOMBRES OK: 6 casos; 10945 establecimientos, 73 con el nombre del equipo; 2 por revisar en la funcion comun ===
