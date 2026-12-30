@@ -38,7 +38,7 @@ Decisiones metodológicas que gobiernan el diseño:
 
 La metodología oficial de la categoría es canónica para el proyecto: está en
 `50_documentacion/activa/50_metodologia_categoria_desempeno.md`, con las reglas que
-obligan al motor (MT-01 a MT-14). La investigación sobre la categoría está en
+obligan al motor (MT-01 a MT-15). La investigación sobre la categoría está en
 `50_documentacion/activa/50_corpus_evidencia_categoria_desempeno.md`.
 
 ## Cómo correr el pipeline
