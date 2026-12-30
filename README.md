@@ -86,11 +86,13 @@ source(here::here("tests", "test_auditoria_f3.R"))
 source(here::here("tests", "test_cobertura_parcial.R"))
 source(here::here("tests", "test_resumenes.R"))
 source(here::here("tests", "test_provisorios.R"))
+source(here::here("tests", "test_nombres.R"))
 ```
 
 `test_alertas.R` prueba las reglas de la pestaña Avances y alertas (alertas,
 prioridades y avances) con casos fijos y contrasta el bloque de alertas del HTML
-publicado con su recálculo desde el parquet intermedio `categoria_rbd`.
+publicado con su recálculo desde el parquet intermedio `categoria_rbd`. También
+comprueba que todo establecimiento en Insuficiente esté en prioridad crítica.
 `test_trayectorias.R` contrasta las cifras de la vista de trayectorias publicada
 con su recálculo desde los parquet intermedios. `test_base_nacional_2026.R`
 compara, establecimiento por establecimiento, la Categoría 2026 que viaja en el
@@ -103,10 +105,12 @@ la familia F3 de la auditoría. `test_cobertura_parcial.R` corre los pasos 32 y 
 en una copia con un año cubierto solo para un SLEP, la configuración que hará
 falta si la Agencia vuelve a publicar un año por partes. `test_resumenes.R` abre
 la página en un navegador sin ventana (Chrome o Edge) y contrasta con un conteo
-hecho en R las cifras de los dos resúmenes, la comparación con la región y el país
-y el filtro por dependencia. `test_provisorios.R` comprueba que «Medio-Bajo
+hecho en R las cifras de los dos resúmenes, la comparación con la región y el país,
+el filtro por dependencia y las tarjetas, la tabla y el CSV de Avances y alertas. `test_provisorios.R` comprueba que «Medio-Bajo
 provisorio» viaje marcado donde lo traen las bases y que ningún avance ni alerta
-se apoye en esa etiqueta.
+se apoye en esa etiqueta. `test_nombres.R` comprueba que el nombre de cada
+establecimiento publicado sea el que escribe la función común de nombres y que
+ninguno quede en mayúsculas sostenidas.
 
 Conviene que los corras tras cada regeneración del motor (`run_all()` o
 `regenerar_motor()`) y antes de `git push`. Estos scripts **no** son parte de

@@ -1,0 +1,365 @@
+# Listas cerradas de las reglas de nombres (R1 a R15) que usa
+# 10_nombres_canonico.R. La fuente vive en herramientas_dev/compartido/datos/ y se
+# copia IDÉNTICA a 10_utils/ de cada proyecto.
+# Origen: 30_procesamiento/32_reglas_nombres.yml de slep_ficha_establecimiento, en
+# 77c3350. Aprobadas por el titular entre el 2026-11-03 y el 2026-12-29:
+# 20261103_decision_reglas_nombres.md, 20261216_decision_d1_palabras_con_enie.md y
+# 20261223_decision_d1_tildes.md, en ese proyecto. Una palabra nueva se agrega aquí,
+# con la aprobación del titular, y se vuelve a copiar.
+# Algunas palabras de tildes coinciden con una comuna o con parte de su nombre: están
+# como palabras, no como comunas. Todo valor va entre comillas: YAML 1.1 leería y, n u
+# otras palabras cortas como valores lógicos.
+
+# R4: preposiciones y conjunciones en minuscula, salvo como primera palabra.
+# "of" (ingles, E1c): en minuscula salvo como primera palabra; no entra a
+# preposiciones_articulo. "The" y "And" no se tocan.
+preposiciones: ["de", "del", "a", "al", "en", "con", "para", "por", "sin", "y", "e", "o", "u", "su", "sus", "of"]
+
+# R5: un articulo va en minuscula solo si la palabra anterior es una de estas.
+preposiciones_articulo: ["de", "del", "a", "al", "en", "con", "para", "por", "sin"]
+
+# R5: articulos.
+articulos: ["el", "la", "los", "las", "lo"]
+
+# D2 bis: abreviaturas institucionales que se expanden (lista cerrada, sin
+# tildes: las pone el diccionario de abajo). Los titulos de persona (DR.,
+# PROF., SRA., STA., FCO.) y toda abreviatura no listada quedan como estan.
+abreviaturas:
+  "ESC.": "ESCUELA"
+  "PART.": "PARTICULAR"
+  "PARTIC.": "PARTICULAR"
+  "PARV.": "PARVULOS"
+  "BAS.": "BASICA"
+  "EDUC.": "EDUCACION"
+  "ESPEC.": "ESPECIAL"
+  "ESP.": "ESPECIAL"
+  "POLIV.": "POLIVALENTE"
+  "LENG.": "LENGUAJE"
+  "COL.": "COLEGIO"
+  "CTRO.": "CENTRO"
+  "INST.": "INSTITUTO"
+  "TEC.": "TECNICO"
+  "POLITEC.": "POLITECNICO"
+  "GRAL.": "GENERAL"
+
+# R11: siglas sin punto que se escriben en mayúsculas. Las cuatro primeras vienen del
+# proyecto de origen; las otras 24, del directorio público, y las aprobó el titular el 2026-12-30: son
+# instituciones conocidas, o el mismo nombre dice qué abrevian. La dudosa no entra
+# (CREP, CEDEL, CEDIN, CANEC), y tampoco la que también es un apellido (CEA).
+siglas: ["CEIA", "JUNJI", "CEIC", "CEDI", "AIEP", "ASPAUT", "CECAP", "CEDEA", "COANIL",
+         "CODEDUC", "CORFO", "DUOC", "EEUU", "EIRL", "ENAC", "HC", "INACAP", "INAD", "INFOCAP",
+         "INSEA", "INSUCO", "RBD", "SEK", "SSCC", "TP", "UMAG", "UNAP", "UNESCO"]
+
+# D1: diccionario cerrado de tildes, en su forma acentuada; se compara sin
+# tildes y sin distinguir mayusculas, palabra completa. En este orden: 24
+# palabras de vocabulario generico; 44 nombres de pila; 28 apellidos y
+# nombres historicos; 7 lugares (ampliacion de nombres propios con tilde
+# inequivoca aprobada por el titular en la sesion 3; 103 palabras); 7
+# palabras agregadas en E1c (D-S04-4, sesion 4); 31 palabras con enie
+# (decision del titular del 2026-12-16,
+# 20261216_decision_d1_palabras_con_enie.md); 427 palabras con tilde o enie
+# (decision del titular del 2026-12-23, 20261223_decision_d1_tildes.md), en
+# orden alfabetico. 568 en total.
+tildes: ["Básica", "Jardín", "Párvulos", "Técnico", "Politécnico", "Educación",
+           "República", "Agrícola", "Corazón", "Inglés", "Alemán", "Héroes", "Señora",
+           "Monseñor", "Comunicación", "Tecnológico", "Unión", "Artístico", "Estación",
+           "Niño", "Niños", "Rincón", "Río", "Ríos",
+           "María", "José", "Jesús", "Belén", "Asís", "Andrés", "Ramón", "Joaquín",
+           "Agustín", "Sebastián", "Inés", "Martín", "Simón", "Benjamín", "Valentín",
+           "Tomás", "Nicolás", "Cristóbal", "Matías", "Elías", "Lucía", "Sofía",
+           "Mónica", "Rocío", "Ángel", "Ángeles", "Raúl", "Héctor", "Félix", "Víctor",
+           "Germán", "Hernán", "Julián", "Fabián", "Adrián", "Damián", "Iván", "Gastón",
+           "Rubén", "Darío", "Efraín", "Moisés", "Pío", "Américo",
+           "Pérez", "González", "Rodríguez", "Fernández", "Martínez", "Sánchez",
+           "López", "Gómez", "Díaz", "Hernández", "Ramírez", "Jiménez", "Gutiérrez",
+           "Álvarez", "Núñez", "Vásquez", "Vázquez", "Benítez", "Méndez", "Domínguez",
+           "Márquez", "Suárez", "Velásquez", "Ibáñez", "Valdés", "Bolívar",
+           "Caupolicán", "Colón",
+           "América", "México", "Perú", "Panamá", "Japón", "Haití", "Potosí",
+           "Tecnológica", "Fátima", "César", "Cárdenas", "Marín", "Fermín", "Águilas",
+           "Arusiña", "Avendaño", "Camiña", "Cariñositos", "Castaños", "Chañar", "Compañía",
+           "Cousiño", "España", "Español", "Mamiña", "Mañana", "Montaña", "Muñoz", "Niñas",
+           "Pequeñas", "Pequeño", "Peña", "Peñaflor", "Peñalolén", "Peñas", "Peñuelas", "Señor",
+           "Vicuña", "Viña", "Yáñez", "Zañartu", "Zúñiga", "Ñielol", "Ñuble", "Ñuñoa",
+           "Abadía", "Abdón", "Abejón", "Acrópolis", "Acuícola", "Acuña", "Ágora",
+           "Agroecológica", "Águeda", "Águila", "Aisén", "Álamo", "Álamos", "Alarcón",
+           "Alcaíno", "Alcalá", "Alcántara", "Alcázar", "Aldebarán", "Alegría", "Américas",
+           "Amunátegui", "Andalué", "Andarín", "Angélica", "Angelmó", "Aníbal", "Antártico",
+           "Antolín", "Antúnez", "Apóstol", "Árabe", "Aragón", "Aránguiz", "Araucanía",
+           "Árbol", "Arcángel", "Archipiélago", "Arcoíris", "Arévalo", "Ariztía", "Arlequín",
+           "Armonía", "Arrayán", "Artística", "Aserrín", "Ávalos", "Ávila", "Avilés", "Azócar",
+           "Azúcar", "Bahía", "Balbontín", "Bambú", "Baños", "Bárbara", "Barón", "Barquín",
+           "Barría", "Bartolomé", "Bascuñán", "Básico", "Bastías", "Baúl", "Bazán", "Bebé",
+           "Bélgica", "Beltrán", "Bermúdez", "Bernabé", "Besoaín", "Bíblico", "Bilingüe",
+           "Bío", "Bolsón", "Borgoño", "Bórquez", "Brígida", "Británica", "Británico",
+           "Caamaño", "Cabañas", "Cabezón", "Cabrería", "Cáceres", "Cádiz", "Cajón",
+           "Calderón", "Callejón", "Cañas", "Capellán", "Capellanía", "Capitán", "Carbón",
+           "Cárcamo", "Cárcel", "Carreño", "Caserío", "Castañal", "Catalán", "Cataluña",
+           "Católica", "Católico", "Católicos", "Cautín", "Cepillín", "Cesáreo", "Chacón",
+           "Chañares", "Charrúa", "Chávez", "Chequén", "Chiloé", "Cholguán", "Chufquén",
+           "Ciénago", "Científico", "Científicos", "Ciprés", "Clínica", "Clínico", "Coirón",
+           "Colibrí", "Colín", "Colorín", "Compañías", "Comunícame", "Comunícate",
+           "Condemarín", "Cóndor", "Cóndores", "Conguillío", "Contraloría", "Corcolén",
+           "Córdova", "Cortés", "Corvalán", "Crisólito", "Crispín", "Cuculí", "Cuéllar",
+           "Cuncumén", "Curamávida", "Curimón", "Dálmatas", "Danés", "Dávila", "Delfín",
+           "Desagüe", "Diácono", "Diagnóstico", "Didáctica", "Diguillín", "Doña", "Dublé",
+           "Durán", "Echavarría", "Echeverría", "Ecológica", "Ecológico", "Edén", "Egaña",
+           "Ejército", "Eloísa", "Enríquez", "Errázuriz", "Escrivá", "Escuadrón",
+           "Específicos", "Espiñeira", "Espínola", "Espíritu", "Espolón", "Estímulos",
+           "Evangélica", "Evangélico", "Exupéry", "Fábrica", "Fantasía", "Fantasías",
+           "Faúndez", "Fénix", "Filólogo", "Fortín", "Francés", "Fría", "Frías", "Frío",
+           "Froilán", "Gacitúa", "Galán", "Galdámez", "Gálvez", "García", "Gastronomía",
+           "Génesis", "Gerónimo", "Getsemaní", "Gráfica", "Guía", "Guíñez", "Guzmán",
+           "Helénico", "Helvética", "Henríquez", "Héroe", "Hidroeléctrica", "Hípico",
+           "Hipólito", "Histórico", "Horcón", "Hormazábal", "Hornopirén", "Hotelería",
+           "Hungría", "Húsares", "Índigo", "Íñiguez", "Irarrázabal", "Irarrázaval", "Irlandés",
+           "Ítalo", "Jabonería", "Jazmín", "Jerónimo", "Jerusalén", "Jóvenes", "Juguetón",
+           "Kilómetro", "Labbé", "Labouré", "Larraín", "Latinoamérica", "Lavín", "Lázaro",
+           "León", "Líbano", "Líderes", "Limarí", "Límite", "Línea", "Lirquén", "Llifén",
+           "Logroño", "Lonquén", "Luciérnaga", "Luján", "Mágica", "Mágicas", "Mágico",
+           "Mágicos", "Maimónides", "Maitén", "Maíz", "Malaquías", "Manatí", "Mañío",
+           "Manríquez", "Marchán", "Marías", "Marítima", "Marítimo", "Mártir", "Máximo",
+           "Mazapán", "Mehuín", "Mejías", "Meléndez", "Melocotón", "Melodía", "Melodías",
+           "Melón", "Menchú", "Menéndez", "Mesías", "Michoacán", "Millán", "Minería", "Mío",
+           "Monteleón", "Murúa", "Música", "Músicos", "Nahuelquín", "Napoleón", "Nápoles",
+           "Narváez", "Náutica", "Náutico", "Neftalí", "Noé", "Noemí", "Nonguén",
+           "Norteamérica", "Núcleo", "Número", "Ñusta", "Ochagavía", "Olavarría", "Olguín",
+           "Olímpico", "Oncológica", "Orión", "Ormazábal", "Ormeño", "Ortúzar", "Oyarzún",
+           "Pabellón", "Pacífico", "Paicaví", "Países", "Palmería", "Paraíso", "Parálisis",
+           "París", "Parlanchín", "Parráguez", "Párroco", "Parrón", "Párvulo", "Patacón",
+           "Pedagógico", "Pehuén", "Pekín", "Pelequén", "Pelú", "Peñablanca", "Peñafiel",
+           "Península", "Peñón", "Pequeñino", "Pequeños", "Perquilauquén", "Pétalos", "Pidén",
+           "Pillín", "Pilmaiquén", "Pingüinitos", "Piolín", "Pirámide", "Pitágoras", "Plácido",
+           "Platón", "Pléyades", "Politécnica", "Pólux", "Pólvora", "Pontífice", "Presbítero",
+           "Príncipe", "Príncipes", "Próspero", "Psicopedagogía", "Psicopedagógico", "Pública",
+           "Público", "Pucará", "Pudú", "Purísima", "Putú", "Querubín", "Quinchamalí",
+           "Raíces", "Raíz", "Raulíes", "Reloncaví", "René", "Risopatrón", "Roldán", "Román",
+           "Rómulo", "Rosalía", "Rucapequén", "Sabiduría", "Sáez", "Saldías", "Salomón",
+           "Samoré", "Sandía", "Santibáñez", "Santísima", "Satélite", "Satélites", "Sepúlveda",
+           "Serafín", "Serón", "Sésamo", "Sílabas", "Sinaí", "Síndrome", "Soberanía",
+           "Socavón", "Sudáfrica", "Sueños", "Tabón", "Tamborín", "Tarapacá", "Tártaro",
+           "Técnica", "Técnicas", "Tecnología", "Tenaún", "Tía", "Tío", "Tiramisú", "Torreón",
+           "Trampolín", "Tránsito", "Trébol", "Tulahuén", "Tulipán", "Túnel", "Turquía",
+           "Última", "Urízar", "Urzúa", "Vaquería", "Velázquez", "Vílchez", "Villalón",
+           "Vínculo", "Vínculos", "Volantín", "Volcán", "Yáquil", "Zenón", "Zerón"]
+
+# R2b: letras que la fuente guardo con otra pagina de codigos (la tabla que dice
+# que letra corresponde a cada numero). Decision del titular del 2026-12-29
+# (adicion a 20261103_decision_reglas_nombres.md). Los dos bloques se revisaron
+# palabra por palabra contra el nombre del mismo lugar en otro año.
+# Cada letra con los signos que la reemplazan cuando van junto a otra letra. Son
+# la misma letra leida una o mas veces con la tabla 850 en vez de la 1252, o al
+# reves: Ñ pasa a Ð, despues a ð, a un guion invisible (U+00AD) y a ¡. Ninguno
+# de estos signos se usa dentro de una palabra en español. Solo estan los que
+# aparecen en alguna fuente: uno nuevo queda por revisar hasta que se compruebe.
+signos_ajenos:
+  "Ñ": ["Ð", "ð", "\u00AD", "¡", "¥", "±", "▒"]
+  "Á": ["┴", "µ", "\u039C"]
+  "É": ["\u0090"]
+  "Í": ["═", "Ý"]
+  "Ó": ["¾", "¢"]
+  "Ú": ["┌"]
+  "Ü": ["▄", "Š"]
+
+# Palabras dañadas que un signo solo no resuelve, porque ese signo tambien es una
+# letra de otro nombre. Lista cerrada; se compara la palabra completa, sin
+# distinguir mayusculas, antes que los signos.
+palabras_danadas:
+  # La ñ escrita como @. CARACOLIT@S no entra: ahí la @ es del nombre.
+  "@UBLE": "ÑUBLE"
+  "A@A@UCAS": "AÑAÑUCAS"
+  "ALTAWE@I": "ALTAWEÑI"
+  "BASCU@AN": "BASCUÑÁN"
+  "CAI@ICU": "CAIÑICU"
+  "CARI@OS": "CARIÑOS"
+  "CARI@OSITOS": "CARIÑOSITOS"
+  "CASTA@AR": "CASTAÑAR"
+  "CASTA@OS": "CASTAÑOS"
+  "CATALU@A": "CATALUÑA"
+  "CAU@ICU": "CAUÑICU"
+  "CHA@AR": "CHAÑAR"
+  "CHA@ARAL": "CHAÑARAL"
+  "CHUCHI@I": "CHUCHIÑI"
+  "CO@UE": "COÑUE"
+  "COUSI@O": "COUSIÑO"
+  "DO@A": "DOÑA"
+  "ENSE@A": "ENSEÑA"
+  "ENTRESUE@OS": "ENTRESUEÑOS"
+  "IMARA@A": "IMARAÑA"
+  "ISLE@ITOS": "ISLEÑITOS"
+  "ISLE@O": "ISLEÑO"
+  "MA@ANA": "MAÑANA"
+  "MONSE@OR": "MONSEÑOR"
+  "MONTA@A": "MONTAÑA"
+  "MONTA@ITAS": "MONTAÑITAS"
+  "MU@OZ": "MUÑOZ"
+  "NI@AS": "NIÑAS"
+  "NI@EZ": "NIÑEZ"
+  "NI@O": "NIÑO"
+  "NI@OS": "NIÑOS"
+  "PA@UD": "PAÑUD"
+  "PE@A": "PEÑA"
+  "PE@ABLANCA": "PEÑABLANCA"
+  "PE@AFLOR": "PEÑAFLOR"
+  "PE@ALOLEN": "PEÑALOLÉN"
+  "PEIKI@@": "PEIKIÑÑ"
+  "PEQUE@A": "PEQUEÑA"
+  "PEQUE@AS": "PEQUEÑAS"
+  "PEQUE@ITOS": "PEQUEÑITOS"
+  "PEQUE@O": "PEQUEÑO"
+  "PEQUE@OS": "PEQUEÑOS"
+  "PORTE@ITOS": "PORTEÑITOS"
+  "PU@UY": "PUÑUY"
+  "PUPE@I": "PUPEÑI"
+  "QUI@IPATO": "QUIÑIPATO"
+  "RETO@OS": "RETOÑOS"
+  "RISUE@AS": "RISUEÑAS"
+  "RUCA@ANCO": "RUCAÑANCO"
+  "RUISE@OR": "RUISEÑOR"
+  "SE@ORA": "SEÑORA"
+  "SUE@AN": "SUEÑAN"
+  "SUE@ITOS": "SUEÑITOS"
+  "SUE@O": "SUEÑO"
+  "SUE@OS": "SUEÑOS"
+  "TA@I": "TAÑI"
+  "TAI@FOLIL": "TAIÑFOLIL"
+  "VALPARANI@OS": "VALPARANIÑOS"
+  "VI@ITAS": "VIÑITAS"
+  "VICU@A": "VICUÑA"
+  # La í guardada como Ö (parvularia de 2023). KÖNIG y KÖERNER no entran.
+  "ALEGRÖA": "ALEGRÍA"
+  "ARCOÖRIS": "ARCOÍRIS"
+  "ARMONÖA": "ARMONÍA"
+  "ASÖS": "ASÍS"
+  "COLIBRÖ": "COLIBRÍ"
+  "CONEJÖN": "CONEJÍN"
+  "CÖVICO": "CÍVICO"
+  "DOMÖNGUEZ": "DOMÍNGUEZ"
+  "DÖAZ": "DÍAZ"
+  "ELOÖSA": "ELOÍSA"
+  "FORESTÖN": "FORESTÍN"
+  "GASPARÖN": "GASPARÍN"
+  "HENRÖQUEZ": "HENRÍQUEZ"
+  "JARDÖN": "JARDÍN"
+  "LIMARÖ": "LIMARÍ"
+  "MALLÖN": "MALLÍN"
+  "MARTÖN": "MARTÍN"
+  "MARTÖNEZ": "MARTÍNEZ"
+  "MARÖA": "MARÍA"
+  "MEDIODÖA": "MEDIODÍA"
+  "MELODÖA": "MELODÍA"
+  "NAVÖOS": "NAVÍOS"
+  "PARAÖSO": "PARAÍSO"
+  "PELLÖN": "PELLÍN"
+  "PETETÖN": "PETETÍN"
+  "PILLÖN": "PILLÍN"
+  "RAULÖES": "RAULÍES"
+  "RAÖCES": "RAÍCES"
+  "RÖO": "RÍO"
+  "RÖOS": "RÍOS"
+  "SOFÖA": "SOFÍA"
+  "TÖA": "TÍA"
+  "TÖAS": "TÍAS"
+  "VILLALEGRÖA": "VILLALEGRÍA"
+  "ZANCUDÖN": "ZANCUDÍN"
+  "ZAPALLÖN": "ZAPALLÍN"
+  # La ó guardada como À (parvularia de 2023). En otros nombres À es una á.
+  "ALGODÀN": "ALGODÓN"
+  "ANGELMÀ": "ANGELMÓ"
+  "BARCELÀ": "BARCELÓ"
+  "CHACÀN": "CHACÓN"
+  "CHANCÀN": "CHANCÓN"
+  "ESTACIÀN": "ESTACIÓN"
+  "ILUSIÀN": "ILUSIÓN"
+  "MISIÀN": "MISIÓN"
+  "OSTIÀN": "OSTIÓN"
+  "PATAGÀNICOS": "PATAGÓNICOS"
+  "RINCÀN": "RINCÓN"
+  # La ú guardada como É (parvularia de 2023). RAYÉN no entra: también es un nombre.
+  "AWKANTÉN": "AWKANTÚN"
+  "JESÉS": "JESÚS"
+  "LÉCUMOS": "LÚCUMOS"
+  "MAIPÉ": "MAIPÚ"
+  "MILLANTÉ": "MILLANTÚ"
+  "RAYENTÉ": "RAYENTÚ"
+  "REPÉBLICA": "REPÚBLICA"
+  "TIRAMISÉ": "TIRAMISÚ"
+  "TUBÉL": "TUBÚL"
+  # Una letra perdida, escrita como guion bajo, o un guion bajo por un espacio.
+  "BRETA_A": "BRETAÑA"
+  "DESAG_E": "DESAGÜE"
+  "DOMINGO_PADRES": "DOMINGO PADRES"
+  "M_LLER": "MÜLLER"
+  "P_SCHEL": "PÜSCHEL"
+  "SCH_LER": "SCHÜLER"
+  # Otros casos, cada uno con su forma en otro año del mismo establecimiento.
+  "BULNES®": "BULNES"
+  "FRANÃAIS": "FRANÇAIS"
+  "GARÃON": "GARÇON"
+  "KÍERNER": "KÖERNER"
+  "KÍNIG": "KÖNIG"
+  "K═ERNER": "KÖERNER"
+  "K═NIG": "KÖNIG"
+  "LIPINGÅ¡E": "LIPINGÜE"
+  "MELIP¦": "MELIPILLA"
+  "M¬": "MARÍA"
+  "M·LTIPLES": "MÚLTIPLES"
+  "M¼": "MARÍA"
+  "MÅ¡LLER": "MÜLLER"
+  "MŽIL\u0090N": "MÄILÉN"
+  "M╝": "MARÍA"
+  "PAÊL": "PAÚL"
+  "PILOTO 1ª": "PILOTO 1°"
+  "·PUNTILLA": "PUNTILLA"
+  "¾UÏOA": "ÑUÑOA"
+
+# R13: las 346 comunas de Chile, como las escribe el listado oficial de Servicios Locales
+# (edición del 2026-11-26). Salen de 30_procesamiento/catalogo/dim_slep_comunas.csv de
+# slep_central_datos.
+comunas: ["Algarrobo", "Alhué", "Alto Biobío", "Alto del Carmen", "Alto Hospicio", "Ancud", "Andacollo",
+          "Angol", "Antofagasta", "Antuco", "Antártica", "Arauco", "Arica", "Aysén", "Buin", "Bulnes",
+          "Cabildo", "Cabo de Hornos", "Cabrero", "Calama", "Calbuco", "Caldera", "Calera", "Calera de Tango",
+          "Calle Larga", "Camarones", "Camiña", "Canela", "Carahue", "Cartagena", "Casablanca", "Castro",
+          "Catemu", "Cauquenes", "Cañete", "Cerrillos", "Cerro Navia", "Chaitén", "Chanco", "Chañaral",
+          "Chiguayante", "Chile Chico", "Chillán", "Chillán Viejo", "Chimbarongo", "Cholchol", "Chonchi",
+          "Chépica", "Cisnes", "Cobquecura", "Cochamó", "Cochrane", "Codegua", "Coelemu", "Coihueco",
+          "Coinco", "Colbún", "Colchane", "Colina", "Collipulli", "Coltauco", "Combarbalá", "Concepción",
+          "Conchalí", "Concón", "Constitución", "Contulmo", "Copiapó", "Coquimbo", "Coronel", "Corral",
+          "Coyhaique", "Cunco", "Curacautín", "Curacaví", "Curaco de Vélez", "Curanilahue", "Curarrehue",
+          "Curepto", "Curicó", "Dalcahue", "Diego de Almagro", "Doñihue", "El Bosque", "El Carmen",
+          "El Monte", "El Quisco", "El Tabo", "Empedrado", "Ercilla", "Estación Central", "Florida", "Freire",
+          "Freirina", "Fresia", "Frutillar", "Futaleufú", "Futrono", "Galvarino", "General Lagos", "Gorbea",
+          "Graneros", "Guaitecas", "Hijuelas", "Hualaihué", "Hualañé", "Hualpén", "Hualqui", "Huara",
+          "Huasco", "Huechuraba", "Illapel", "Independencia", "Iquique", "Isla de Maipo", "Isla de Pascua",
+          "Juan Fernández", "La Cisterna", "La Cruz", "La Estrella", "La Florida", "La Granja", "La Higuera",
+          "La Ligua", "La Pintana", "La Reina", "La Serena", "La Unión", "Lago Ranco", "Lago Verde",
+          "Laguna Blanca", "Laja", "Lampa", "Lanco", "Las Cabras", "Las Condes", "Lautaro", "Lebu",
+          "Licantén", "Limache", "Linares", "Litueche", "Llaillay", "Llanquihue", "Lo Barnechea", "Lo Espejo",
+          "Lo Prado", "Lolol", "Loncoche", "Longaví", "Lonquimay", "Los Andes", "Los Lagos", "Los Muermos",
+          "Los Sauces", "Los Vilos", "Los Álamos", "Los Ángeles", "Lota", "Lumaco", "Machalí", "Macul",
+          "Maipú", "Malloa", "Marchigüe", "María Elena", "María Pinto", "Maule", "Maullín", "Mejillones",
+          "Melipeuco", "Melipilla", "Molina", "Monte Patria", "Mostazal", "Mulchén", "Máfil", "Nacimiento",
+          "Nancagua", "Natales", "Navidad", "Negrete", "Ninhue", "Nogales", "Nueva Imperial", "O'Higgins",
+          "Olivar", "Ollagüe", "Olmué", "Osorno", "Ovalle", "Padre Hurtado", "Padre Las Casas", "Paihuano",
+          "Paillaco", "Paine", "Palena", "Palmilla", "Panguipulli", "Panquehue", "Papudo", "Paredones",
+          "Parral", "Pedro Aguirre Cerda", "Pelarco", "Pelluhue", "Pemuco", "Pencahue", "Penco", "Peralillo",
+          "Perquenco", "Petorca", "Peumo", "Peñaflor", "Peñalolén", "Pica", "Pichidegua", "Pichilemu",
+          "Pinto", "Pirque", "Pitrufquén", "Placilla", "Portezuelo", "Porvenir", "Pozo Almonte", "Primavera",
+          "Providencia", "Puchuncaví", "Pucón", "Pudahuel", "Puente Alto", "Puerto Montt", "Puerto Octay",
+          "Puerto Varas", "Pumanque", "Punitaqui", "Punta Arenas", "Puqueldón", "Purranque", "Purén",
+          "Putaendo", "Putre", "Puyehue", "Queilén", "Quellón", "Quemchi", "Quilaco", "Quilicura", "Quilleco",
+          "Quillota", "Quillón", "Quilpué", "Quinchao", "Quinta de Tilcoco", "Quinta Normal", "Quintero",
+          "Quirihue", "Rancagua", "Ranquil", "Rauco", "Recoleta", "Renaico", "Renca", "Rengo", "Requínoa",
+          "Retiro", "Rinconada", "Romeral", "Río Bueno", "Río Claro", "Río Hurtado", "Río Ibáñez",
+          "Río Negro", "Río Verde", "Saavedra", "Sagrada Familia", "Salamanca", "San Antonio", "San Bernardo",
+          "San Carlos", "San Clemente", "San Esteban", "San Fabián", "San Felipe", "San Fernando",
+          "San Gregorio", "San Ignacio", "San Javier", "San Joaquín", "San José de la Mariquina",
+          "San José de Maipo", "San Juan de la Costa", "San Miguel", "San Nicolás", "San Pablo", "San Pedro",
+          "San Pedro de Atacama", "San Pedro de la Paz", "San Rafael", "San Ramón", "San Rosendo",
+          "San Vicente de Tagua Tagua", "Santa Bárbara", "Santa Cruz", "Santa Juana", "Santa María",
+          "Santiago", "Santo Domingo", "Sierra Gorda", "Talagante", "Talca", "Talcahuano", "Taltal", "Temuco",
+          "Teno", "Teodoro Schmidt", "Tierra Amarilla", "Tiltil", "Timaukel", "Tirúa", "Tocopilla", "Toltén",
+          "Tomé", "Torres del Paine", "Tortel", "Traiguén", "Treguaco", "Tucapel", "Valdivia", "Vallenar",
+          "Valparaíso", "Vichuquén", "Victoria", "Vicuña", "Vilcún", "Villa Alegre", "Villa Alemana",
+          "Villarrica", "Vitacura", "Viña del Mar", "Yerbas Buenas", "Yumbel", "Yungay", "Zapallar", "Ñiquén",
+          "Ñuñoa"]

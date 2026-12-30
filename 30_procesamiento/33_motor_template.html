@@ -989,8 +989,9 @@ code {
   border-radius: var(--radius-3);
 }
 .alertas-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
-@media (max-width: 980px) { .alertas-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 560px) { .alertas-cards { grid-template-columns: 1fr; } }
+.alertas-cards.is-cuatro { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 980px) { .alertas-cards, .alertas-cards.is-cuatro { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .alertas-cards, .alertas-cards.is-cuatro { grid-template-columns: 1fr; } }
 .alertas-card {
   font: inherit; text-align: left; cursor: pointer;
   display: flex; flex-direction: column; gap: 6px; padding: 16px;
@@ -2758,6 +2759,10 @@ const ALERTA_TIPOS = {
   descenso_sostenido: {
     etiqueta: "Descenso sostenido",
     orden: 5
+  },
+  medio_bajo_sostenido: {
+    etiqueta: "Siempre en Medio-Bajo",
+    orden: 6
   }
 };
 const AVANCE_TIPOS = {
@@ -2766,15 +2771,20 @@ const AVANCE_TIPOS = {
     plural: "Salieron de Insuficiente",
     orden: 1
   },
+  mejor_categoria: {
+    etiqueta: "Alcanzó su mejor categoría",
+    plural: "Alcanzaron su mejor categoría",
+    orden: 2
+  },
   ascenso_sostenido: {
     etiqueta: "Ascenso sostenido",
     plural: "Ascensos sostenidos",
-    orden: 2
+    orden: 3
   },
   alto_sostenido: {
     etiqueta: "Alto sostenido",
     plural: "Altos sostenidos",
-    orden: 3
+    orden: 4
   }
 };
 const PRIORIDADES = {
@@ -2800,6 +2810,10 @@ function tarjetasAvance(anio) {
     desc: "Insuficiente en la evaluación anterior y una categoría superior en " + anio,
     ok: f => f.al.avance === "salio_insuficiente"
   }, {
+    id: "mejor_categoria",
+    desc: "En " + anio + ", una categoría más alta que en todas sus evaluaciones anteriores, si tiene 3 o más",
+    ok: f => f.al.avance === "mejor_categoria"
+  }, {
     id: "ascenso_sostenido",
     desc: "Dos subidas seguidas, o una de dos peldaños, hasta " + anio,
     ok: f => f.al.avance === "ascenso_sostenido"
@@ -2812,16 +2826,16 @@ function tarjetasAvance(anio) {
 function tarjetasAlerta(anio) {
   return [{
     id: "critica",
-    desc: "4 o más evaluaciones seguidas en Insuficiente, o sin categoría en " + anio + " después de esa racha",
+    desc: "Insuficiente en " + anio + ", o sin categoría después de 4 o más evaluaciones seguidas en Insuficiente",
     ok: f => f.al.prioridad === "critica",
     grave: true
   }, {
     id: "alta",
-    desc: "2 o 3 evaluaciones seguidas en Insuficiente (o sin categoría después), o recaída tras haber salido",
+    desc: "Sin categoría en " + anio + " después de 2 o 3 evaluaciones seguidas en Insuficiente",
     ok: f => f.al.prioridad === "alta"
   }, {
     id: "seguimiento",
-    desc: "Primer descenso a Insuficiente, o descenso sostenido sin llegar a Insuficiente",
+    desc: "Descenso sostenido sin llegar a Insuficiente, o siempre en Medio-Bajo, si tiene 3 o más evaluaciones anteriores",
     ok: f => f.al.prioridad === "seguimiento"
   }];
 }
@@ -2837,10 +2851,12 @@ function alertaDetalle(al, anio) {
   if (al.alerta === "recaida") return al.peldanos >= 2 ? "baja " + PELDANOS_TXT[al.peldanos] + " en " + anio : "vuelve a Insuficiente";
   if (al.alerta === "primer_descenso") return al.peldanos == null ? "Insuficiente en su primera evaluación" : "baja " + PELDANOS_TXT[al.peldanos] + " en " + anio;
   if (al.alerta === "descenso_sostenido") return al.peldanos >= 2 ? "baja " + PELDANOS_TXT[al.peldanos] + " en " + anio : "segunda baja seguida en " + anio;
+  if (al.alerta === "medio_bajo_sostenido") return "Medio-Bajo en sus " + al.ev + " evaluaciones";
   return "";
 }
 function avanceDetalle(al, vigente, anio) {
   if (al.avance === "salio_insuficiente") return "sube a " + (CatData.CAT_LABELS[vigente] || vigente) + " en " + anio;
+  if (al.avance === "mejor_categoria") return "sube a " + (CatData.CAT_LABELS[vigente] || vigente) + ", la más alta de sus " + al.ev + " evaluaciones";
   if (al.avance === "ascenso_sostenido") return al.subida >= 2 ? "sube " + PELDANOS_TXT[al.subida] + " en " + anio : "segunda subida seguida en " + anio;
   if (al.avance === "alto_sostenido") return "Alto en " + anio + " y en la evaluación anterior";
   return "";
@@ -3332,7 +3348,7 @@ function AlertasSheet({
   filas0.forEach(f => {
     f.vis = filaAvanceAlerta(f, anio);
   });
-  filas0.sort((a, b) => a.vis.orden[0] - b.vis.orden[0] || a.vis.orden[1] - b.vis.orden[1] || a.vis.orden[2] - b.vis.orden[2] || b.al.seg - a.al.seg || a.ee.nom.localeCompare(b.ee.nom, "es") || a.nivel.localeCompare(b.nivel));
+  filas0.sort((a, b) => a.vis.orden[0] - b.vis.orden[0] || a.vis.orden[1] - b.vis.orden[1] || a.vis.orden[2] - b.vis.orden[2] || b.al.seg - a.al.seg || b.al.tot - a.al.tot || a.ee.nom.localeCompare(b.ee.nom, "es") || a.nivel.localeCompare(b.nivel));
   const nivelTxt = niveles.length === 1 ? " en " + CatData.NIVELES[niveles[0]] : "";
   const resumen = resumenAlertas({
     entity,
@@ -3407,7 +3423,7 @@ function AlertasSheet({
   }, /*#__PURE__*/React.createElement("h3", {
     className: "alertas-grupo-tit is-avance"
   }, "Avances"), /*#__PURE__*/React.createElement("div", {
-    className: "alertas-cards",
+    className: "alertas-cards is-cuatro",
     role: "group",
     "aria-label": "Filtrar la tabla por avance"
   }, tAv.map(x => tarjeta(x, true))), /*#__PURE__*/React.createElement("p", {
@@ -3420,7 +3436,9 @@ function AlertasSheet({
     className: "alertas-cards",
     role: "group",
     "aria-label": "Filtrar la tabla por alerta"
-  }, tAl.map(x => tarjeta(x, false)))), /*#__PURE__*/React.createElement("section", {
+  }, tAl.map(x => tarjeta(x, false))), /*#__PURE__*/React.createElement("p", {
+    className: "alertas-cautela"
+  }, "Una baja que se apoya en una sola evaluación también puede ser una variación puntual: la prioridad indica dónde mirar primero.")), /*#__PURE__*/React.createElement("section", {
     className: "alertas-lista",
     "aria-label": "Lista de establecimientos"
   }, /*#__PURE__*/React.createElement("div", {
@@ -3613,7 +3631,7 @@ function NotasMetodologicas() {
     className: "note"
   }, /*#__PURE__*/React.createElement("h4", null, "Medio-Bajo provisorio"), /*#__PURE__*/React.createElement("p", null, "La ley considera ", /*#__PURE__*/React.createElement("b", null, "Medio-Bajo provisorio"), " a un establecimiento nuevo mientras no tenga las mediciones necesarias. La Agencia usa la misma etiqueta para uno que ya existía y abrió hace poco educación básica o media. No es un resultado de desempeño. Se cuenta dentro de Medio-Bajo y la herramienta lo señala en cada establecimiento. Los avances y las alertas no usan esa etiqueta como evaluación.")), /*#__PURE__*/React.createElement("div", {
     className: "note"
-  }, /*#__PURE__*/React.createElement("h4", null, "Avances y alertas"), /*#__PURE__*/React.createElement("p", null, "La pestaña ", /*#__PURE__*/React.createElement("b", null, "Avances y alertas"), " muestra primero a los establecimientos que mejoraron y luego a los que están en las situaciones más críticas, según su trayectoria. Los ", /*#__PURE__*/React.createElement("b", null, "avances"), " son tres: salió de Insuficiente, ascenso sostenido (dos subidas seguidas, o una de dos peldaños) y Alto sostenido. Las ", /*#__PURE__*/React.createElement("b", null, "alertas"), " ", "se agrupan por prioridad: ", /*#__PURE__*/React.createElement("b", null, "crítica"), " (Insuficiente en 4 o más evaluaciones seguidas, o sin categoría en el año vigente después de esa racha), ", /*#__PURE__*/React.createElement("b", null, "alta"), " (2 o 3 seguidas, también sin categoría después, o recaída en Insuficiente) y", " ", /*#__PURE__*/React.createElement("b", null, "seguimiento"), " (primer descenso a Insuficiente, o descenso sostenido sin llegar a Insuficiente). Cada establecimiento tiene a lo más un avance o una alerta por nivel."), /*#__PURE__*/React.createElement("p", null, "Las evaluaciones se cuentan sobre la serie del establecimiento. Como entre 2020 y 2025 no hubo categorización, ", /*#__PURE__*/React.createElement("b", null, "2019 y 2026 son evaluaciones seguidas"), ". Un año sin categoría dentro de una racha de Insuficiente no la corta: la marca", " ", /*#__PURE__*/React.createElement("b", null, "con interrupción"), " y conserva su gravedad. Las alertas se calculan desde la Categoría de Desempeño ", CatData.ANIO_ALERTAS_DESDE, "."), /*#__PURE__*/React.createElement("p", null, "El resumen compara el porcentaje de establecimientos en Insuficiente con el de la región y el del país. La metodología de la Agencia es la misma para todas las dependencias, así que la comparación parte con ", /*#__PURE__*/React.createElement("b", null, "todos los establecimientos"), "; el filtro por dependencia permite quitar las que elijas, y el texto dice cuáles faltan. En una comuna o una región, el filtro cambia también la lista. Con menos de 10 establecimientos categorizados, el territorio va en número y no en porcentaje."), /*#__PURE__*/React.createElement("p", null, "La opción ", /*#__PURE__*/React.createElement("b", null, "Todos"), " del nivel existe solo en esta pestaña. Suma básica y media solo en conteos de establecimientos, nunca en una distribución, un porcentaje ni la matrícula; la comparación con la región y el país va por separado para cada nivel. Su total en Insuficiente cuenta establecimientos distintos y va siempre con su desglose por nivel.")), /*#__PURE__*/React.createElement("div", {
+  }, /*#__PURE__*/React.createElement("h4", null, "Avances y alertas"), /*#__PURE__*/React.createElement("p", null, "La pestaña ", /*#__PURE__*/React.createElement("b", null, "Avances y alertas"), " muestra primero a los establecimientos que mejoraron y luego a los que necesitan más atención, según su trayectoria. Los", " ", /*#__PURE__*/React.createElement("b", null, "avances"), " son cuatro: salió de Insuficiente; alcanzó su mejor categoría (más alta que en todas sus evaluaciones anteriores, si tiene 3 o más); ascenso sostenido (dos subidas seguidas, o una de dos peldaños); y Alto sostenido (Alto en el año vigente y en la evaluación anterior). Si cumple más de uno, se muestra el primero en ese orden."), /*#__PURE__*/React.createElement("p", null, "Las ", /*#__PURE__*/React.createElement("b", null, "alertas"), " se agrupan por prioridad. ", /*#__PURE__*/React.createElement("b", null, "Crítica:"), " todo establecimiento en Insuficiente en el año vigente, o sin categoría después de 4 o más evaluaciones seguidas en Insuficiente. ", /*#__PURE__*/React.createElement("b", null, "Alta:"), " sin categoría después de 2 o 3 seguidas.", " ", /*#__PURE__*/React.createElement("b", null, "Seguimiento:"), " descenso sostenido sin llegar a Insuficiente (dos bajas seguidas, o una de dos peldaños), o siempre en Medio-Bajo (en el año vigente y en todas sus evaluaciones anteriores, si tiene 3 o más). Esta última se incluye porque, en 2026, quienes siempre habían estado en Medio-Bajo pasaron a Insuficiente con más frecuencia que quienes venían de Medio-Bajo, pero antes habían llegado a Medio o a Alto. Cada establecimiento tiene a lo más un avance o una alerta por nivel."), /*#__PURE__*/React.createElement("p", null, "Las evaluaciones se cuentan sobre la serie del establecimiento. Como entre 2020 y 2025 no hubo categorización, ", /*#__PURE__*/React.createElement("b", null, "2019 y 2026 son evaluaciones seguidas"), ". Un año sin categoría dentro de una racha de Insuficiente no la corta: la marca", " ", /*#__PURE__*/React.createElement("b", null, "con interrupción"), " y conserva su gravedad. Las alertas se calculan desde la Categoría de Desempeño ", CatData.ANIO_ALERTAS_DESDE, "."), /*#__PURE__*/React.createElement("p", null, "El resumen compara el porcentaje de establecimientos en Insuficiente con el de la región y el del país. La metodología de la Agencia es la misma para todas las dependencias, así que la comparación parte con ", /*#__PURE__*/React.createElement("b", null, "todos los establecimientos"), "; el filtro por dependencia permite quitar las que elijas, y el texto dice cuáles faltan. En una comuna o una región, el filtro cambia también la lista. Con menos de 10 establecimientos categorizados, el territorio va en número y no en porcentaje."), /*#__PURE__*/React.createElement("p", null, "La opción ", /*#__PURE__*/React.createElement("b", null, "Todos"), " del nivel existe solo en esta pestaña. Suma básica y media solo en conteos de establecimientos, nunca en una distribución, un porcentaje ni la matrícula; la comparación con la región y el país va por separado para cada nivel. Su total en Insuficiente cuenta establecimientos distintos y va siempre con su desglose por nivel.")), /*#__PURE__*/React.createElement("div", {
     className: "note"
   }, /*#__PURE__*/React.createElement("h4", null, "Cobertura temporal"), /*#__PURE__*/React.createElement("p", null, "La serie cubre ", /*#__PURE__*/React.createElement("b", null, fmtRangoAnios(CatData.YEARS)), ". La Categoría de Desempeño en enseñanza básica está disponible desde 2016 y en enseñanza media desde 2017. La enseñanza básica y la media ", /*#__PURE__*/React.createElement("b", null, "nunca se combinan"), " en una distribución ni en un porcentaje: el selector de nivel gobierna toda la vista. La excepción son los conteos de establecimientos de la opción «Todos» de Avances y alertas; su total en Insuficiente va siempre con su desglose por nivel."), parciales.map(c => /*#__PURE__*/React.createElement("p", {
     key: c.anio

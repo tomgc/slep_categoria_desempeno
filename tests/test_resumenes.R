@@ -18,6 +18,10 @@
 #   6. «Medio-Bajo provisorio»: la pagina marca los mismos establecimientos y
 #      anios que el parquet, lo escribe en la tarjeta y no lo compara como una
 #      evaluacion anterior.
+#   7. Las tarjetas, la tabla y el CSV de «Avances y alertas», en Costa Central y
+#      en la Region Metropolitana, que tiene todos los tipos: la cifra y el texto
+#      de cada tarjeta, y la prioridad, el tipo, el detalle y el orden de cada
+#      fila. Tambien los umbrales que dice la nota metodologica.
 # Insumos : docs/index.html, 40_salidas/intermedios/ y 20_insumos/.
 # Salidas : ninguna (la copia de la pagina y el perfil van al temporal de R).
 # Uso     : Rscript --no-init-file tests/test_resumenes.R [<html>]
@@ -135,6 +139,30 @@ SONDA <- r"---(
     ui.inicio = chips().filter((b) => b.getAttribute("aria-pressed") === "true").length;
     ui.estado0 = estado();
     ui.filas0 = document.querySelectorAll(".alertas-lista tbody tr").length;
+    const lista = async () => {
+      for (let i = 0; i < 60; i++) {
+        const mas = document.querySelector(".alertas-mas button");
+        if (!mas) break;
+        mas.click(); await espera(50);
+      }
+      let hoja = null;
+      const crear = URL.createObjectURL;
+      URL.createObjectURL = (b) => { hoja = b; return crear.call(URL, b); };
+      boton("Descargar lista (CSV)").click();
+      URL.createObjectURL = crear;
+      const q = (x, s) => x.querySelector(s).textContent;
+      return {
+        tarjetas: Array.from(document.querySelectorAll(".alertas-card")).map((c) =>
+          [q(c, ".alertas-card-n"), q(c, ".alertas-card-tit"), q(c, ".alertas-card-desc")]),
+        tabla: Array.from(document.querySelectorAll(".alertas-lista tbody tr")).map((f) => {
+          const c = Array.from(f.children).map((x) => x.textContent);
+          return [q(f, "th .alertas-sub").replace("RBD ", ""), c[2], q(f, ".alertas-tag"), q(f, "td .alertas-nom"),
+            q(f, "td .alertas-sub"), c[c.length - 2], c[c.length - 1]];
+        }),
+        csv: (await hoja.text()).split("\r\n"),
+      };
+    };
+    ui.listas = [await lista()];
     chips().find((b) => b.textContent.trim() === "Particular Pagado").click(); await espera(200);
     ui.estado1 = estado();
     ui.panel1 = panel();
@@ -199,6 +227,13 @@ SONDA <- r"---(
     ui.region = (document.querySelector(".entity-select-nom") || {}).textContent;
     ui.marcas = Array.from(document.querySelectorAll(".ee-row-li")).filter((x) => x.querySelector(".ee-row-nuevo"))
       .map((x) => [x.querySelector(".ee-row-rbd").textContent.replace("RBD ", ""), x.querySelector(".ee-row-nuevo").textContent]);
+    boton("Avances y alertas").click(); await espera(300);
+    document.querySelector(".entity-select-btn").click(); await espera(200);
+    Array.from(document.querySelectorAll(".modal button")).find((b) => b.textContent.trim() === "Región").click(); await espera(200);
+    const metro = DATA.regiones.find((r) => String(r.cod) === "13").nom;
+    Array.from(document.querySelectorAll(".modal *")).filter((x) => x.children.length === 0 && x.textContent.trim() === metro)[0].click(); await espera(400);
+    boton("Incluir todas") && boton("Incluir todas").click(); await espera(300);
+    ui.listas.push(await lista());
     salir({ anio, ref, comp, terr, otros: Array.from(new Set(otros)), fijos: Array.from(new Set(fijos)), prov, previa, ui });
   } catch (x) { salir({ error: String(x && x.message ? x.message : x) }); }
 })();
@@ -498,8 +533,100 @@ local({
     falla("Provisorios: las tarjetas de la region marcan %d y se esperaban %d.", nrow(marcas), length(en_region))
   }
 
+  # --- 7. Tarjetas, tabla y CSV -----------------------------------------------
+  source(here::here("10_utils", "10_configuracion.R"), local = TRUE)
+  source(here::here("10_utils", "10_alertas.R"), local = TRUE)
+  al_todo <- alertas_de_cortes(cat_todo, slep)
+  al_todo <- al_todo[!is.na(al_todo$alerta) | !is.na(al_todo$avance), ]
+  vigente <- cat_todo[cat_todo$anio == anio, ]
+  al_todo$cat <- ETIQ[vigente$categoria[match(paste(al_todo$rbd, al_todo$nivel), paste(vigente$rbd, vigente$nivel))]]
+  TIPOS <- list(  # clave: singular, plural y texto de la tarjeta
+    salio_insuficiente = c("Sali\u{00F3} de Insuficiente", "Salieron de Insuficiente",
+                           "Insuficiente en la evaluaci\u{00F3}n anterior y una categor\u{00ED}a superior en %d"),
+    mejor_categoria = c("Alcanz\u{00F3} su mejor categor\u{00ED}a", "Alcanzaron su mejor categor\u{00ED}a",
+                        "En %d, una categor\u{00ED}a m\u{00E1}s alta que en todas sus evaluaciones anteriores, si tiene 3 o m\u{00E1}s"),
+    ascenso_sostenido = c("Ascenso sostenido", "Ascensos sostenidos", "Dos subidas seguidas, o una de dos pelda\u{00F1}os, hasta %d"),
+    alto_sostenido = c("Alto sostenido", "Altos sostenidos", "Alto en %d y en la evaluaci\u{00F3}n anterior"),
+    critica = c("Prioridad cr\u{00ED}tica", "Prioridad cr\u{00ED}tica",
+                "Insuficiente en %d, o sin categor\u{00ED}a despu\u{00E9}s de 4 o m\u{00E1}s evaluaciones seguidas en Insuficiente"),
+    alta = c("Prioridad alta", "Prioridad alta", "Sin categor\u{00ED}a en %d despu\u{00E9}s de 2 o 3 evaluaciones seguidas en Insuficiente"),
+    seguimiento = c("Seguimiento", "Seguimiento", paste("Descenso sostenido sin llegar a Insuficiente, o siempre en Medio-Bajo,",
+                                                        "si tiene 3 o m\u{00E1}s evaluaciones anteriores"))
+  )
+  ALERTA <- c(seguidas = "Insuficiente sostenido", sin_categoria = "Sin categor\u{00ED}a tras Insuficiente sostenido",
+              recaida = "Reca\u{00ED}da en Insuficiente", primer_descenso = "Primer descenso a Insuficiente",
+              descenso_sostenido = "Descenso sostenido", medio_bajo_sostenido = "Siempre en Medio-Bajo")
+  PRIO <- c(critica = "Cr\u{00ED}tica", alta = "Alta", seguimiento = "Seguimiento")
+  PELD <- c("un pelda\u{00F1}o", "dos pelda\u{00F1}os", "tres pelda\u{00F1}os")
+  detalle <- function(z) {
+    inter <- if (z$interrupcion) " con interrupci\u{00F3}n" else ""
+    baja <- function() sprintf("baja %s en %d", PELD[z$peldanos], anio)
+    if (is.na(z$alerta)) switch(z$avance,
+      salio_insuficiente = sprintf("sube a %s en %d", z$cat, anio),
+      mejor_categoria = sprintf("sube a %s, la m\u{00E1}s alta de sus %d evaluaciones", z$cat, z$ev),
+      ascenso_sostenido = if (z$subida >= 2) sprintf("sube %s en %d", PELD[z$subida], anio) else sprintf("segunda subida seguida en %d", anio),
+      alto_sostenido = sprintf("Alto en %d y en la evaluaci\u{00F3}n anterior", anio)
+    ) else switch(z$alerta,
+      seguidas = paste0(z$seg, " evaluaciones seguidas", inter, if (z$seg >= 4) ", m\u{00E1}xima gravedad"),
+      sin_categoria = sprintf("%d evaluaciones seguidas en Insuficiente%s, sin categor\u{00ED}a en %d", z$seg, inter, anio),
+      recaida = if (z$peldanos >= 2) baja() else "vuelve a Insuficiente",
+      primer_descenso = if (is.na(z$peldanos)) "Insuficiente en su primera evaluaci\u{00F3}n" else baja(),
+      descenso_sostenido = if (z$peldanos >= 2) baja() else sprintf("segunda baja seguida en %d", anio),
+      medio_bajo_sostenido = sprintf("Medio-Bajo en sus %d evaluaciones", z$ev)
+    )
+  }
+  LISTAS <- list("Costa Central" = slep$rbd[slep$nombre_slep == "Costa Central"],
+                 "Region Metropolitana" = vigente$rbd[as.character(vigente$cod_reg_rbd) == "13"])
+  filas_vistas <- 0L
+  for (l in seq_along(LISTAS)) {
+    donde <- names(LISTAS)[l]
+    al <- al_todo[al_todo$rbd %in% as.character(LISTAS[[l]]), ]
+    tarjetas <- tabla(u$listas[[l]]$tarjetas, c("n", "titulo", "texto"))
+    if (nrow(tarjetas) != length(TIPOS)) falla("%s: hay %d tarjetas y se esperaban %d.", donde, nrow(tarjetas), length(TIPOS))
+    for (i in seq_along(TIPOS)) {
+      n <- sum(al$avance %in% names(TIPOS)[i] | al$prioridad %in% names(TIPOS)[i])
+      t <- TIPOS[[i]]
+      igual(paste("Tarjeta,", donde), paste(tarjetas$n[i], tarjetas$titulo[i], tarjetas$texto[i], sep = " / "),
+            paste(miles(n), if (n == 1) t[1] else t[2], gsub("%d", anio, t[3], fixed = TRUE), sep = " / "))
+    }
+    ui_l <- tabla(u$listas[[l]]$tabla, c("rbd", "nivel", "prioridad", "tipo", "detalle", "seg", "tot"))
+    al$niv <- c(basica = "B\u{00E1}sica", media = "Media")[al$nivel]
+    al$tipo <- ifelse(is.na(al$alerta), vapply(TIPOS, `[`, "", 1)[al$avance], ALERTA[al$alerta])
+    al$prio <- ifelse(is.na(al$alerta), "Avance", PRIO[al$prioridad])
+    al$det <- vapply(seq_len(nrow(al)), \(i) detalle(al[i, ]), "")
+    debe <- paste(al$rbd, al$niv, al$prio, al$tipo, al$det, al$seg, al$tot, sep = " / ")
+    tiene <- do.call(paste, c(ui_l, sep = " / "))
+    raras <- c(setdiff(tiene, debe), setdiff(debe, tiene))
+    if (length(debe) != length(tiene) || length(raras) > 0) falla("Tabla de %s: %d filas no calzan; la primera: %s.", donde, length(raras), raras[1])
+    # El orden: avances y despues alertas por prioridad; dentro, tipo, seguidas y total.
+    z <- al[match(tiene, debe), ]
+    clave <- cbind(match(z$prio, c("Avance", PRIO)), ifelse(is.na(z$alerta), match(z$avance, names(TIPOS)), match(z$alerta, names(ALERTA))),
+                   -z$seg, -z$tot)
+    if (is.unsorted(do.call(order, as.data.frame(clave)))) falla("Tabla de %s: las filas no siguen el orden de prioridad.", donde)
+    # El CSV trae las mismas filas, en el mismo orden.
+    hoja <- strsplit(sub("^\u{FEFF}", "", unlist(u$listas[[l]]$csv)), ";", fixed = TRUE)
+    CAB <- c("rbd", "establecimiento", "comuna", "nivel", "prioridad", "avance_o_alerta", "detalle",
+             "seguidas_en_insuficiente", "total_en_insuficiente", "evaluaciones", "trayectoria")
+    niv_csv <- unname(NIVEL[z$nivel])
+    csv <- vapply(hoja[-1], \(f) paste(f[c(1, 4:10)], collapse = " / "), "")
+    if (!identical(hoja[[1]], CAB) || !identical(csv, paste(z$rbd, niv_csv, z$prio, z$tipo, z$det, z$seg, z$tot, z$ev, sep = " / "))) {
+      falla("CSV de %s: no trae las mismas filas que la tabla.", donde)
+    }
+    filas_vistas <- filas_vistas + nrow(al)
+  }
+  if (!setequal(unique(al$alerta[!is.na(al$alerta)]), names(ALERTA)) || !any(al$interrupcion)) {
+    falla("La Region Metropolitana ya no tiene todos los tipos de alerta: elige otra region para la prueba.")
+  }
+  nota <- gsub("\\s+", " ", paste(fijos, collapse = " "))
+  for (x in c("Cr\u{00ED}tica: todo establecimiento en Insuficiente en el a\u{00F1}o vigente, o sin categor\u{00ED}a despu\u{00E9}s de 4 o m\u{00E1}s evaluaciones seguidas en Insuficiente.",
+              "Alta: sin categor\u{00ED}a despu\u{00E9}s de 2 o 3 seguidas.",
+              "o siempre en Medio-Bajo (en el a\u{00F1}o vigente y en todas sus evaluaciones anteriores, si tiene 3 o m\u{00E1}s)",
+              "alcanz\u{00F3} su mejor categor\u{00ED}a (m\u{00E1}s alta que en todas sus evaluaciones anteriores, si tiene 3 o m\u{00E1}s)")) {
+    if (!grepl(x, nota, fixed = TRUE)) falla("La nota metodologica no dice: %s", x)
+  }
+
   if (!all(chequeos)) falla("Filtro: falla «%s».", names(chequeos)[!chequeos][1])
 
-  cat(sprintf("=== RESUMENES OK: %d referencias, %d comparaciones, %d resumenes por territorio y %d textos; %d comprobaciones de uso; %d provisorios marcados ===\n",
-              nrow(ref), nrow(comp), nrow(terr), length(textos) + length(fijos), length(chequeos), nrow(prov)))
+  cat(sprintf("=== RESUMENES OK: %d referencias, %d comparaciones, %d resumenes por territorio y %d textos; %d comprobaciones de uso; %d provisorios marcados; %d filas de avances y alertas ===\n",
+              nrow(ref), nrow(comp), nrow(terr), length(textos) + length(fijos), length(chequeos), nrow(prov), filas_vistas))
 })

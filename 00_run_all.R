@@ -36,7 +36,7 @@ source(file.path(raiz, "10_utils", "10_utils.R"))
 # ---- Precondiciones: paquetes del pipeline ---------------------------------
 instalar_si_falta(c(
   "here", "fs", "readr", "readxl", "janitor",
-  "dplyr", "tidyr", "purrr", "tibble", "stringr", "arrow"
+  "dplyr", "tidyr", "purrr", "tibble", "stringr", "arrow", "yaml"
 ))
 
 # ---- Configuracion: guarda de locale UTF-8 (POLITICA 5.2bis) ---------------

@@ -39,14 +39,20 @@
 #       sin_categoria       s/i en el corte tras 2 o mas Insuficiente seguidas
 #       descenso_sostenido  categoria distinta de Insuficiente en el corte,
 #                           con dos bajas seguidas o una de dos peldanos
-#   - Prioridad de la alerta (decision del titular, sesion 36):
-#       critica      seguidas o sin_categoria con 4 o mas seguidas
-#       alta         seguidas o sin_categoria con 2 o 3 seguidas, y recaida
-#       seguimiento  primer_descenso y descenso_sostenido
+#       medio_bajo_sostenido  Medio-Bajo en el corte y en todas las evaluaciones
+#                           anteriores, con 3 anteriores o mas
+#   - Prioridad de la alerta (decision del titular, 2026-12-30): nadie en
+#     Insuficiente en el corte queda fuera de la critica.
+#       critica      Insuficiente en el corte (seguidas, recaida o
+#                    primer_descenso), y sin_categoria con 4 o mas seguidas
+#       alta         sin_categoria con 2 o 3 seguidas
+#       seguimiento  descenso_sostenido y medio_bajo_sostenido
 #   - Un avance por establecimiento y nivel, solo sin alerta, excluyentes y en
-#     este orden (decision del titular, sesion 36):
+#     este orden (decisiones del titular, sesion 36 y 2026-12-30):
 #       salio_insuficiente  Insuficiente en la evaluacion anterior y una
 #                           categoria superior en el corte
+#       mejor_categoria     una categoria mas alta que todas las anteriores,
+#                           con 3 anteriores o mas
 #       ascenso_sostenido   dos subidas seguidas, o una de dos peldanos,
 #                           hasta el corte
 #       alto_sostenido      Alto en el corte y en la evaluacion anterior
@@ -55,6 +61,10 @@
 #     subida del corte respecto de esa evaluacion (0 en alto_sostenido; NA sin
 #     avance); peldanos sigue siendo solo de las alertas.
 # =============================================================================
+
+# Evaluaciones anteriores que piden las reglas que miran toda la serie
+# (medio_bajo_sostenido y mejor_categoria): son las que tiene la media.
+ALERTAS_MIN_ANTERIORES <- 3L
 
 ALERTAS_RANGO <- c("INSUFICIENTE" = 1L, "MEDIO-BAJO" = 2L, "MEDIO" = 3L, "ALTO" = 4L)
 
@@ -123,11 +133,19 @@ clasificar_serie_alerta <- function(cats) {
       out$peldanos <- as.integer(caida)
       return(out)
     }
+    toda_la_serie <- k - 1L >= ALERTAS_MIN_ANTERIORES
+    if (toda_la_serie && all(ev_r == 2L)) {
+      out$alerta <- "medio_bajo_sostenido"
+      return(out)
+    }
     # Avances: el corte es una categoria evaluada y no hay alerta.
     subida <- -caida
     dos_subidas <- k >= 3L && ev_r[k - 1L] > ev_r[k - 2L] && subida > 0L
     if (ev_r[k - 1L] == 1L && subida > 0L) {
       out$avance <- "salio_insuficiente"
+      out$subida <- as.integer(subida)
+    } else if (toda_la_serie && ev_r[k] > max(ev_r[-k])) {
+      out$avance <- "mejor_categoria"
       out$subida <- as.integer(subida)
     } else if (subida >= 2L || dos_subidas) {
       out$avance <- "ascenso_sostenido"
@@ -143,9 +161,10 @@ clasificar_serie_alerta <- function(cats) {
 # Prioridad de una alerta (vectorizada): NA si no hay alerta.
 prioridad_alerta <- function(alerta, seg) {
   dplyr::case_when(
-    alerta %in% c("seguidas", "sin_categoria") & seg >= 4L ~ "critica",
-    alerta %in% c("seguidas", "sin_categoria", "recaida")  ~ "alta",
-    alerta %in% c("primer_descenso", "descenso_sostenido") ~ "seguimiento",
+    alerta %in% c("seguidas", "recaida", "primer_descenso")     ~ "critica",
+    alerta == "sin_categoria" & seg >= 4L                       ~ "critica",
+    alerta == "sin_categoria"                                   ~ "alta",
+    alerta %in% c("descenso_sostenido", "medio_bajo_sostenido") ~ "seguimiento",
     .default = NA_character_
   )
 }

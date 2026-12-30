@@ -1900,11 +1900,13 @@ const ALERTA_TIPOS = {
   recaida: { etiqueta: "Recaída en Insuficiente", orden: 3 },
   primer_descenso: { etiqueta: "Primer descenso a Insuficiente", orden: 4 },
   descenso_sostenido: { etiqueta: "Descenso sostenido", orden: 5 },
+  medio_bajo_sostenido: { etiqueta: "Siempre en Medio-Bajo", orden: 6 },
 };
 const AVANCE_TIPOS = {
   salio_insuficiente: { etiqueta: "Salió de Insuficiente", plural: "Salieron de Insuficiente", orden: 1 },
-  ascenso_sostenido: { etiqueta: "Ascenso sostenido", plural: "Ascensos sostenidos", orden: 2 },
-  alto_sostenido: { etiqueta: "Alto sostenido", plural: "Altos sostenidos", orden: 3 },
+  mejor_categoria: { etiqueta: "Alcanzó su mejor categoría", plural: "Alcanzaron su mejor categoría", orden: 2 },
+  ascenso_sostenido: { etiqueta: "Ascenso sostenido", plural: "Ascensos sostenidos", orden: 3 },
+  alto_sostenido: { etiqueta: "Alto sostenido", plural: "Altos sostenidos", orden: 4 },
 };
 const PRIORIDADES = {
   critica: { etiqueta: "Crítica", titulo: "Prioridad crítica", orden: 1 },
@@ -1917,6 +1919,11 @@ function tarjetasAvance(anio) {
       id: "salio_insuficiente",
       desc: "Insuficiente en la evaluación anterior y una categoría superior en " + anio,
       ok: (f) => f.al.avance === "salio_insuficiente",
+    },
+    {
+      id: "mejor_categoria",
+      desc: "En " + anio + ", una categoría más alta que en todas sus evaluaciones anteriores, si tiene 3 o más",
+      ok: (f) => f.al.avance === "mejor_categoria",
     },
     {
       id: "ascenso_sostenido",
@@ -1934,18 +1941,18 @@ function tarjetasAlerta(anio) {
   return [
     {
       id: "critica",
-      desc: "4 o más evaluaciones seguidas en Insuficiente, o sin categoría en " + anio + " después de esa racha",
+      desc: "Insuficiente en " + anio + ", o sin categoría después de 4 o más evaluaciones seguidas en Insuficiente",
       ok: (f) => f.al.prioridad === "critica",
       grave: true,
     },
     {
       id: "alta",
-      desc: "2 o 3 evaluaciones seguidas en Insuficiente (o sin categoría después), o recaída tras haber salido",
+      desc: "Sin categoría en " + anio + " después de 2 o 3 evaluaciones seguidas en Insuficiente",
       ok: (f) => f.al.prioridad === "alta",
     },
     {
       id: "seguimiento",
-      desc: "Primer descenso a Insuficiente, o descenso sostenido sin llegar a Insuficiente",
+      desc: "Descenso sostenido sin llegar a Insuficiente, o siempre en Medio-Bajo, si tiene 3 o más evaluaciones anteriores",
       ok: (f) => f.al.prioridad === "seguimiento",
     },
   ];
@@ -1967,11 +1974,14 @@ function alertaDetalle(al, anio) {
     return al.peldanos >= 2
       ? "baja " + PELDANOS_TXT[al.peldanos] + " en " + anio
       : "segunda baja seguida en " + anio;
+  if (al.alerta === "medio_bajo_sostenido") return "Medio-Bajo en sus " + al.ev + " evaluaciones";
   return "";
 }
 function avanceDetalle(al, vigente, anio) {
   if (al.avance === "salio_insuficiente")
     return "sube a " + (CatData.CAT_LABELS[vigente] || vigente) + " en " + anio;
+  if (al.avance === "mejor_categoria")
+    return "sube a " + (CatData.CAT_LABELS[vigente] || vigente) + ", la más alta de sus " + al.ev + " evaluaciones";
   if (al.avance === "ascenso_sostenido")
     return al.subida >= 2 ? "sube " + PELDANOS_TXT[al.subida] + " en " + anio : "segunda subida seguida en " + anio;
   if (al.avance === "alto_sostenido") return "Alto en " + anio + " y en la evaluación anterior";
@@ -2506,6 +2516,7 @@ function AlertasSheet({ entity, nivel, porNivel: porNivelTodo, anio, onVerEstabl
       a.vis.orden[1] - b.vis.orden[1] ||
       a.vis.orden[2] - b.vis.orden[2] ||
       b.al.seg - a.al.seg ||
+      b.al.tot - a.al.tot ||
       a.ee.nom.localeCompare(b.ee.nom, "es") ||
       a.nivel.localeCompare(b.nivel),
   );
@@ -2578,7 +2589,7 @@ function AlertasSheet({ entity, nivel, porNivel: porNivelTodo, anio, onVerEstabl
       </div>
       <div className="alertas-grupo">
         <h3 className="alertas-grupo-tit is-avance">Avances</h3>
-        <div className="alertas-cards" role="group" aria-label="Filtrar la tabla por avance">
+        <div className="alertas-cards is-cuatro" role="group" aria-label="Filtrar la tabla por avance">
           {tAv.map((x) => tarjeta(x, true))}
         </div>
         <p className="alertas-cautela">
@@ -2590,6 +2601,9 @@ function AlertasSheet({ entity, nivel, porNivel: porNivelTodo, anio, onVerEstabl
         <div className="alertas-cards" role="group" aria-label="Filtrar la tabla por alerta">
           {tAl.map((x) => tarjeta(x, false))}
         </div>
+        <p className="alertas-cautela">
+          {"Una baja que se apoya en una sola evaluación también puede ser una variación puntual: la prioridad indica dónde mirar primero."}
+        </p>
       </div>
       <section className="alertas-lista" aria-label="Lista de establecimientos">
       <div className="alertas-fijo" ref={fijoRef}>
@@ -2927,15 +2941,23 @@ function NotasMetodologicas() {
               <h4>Avances y alertas</h4>
               <p>
                 La pestaña <b>Avances y alertas</b> muestra primero a los establecimientos que
-                mejoraron y luego a los que están en las situaciones más críticas, según su
-                trayectoria. Los <b>avances</b> son tres: salió de Insuficiente, ascenso sostenido
-                (dos subidas seguidas, o una de dos peldaños) y Alto sostenido. Las <b>alertas</b>{" "}
-                se agrupan por prioridad: <b>crítica</b> (Insuficiente en 4 o más evaluaciones
-                seguidas, o sin categoría en el año vigente después de esa racha), <b>alta</b> (2 o
-                3 seguidas, también sin categoría después, o recaída en Insuficiente) y{" "}
-                <b>seguimiento</b> (primer descenso a Insuficiente, o descenso sostenido sin llegar
-                a Insuficiente). Cada establecimiento tiene a lo más un avance o una alerta por
-                nivel.
+                mejoraron y luego a los que necesitan más atención, según su trayectoria. Los{" "}
+                <b>avances</b> son cuatro: salió de Insuficiente; alcanzó su mejor categoría (más
+                alta que en todas sus evaluaciones anteriores, si tiene 3 o más); ascenso sostenido
+                (dos subidas seguidas, o una de dos peldaños); y Alto sostenido (Alto en el año
+                vigente y en la evaluación anterior). Si cumple más de uno, se muestra el primero en
+                ese orden.
+              </p>
+              <p>
+                Las <b>alertas</b> se agrupan por prioridad. <b>Crítica:</b> todo establecimiento en
+                Insuficiente en el año vigente, o sin categoría después de 4 o más evaluaciones
+                seguidas en Insuficiente. <b>Alta:</b> sin categoría después de 2 o 3 seguidas.{" "}
+                <b>Seguimiento:</b> descenso sostenido sin llegar a Insuficiente (dos bajas seguidas,
+                o una de dos peldaños), o siempre en Medio-Bajo (en el año vigente y en todas sus
+                evaluaciones anteriores, si tiene 3 o más). Esta última se incluye porque, en
+                2026, quienes siempre habían estado en Medio-Bajo pasaron a Insuficiente con más
+                frecuencia que quienes venían de Medio-Bajo, pero antes habían llegado a Medio o a
+                Alto. Cada establecimiento tiene a lo más un avance o una alerta por nivel.
               </p>
               <p>
                 Las evaluaciones se cuentan sobre la serie del establecimiento. Como entre 2020 y

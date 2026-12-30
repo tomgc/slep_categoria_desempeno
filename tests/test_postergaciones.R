@@ -39,7 +39,7 @@ local({
   PLAN <- "20261126_directorio_slep_total_comuna.xlsx"
   aux <- function(f) here::here("20_insumos", "auxiliares", f)
   stopifnot(
-    file.copy(here::here("10_utils", c("10_configuracion.R", "10_locale.R")), file.path(tmp, "10_utils")),
+    file.copy(here::here("10_utils", c("10_configuracion.R", "10_locale.R", "10_nombres_canonico.R", "10_reglas_nombres.yml")), file.path(tmp, "10_utils")),
     file.copy(aux(c(PLAN, POST, DIRE, "caracterizacion_establecimientos.xlsx")),
               file.path(tmp, "20_insumos", "auxiliares"))
   )

@@ -23,7 +23,8 @@
 # regiones nombre_region de
 # 20261126_directorio_slep_total_comuna.xlsx, y los establecimientos del SLEP
 # Costa Central, el nombre de caracterizacion_establecimientos.xlsx; el resto
-# de los establecimientos del pais conserva NOM_RBD del directorio oficial.
+# del pais, NOM_RBD del directorio oficial. Los dos pasan por la funcion comun
+# de nombres (10_utils/10_nombres_canonico.R), que los deja bien escritos.
 #
 # A diferencia del proyecto madre (slep_simce_adecuado), este pipeline NO
 # construye slep_cc_establecimientos.parquet (caracterizacion + flag SIMCE):
@@ -134,8 +135,13 @@ message(sprintf(
 #     (decision de la sesion 35, 2026-12-11).
 #   - Establecimientos del SLEP Costa Central: columna "Nombre del
 #     establecimiento" de caracterizacion_establecimientos.xlsx (hoja "Datos
-#     oficiales SLEP CC"). El resto del pais no tiene fuente canonica y
-#     conserva NOM_RBD del directorio oficial.
+#     oficiales SLEP CC").
+#   - Resto del pais: NOM_RBD del directorio oficial.
+# El nombre de todo establecimiento pasa por normalizar_nombre_establecimiento(),
+# la funcion que nacio en slep_ficha_establecimiento y que el kit mantiene igual
+# para todos los proyectos: sin mayusculas sostenidas, con tildes y con las
+# siglas intactas (decision del titular, 2026-12-30). 10_nombres_canonico.R y
+# 10_reglas_nombres.yml son copias identicas de las del kit: no se editan aqui.
 
 message("[1b] Leyendo nombres canonicos...")
 
@@ -200,15 +206,36 @@ nom_rbd_canon <- stats::setNames(df_nom_cc$nom_canon, df_nom_cc$rbd)
 # bloque 2).
 nombre_comuna <- function(cod) unname(nom_com_canon[as.character(cod)])
 nombre_region <- function(cod) unname(nom_reg_canon[as.character(cod)])
-# Establecimiento: el canonico si el RBD esta en la caracterizacion; si no,
-# el nombre del directorio oficial.
-nombre_establecimiento <- function(rbd, nom) {
-  dplyr::coalesce(unname(nom_rbd_canon[as.character(rbd)]), nom)
-}
+# Establecimiento: el canonico si el RBD esta en la caracterizacion; si no, el
+# nombre del directorio oficial. Se escribe una sola vez, con la comuna propia
+# (una regla decide con ella si el articulo de una comuna va en mayuscula).
+source(here::here("10_utils", "10_nombres_canonico.R"))
+df_nom_rbd <- df_dir_raw |>
+  dplyr::transmute(
+    rbd    = as.character(RBD),
+    fuente = dplyr::coalesce(unname(nom_rbd_canon[as.character(RBD)]), NOM_RBD),
+    comuna = nombre_comuna(COD_COM_RBD)
+  )
+stopifnot(
+  "RBD repetido en el directorio oficial" = !anyDuplicated(df_nom_rbd$rbd),
+  "Establecimiento sin nombre en el directorio oficial" = !anyNA(df_nom_rbd$fuente)
+)
+nombres_escritos <- normalizar_nombre_establecimiento(
+  df_nom_rbd$fuente,
+  reglas = leer_reglas_nombres(here::here("10_utils", "10_reglas_nombres.yml")),
+  comuna_propia = df_nom_rbd$comuna
+)
+stopifnot(
+  "Establecimiento que queda sin nombre al escribirlo" =
+    !anyNA(nombres_escritos$nombre) && all(nzchar(nombres_escritos$nombre))
+)
+nom_rbd_escrito <- stats::setNames(nombres_escritos$nombre, df_nom_rbd$rbd)
+nombre_establecimiento <- function(rbd) unname(nom_rbd_escrito[as.character(rbd)])
 
 message(sprintf(
-  "    OK: %d comunas, %d regiones y %d establecimientos de Costa Central con nombre canonico.",
-  length(nom_com_canon), length(nom_reg_canon), length(nom_rbd_canon)
+  "    OK: %d comunas, %d regiones y %d establecimientos de Costa Central con nombre canonico; %d nombres escritos, %d por revisar.",
+  length(nom_com_canon), length(nom_reg_canon), length(nom_rbd_canon),
+  length(nom_rbd_escrito), sum(nombres_escritos$nombre_revisar)
 ))
 
 
@@ -423,7 +450,7 @@ df_dir_slep <- df_dir_raw |>
   dplyr::transmute(
     cod_com_rbd = cod_com_rbd,
     rbd         = as.character(RBD),
-    nom_rbd     = nombre_establecimiento(RBD, NOM_RBD)
+    nom_rbd     = nombre_establecimiento(RBD)
   )
 
 # Expandir SLEP x comuna a SLEP x RBD mediante inner_join. El inner_join
@@ -510,7 +537,7 @@ df_establecimientos <- df_dir_raw |>
   dplyr::filter(.data$ESTADO_ESTAB == 1, .data$MATRICULA == 1) |>
   dplyr::transmute(
     rbd         = as.character(RBD),
-    nom_rbd     = nombre_establecimiento(RBD, NOM_RBD),
+    nom_rbd     = nombre_establecimiento(RBD),
     cod_com_rbd = as.character(COD_COM_RBD),
     nom_com_rbd = nombre_comuna(COD_COM_RBD),
     cod_reg_rbd = as.character(COD_REG_RBD),

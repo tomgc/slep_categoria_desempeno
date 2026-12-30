@@ -410,7 +410,8 @@ stopifnot("matricula_total_ee no es constante dentro de rbd×anio" = nrow(chk_to
 stopifnot(
   "alertas: alerta fuera del dominio" =
     all(is.na(df_alertas$alerta) | df_alertas$alerta %in%
-          c("seguidas", "sin_categoria", "recaida", "primer_descenso", "descenso_sostenido")),
+          c("seguidas", "sin_categoria", "recaida", "primer_descenso", "descenso_sostenido",
+            "medio_bajo_sostenido")),
   "alertas: anio antes de ANIO_ALERTAS_DESDE" = all(df_alertas$anio >= ANIO_ALERTAS_DESDE),
   "alertas: filas duplicadas" =
     !anyDuplicated(df_alertas[, c("rbd", "nivel", "anio")]),
@@ -419,7 +420,7 @@ stopifnot(
   "alertas: filas no calzan con el bloque" = alertas_lst$rows == nrow(df_alertas),
   "alertas: avance fuera del dominio" =
     all(is.na(df_alertas$avance) | df_alertas$avance %in%
-          c("salio_insuficiente", "ascenso_sostenido", "alto_sostenido")),
+          c("salio_insuficiente", "mejor_categoria", "ascenso_sostenido", "alto_sostenido")),
   "alertas: alerta y avance en la misma fila" =
     !any(!is.na(df_alertas$alerta) & !is.na(df_alertas$avance)),
   "alertas: prioridad sin alerta o alerta sin prioridad" =
