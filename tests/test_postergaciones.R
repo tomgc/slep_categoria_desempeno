@@ -9,7 +9,7 @@
 #   2. planilla al dia (ya no trae el anio anotado): el paso se detiene y nombra
 #      la comuna;
 #   3. fila sin fuente: el paso se detiene;
-#   4. ANIO_EN_CURSO en 2027 (#29): entran los SLEP de 2028, las postergadas
+#   4. ANIO_EN_CURSO en 2028 (enero de 2028): entran los SLEP de 2028, las postergadas
 #      siguen fuera y ningun SLEP queda con dos anios de traspaso;
 #   5. directorio 2027 al 30 de abril (#35): las comunas de julio, todavia
 #      municipales, siguen en su SLEP.
@@ -100,8 +100,11 @@ local({
   rbd_post <- d$RBD[op & d$COD_COM_RBD %in% post$cod_com_rbd & d$COD_DEPE %in% c("1", "2")]
   if (any(r1$sleps$cod_com_rbd %in% post$cod_com_rbd)) falla(1, "una comuna que postergo esta en un SLEP")
   if (length(rbd_post) == 0 || !all(rbd_post %in% r1$estab$rbd)) falla(1, "faltan sus establecimientos en el catalogo nacional")
-  if (!identical(obtenidos(r1), pares(en_curso + 1L))) falla(1, "los pares SLEP y comuna no son los de la planilla")
-  n1 <- length(unique(r1$sleps$cod_com_rbd[r1$sleps$anio_traspaso == en_curso + 1L]))
+  if (!identical(obtenidos(r1), pares(en_curso))) falla(1, "los pares SLEP y comuna no son los de la planilla")
+  n1 <- length(unique(r1$sleps$cod_com_rbd[r1$sleps$anio_traspaso == en_curso]))
+  # La ventana llega hasta el anio en curso: con la constante antes de 2027 faltarian
+  # los SLEP de 2027 (decision 20261230_decision_anio_en_curso_2027.md).
+  if (en_curso < 2027L || n1 == 0) falla(1, "faltan los SLEP con traspaso 2027")
 
   # 2. La planilla ya no trae el anio anotado.
   ruta_post <- raiz("20_insumos", "auxiliares", POST)
@@ -119,8 +122,8 @@ local({
   if (!is.character(r3) || !grepl("celda vacia", r3, fixed = TRUE)) falla(3, "no se detuvo con una fila sin fuente")
   escribir(ruta_post, original)
 
-  # 4. Enero de 2027.
-  r4 <- correr(en_curso = 2027L)
+  # 4. Enero de 2028.
+  r4 <- correr(en_curso = 2028L)
   if (is.character(r4)) falla(4, r4)
   if (!identical(obtenidos(r4), pares(2028L))) falla(4, "los pares SLEP y comuna no son los de la planilla hasta 2028")
   por_slep <- unique(r4$sleps[, c("cod_slep", "anio_traspaso")])
@@ -146,7 +149,7 @@ local({
   if (any(r5$sleps$cod_com_rbd %in% post$cod_com_rbd)) falla(5, "una comuna que postergo esta en un SLEP")
 
   cat(sprintf(
-    "=== POSTERGACIONES OK: %d comunas fuera de los SLEP con %d establecimientos; %d comunas con traspaso %d; en 2027 entran %d SLEP; %d establecimientos de julio conservados ===\n",
-    nrow(post), length(unique(rbd_post)), n1, en_curso + 1L, n4, length(unique(rbd_julio))
+    "=== POSTERGACIONES OK: %d comunas fuera de los SLEP con %d establecimientos; %d comunas con traspaso %d; en 2028 entran %d SLEP; %d establecimientos de julio conservados ===\n",
+    nrow(post), length(unique(rbd_post)), n1, en_curso, n4, length(unique(rbd_julio))
   ))
 })

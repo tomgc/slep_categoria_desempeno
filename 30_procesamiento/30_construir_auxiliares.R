@@ -11,7 +11,7 @@
 #   2. sleps_chile.parquet
 #        Desde 20261126_directorio_slep_total_comuna.xlsx + directorio oficial.
 #        Una fila por SLEP x RBD. Incluye rama prospectiva (traspaso hasta
-#        ANIO_EN_CURSO + 1), sin las comunas que postergaron su traspaso
+#        ANIO_EN_CURSO), sin las comunas que postergaron su traspaso
 #        (20261229_postergaciones_traspaso_slep.csv).
 #
 #   3. establecimientos_chile.parquet
@@ -45,7 +45,7 @@ source(here::here("10_utils", "10_configuracion.R"))  # guarda de locale UTF-8 (
 # El directorio oficial es snapshot con corte al 30 de abril del anio vigente.
 # Los SLEP con anio de traspaso (D-C1) <= ANIO_DATOS_VIGENTE figuran con COD_DEPE == 6
 # (Servicio Local) en el directorio. Los SLEP con traspaso posterior al
-# directorio y hasta el anio siguiente al anio en curso (ANIO_EN_CURSO + 1) aun
+# directorio y hasta el anio en curso (ANIO_EN_CURSO) aun
 # aparecen como municipales (COD_DEPE 1/2): se incluyen via la rama prospectiva
 # del bloque 3.2 y el motor muestra su anio de traspaso.
 #
@@ -60,11 +60,13 @@ ANIO_DATOS_VIGENTE <- 2025L
 # 20261229_decision_postergaciones_traspaso.md).
 MES_CORTE_DIRECTORIO <- 4L
 
-# Anio en curso: ancla de la rama prospectiva (decision
-# 20261216_decision_slep_traspaso_2027.md). Es constante, no la fecha del
-# sistema, para que el pipeline sea reproducible; se actualiza cada enero, y el
-# aviso de abajo lo recuerda cuando el anio del sistema es otro.
-ANIO_EN_CURSO <- 2026L
+# Anio en curso: hasta ese anio, incluido, llega la rama prospectiva (decision
+# 20261230_decision_anio_en_curso_2027.md, comun a los tres productos). Un
+# traspaso posterior no se muestra, porque todavia puede postergarse por decreto.
+# Es constante, no la fecha del sistema, para que el pipeline sea reproducible; se
+# actualiza cada enero, y el aviso de abajo lo recuerda cuando el anio del sistema
+# es otro. En 2027 desde el 2026-12-30: ese dia y el siguiente avisa, y es lo previsto.
+ANIO_EN_CURSO <- 2027L
 
 stopifnot(
   "ANIO_EN_CURSO anterior al anio del directorio" =
@@ -374,14 +376,14 @@ message(sprintf(
 #     julio de 2025 ya figuran con 6, y otro directorio puede no traerlos asi.
 #
 # (b) SLEP con traspaso prospectivo (ANIO_DATOS_VIGENTE < anio_traspaso <=
-#     ANIO_EN_CURSO + 1): en el directorio aun aparecen como municipales
+#     ANIO_EN_CURSO): en el directorio aun aparecen como municipales
 #     (COD_DEPE 1 = Corp. Municipal, 2 = DAEM). Se incluyen los que ya
-#     administran y los que asumen el anio siguiente, para que cada SLEP pueda
+#     administran y los que asumen durante el anio en curso, para que cada SLEP pueda
 #     hacer diagnostico sobre los establecimientos que administra o recibira.
 #     Un SLEP con comunas de traspasos distintos entra solo con las comunas
 #     que caen en la ventana.
 #
-# SLEP con anio_traspaso > ANIO_EN_CURSO + 1 NO se incluyen.
+# SLEP con anio_traspaso > ANIO_EN_CURSO NO se incluyen.
 
 comunas_traspasadas <- df_slep_comunas |>
   dplyr::filter(.data$anio_traspaso <= ANIO_DATOS_VIGENTE) |>
@@ -399,7 +401,7 @@ comunas_tras_corte <- df_slep_comunas |>
 comunas_prospectivas <- df_slep_comunas |>
   dplyr::filter(
     .data$anio_traspaso > ANIO_DATOS_VIGENTE,
-    .data$anio_traspaso <= ANIO_EN_CURSO + 1L
+    .data$anio_traspaso <= ANIO_EN_CURSO
   ) |>
   dplyr::pull(cod_com_rbd) |>
   unique()
@@ -459,7 +461,7 @@ message(sprintf(
 ))
 message(sprintf(
   "    Incluye %d SLEP(s) con traspaso prospectivo %d a %d (RBDs municipales).",
-  n_prospectivos, ANIO_DATOS_VIGENTE + 1L, ANIO_EN_CURSO + 1L
+  n_prospectivos, ANIO_DATOS_VIGENTE + 1L, ANIO_EN_CURSO
 ))
 
 # Sanity check Costa Central.

@@ -3,7 +3,7 @@
 **Fecha:** 2026-12-16
 **Sesión:** 36
 **Tipo:** decisión de producto y técnica
-**Estado:** vigente (revisada el mismo día para aplicar la regla de cartera D-C1); las postergaciones de diciembre de 2026 y el mes de traspaso los precisa `20261229_decision_postergaciones_traspaso.md`
+**Estado:** vigente (revisada el mismo día para aplicar la regla de cartera D-C1); las postergaciones de diciembre de 2026 y el mes de traspaso los precisa `20261229_decision_postergaciones_traspaso.md`, y `20261230_decision_anio_en_curso_2027.md` reemplaza la ventana de los puntos 2 y 3 (hasta el año en curso, no hasta el siguiente)
 
 ## Contexto
 

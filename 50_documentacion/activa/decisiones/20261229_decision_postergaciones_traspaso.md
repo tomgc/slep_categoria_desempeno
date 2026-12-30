@@ -71,16 +71,15 @@ año, que es correcto.
   tienen el mismo error. Deben usar el mismo archivo, sin cambiarlo, antes de que
   se publique cualquiera de los tres. Esos dos productos aplican el año corregido en
   vez de excluir la comuna; con `2035-1` el resultado es el mismo hasta que
-  `ANIO_EN_CURSO` llegue a 2034. Con 2028, en cambio, cuatro SLEP quedarían con dos
-  años de traspaso en enero de 2027.
+  `ANIO_EN_CURSO` llegue a 2035. Con 2028, en cambio, cuatro SLEP quedarían con dos
+  años de traspaso al entrar los traspasos de 2028.
 - **Lugar del archivo.** El traspaso v38 de `slep_simce_adecuado` (D38-5) lo deja
   para el repositorio común de bases. Mientras no esté ahí, cada producto lleva una
   copia idéntica, igual que con la planilla.
-- **Enero de 2027 (#29).** Al pasar `ANIO_EN_CURSO` a 2027 entran los doce SLEP con
-  traspaso 2028 en la planilla. Las cinco comunas de este archivo siguen fuera y
-  ningún SLEP queda con dos años, así que el cambio es esa sola línea. Que esos doce
-  SLEP deban mostrarse, con un calendario que la ley permite reprogramar hasta 2030,
-  es una decisión del titular y no de esta.
+- **Los doce SLEP que la planilla pone en 2028 (#29).** El titular decidió el
+  2026-12-30 que no se muestran todavía: `20261230_decision_anio_en_curso_2027.md`.
+  Cuando entren, las cinco comunas de este archivo siguen fuera y ningún SLEP queda
+  con dos años.
 
 ## Comparación entre productos
 
@@ -114,5 +113,5 @@ insumos de los tres repositorios y coincide con el motor de este proyecto.
   versión borraría la corrección sin que nadie lo notara.
 - **Esperar una planilla al día:** deja publicado un error conocido.
 - **Anotar 2028, el primer año posible:** es una fecha que nadie ha fijado, y un
-  producto que use el año corregido volvería a poner a la comuna en su SLEP desde
-  enero de 2027.
+  producto que use el año corregido volvería a poner a la comuna en su SLEP cuando
+  entren los traspasos de 2028.
