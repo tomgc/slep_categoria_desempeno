@@ -1,0 +1,3 @@
+a00212c2edf580c4474cce3d21829e8e  30_procesamiento/33_app.jsx
+b61cf7cf808d067bd95c598637caa8b6  30_procesamiento/33_motor_template.html
+c079afedcb53ad09966a18a4a14872b2  tests/test_resumenes.R

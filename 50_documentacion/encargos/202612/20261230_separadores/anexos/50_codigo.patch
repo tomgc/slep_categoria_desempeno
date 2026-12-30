@@ -1,0 +1,540 @@
+diff --git a/30_procesamiento/33_app.jsx b/30_procesamiento/33_app.jsx
+index 3bea0be..445f21c 100644
+--- a/30_procesamiento/33_app.jsx
++++ b/30_procesamiento/33_app.jsx
+@@ -532,11 +532,11 @@ const CatData = (function () {
+ // Utilidades de formato chileno
+ // ============================================================
+ function fmtPct1(v) {
+-  if (v == null) return "—";
++  if (v == null) return "Sin dato";
+   return (v * 100).toFixed(1).replace(".", ",") + "%";
+ }
+ function fmtInt(v) {
+-  if (v == null) return "—";
++  if (v == null) return "Sin dato";
+   return v.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+ }
+ // Años como tramos: [2016, 2017, 2018, 2019, 2026] -> "2016–2019 y 2026".
+@@ -695,18 +695,17 @@ function Header() {
+       <div className="app-header-inner">
+         <div className="app-header-left">
+           <div className="brand-eyebrow-row">
+-            <span className="brand-eyebrow">SLEP Costa Central</span>
+-            <span className="brand-divider">·</span>
+-            <span className="brand-eyebrow brand-eyebrow-muted">Motor de comparación</span>
++            <span className="brand-eyebrow">SLEP Costa Central,</span>
++            <span className="brand-eyebrow brand-eyebrow-muted">motor de comparación</span>
+           </div>
+           <h1 className="app-title">
+-            Categoría de Desempeño
+-            <span className="app-title-sub"> — distribución de establecimientos</span>
++            Categoría de Desempeño:
++            <span className="app-title-sub"> distribución de establecimientos</span>
+           </h1>
+           <p className="app-subtitle">
+             {"Datos " +
+               fmtRangoAnios(CatData.YEARS) +
+-              " · Sistema de Aseguramiento de la Calidad de la Educación"}
++              " del Sistema de Aseguramiento de la Calidad de la Educación"}
+           </p>
+           <p className="app-objective">
+             Herramienta de análisis interno del SLEP Costa Central para visualizar cómo se
+@@ -916,7 +915,7 @@ function EntityModal({
+             kind: "establecimiento",
+             cod: e.rbd,
+             nom: e.nom,
+-            sub: (e.nom_com || "") + " · RBD " + e.rbd,
++            sub: (e.nom_com ? e.nom_com + ", " : "") + "RBD " + e.rbd,
+           }))
+       : [];
+   }
+@@ -991,8 +990,9 @@ function EntityModal({
+                     restante +
+                     " " +
+                     (restante === 1 ? "territorio más" : "territorios más") +
+-                    " · marcados: " +
+-                    sel.length}
++                    " (marcados: " +
++                    sel.length +
++                    ")"}
+             </div>
+           )}
+           <div
+@@ -1151,7 +1151,7 @@ function TrayectoriaAnio({ p, anioVigente, nivel }) {
+                 height: alturaTrayectoria(p.categoria),
+               }
+         }
+-        title={nivel ? undefined : p.anio + ": " + nombre + (motivo ? " — " + motivo : "") + (nuevo ? ", " + nuevo : "") + (esVigente ? " (vigente)" : "")}
++        title={nivel ? undefined : p.anio + ": " + nombre + (motivo ? " (" + motivo.toLowerCase() + ")" : "") + (nuevo ? ", " + nuevo : "") + (esVigente ? ", año vigente" : "")}
+       />
+     </span>
+   );
+@@ -1226,26 +1226,21 @@ function EeRow({ ee }) {
+             </span>
+           )}
+           <span className="ee-row-meta">
+-            {ee.nom_com && <span>{ee.nom_com}</span>}
+-            {ee.nom_com && <span className="ee-row-sep">·</span>}
+-            <span>{CatData.DEPE_LABELS[ee.cod_depe2] || "Dependencia s/i"}</span>
+-            <span className="ee-row-sep">·</span>
++            {ee.nom_com && <span>{ee.nom_com + ","}</span>}
++            <span>{(CatData.DEPE_LABELS[ee.cod_depe2] || "Dependencia sin información") + ","}</span>
+             <span className="ee-row-rbd">RBD {ee.rbd}</span>
+             {ee.mat_nivel_vig != null && (
+-              <React.Fragment>
+-                <span className="ee-row-sep">·</span>
+-                <span className="ee-row-matricula">
+-                  {"Matrícula " +
+-                    CatData.ANIO_MAT_VIGENTE +
+-                    ": " +
+-                    fmtInt(ee.mat_nivel_vig) +
+-                    " en " +
+-                    (CatData.NIVELES[ee.nivel] || ee.nivel)}
+-                  {ee.mat_total_vig != null &&
+-                    ee.mat_total_vig !== ee.mat_nivel_vig &&
+-                    " · " + fmtInt(ee.mat_total_vig) + " en total"}
+-                </span>
+-              </React.Fragment>
++              <span className="ee-row-matricula">
++                {"Matrícula " +
++                  CatData.ANIO_MAT_VIGENTE +
++                  ": " +
++                  fmtInt(ee.mat_nivel_vig) +
++                  " en " +
++                  (CatData.NIVELES[ee.nivel] || ee.nivel)}
++                {ee.mat_total_vig != null &&
++                  ee.mat_total_vig !== ee.mat_nivel_vig &&
++                  " (" + fmtInt(ee.mat_total_vig) + " en total)"}
++              </span>
+             )}
+           </span>
+         </span>
+@@ -1265,7 +1260,7 @@ function EeRow({ ee }) {
+               else if (p.categoria === "s/i")
+                 txt =
+                   "Sin categoría" +
+-                  (p.motivo ? " · " + (CatData.MOTIVOS[p.motivo] || p.motivo) : "");
++                  (p.motivo ? " (" + (CatData.MOTIVOS[p.motivo] || p.motivo).toLowerCase() + ")" : "");
+               else txt = CatData.nombreCategoria(p);
+               const matNivel = CatData.matriculaNivel(ee.rbd, ee.nivel, p.anio);
+               const desglose = CatData.matriculaDesglose(ee.rbd, p.anio);
+@@ -1304,7 +1299,7 @@ function EeRow({ ee }) {
+                     <React.Fragment>
+                       <div className="ee-detail-ense-head">
+                         <span className="ee-detail-ense-col-nivel">Nivel</span>
+-                        <span className="ee-detail-ense-col-mat">N° de estudiantes</span>
++                        <span className="ee-detail-ense-col-mat">Estudiantes</span>
+                       </div>
+                       <ul className="ee-detail-ense-list">
+                         {desglose.map((d) => (
+@@ -1344,7 +1339,7 @@ function EeRow({ ee }) {
+                   {serieMat.map((s) => (
+                     <li key={s.anio} className="ee-evol-item">
+                       <span className="ee-evol-year">{s.anio}</span>
+-                      <span className="ee-evol-val">{s.mat != null ? fmtInt(s.mat) : "—"}</span>
++                      <span className="ee-evol-val">{fmtInt(s.mat)}</span>
+                     </li>
+                   ))}
+                 </ul>
+@@ -1463,7 +1458,7 @@ function SinVigente({ sv, listaEE, listaSinMedicion, anio }) {
+       {lista.length > 0 && (
+         <div className="sin-vigente-lista">
+           <span className="sin-vigente-lista-head">
+-            Establecimientos identificados ({fmtInt(lista.length)}) · click para ver su trayectoria
++            Establecimientos identificados ({fmtInt(lista.length)}): elige uno para ver su trayectoria
+           </span>
+           <ul className="cat-col-list sin-vigente-ul">
+             {lista.map((ee) => (
+@@ -1475,7 +1470,7 @@ function SinVigente({ sv, listaEE, listaSinMedicion, anio }) {
+       {listaSM.length > 0 && (
+         <div className="sin-vigente-lista">
+           <span className="sin-vigente-lista-head">
+-            Sin categoría de desempeño en {anio} ({fmtInt(listaSM.length)}) · click
++            Sin categoría de desempeño en {anio} ({fmtInt(listaSM.length)}): elige uno
+             para ver su trayectoria
+           </span>
+           <ul className="cat-col-list sin-vigente-ul">
+@@ -1642,7 +1637,7 @@ function ComparativaSheet({ nivel, depActiva, onDepChange }) {
+     comuna: "Comuna",
+     slep: "SLEP",
+     region: "Región",
+-    establecimiento: "Estab.",
++    establecimiento: "Establecimiento",
+   };
+ 
+   // Distribución por columna (memoizada por entidades, nivel y filtro).
+@@ -1730,7 +1725,7 @@ function ComparativaSheet({ nivel, depActiva, onDepChange }) {
+         <span className="cmp-hint">
+           {entidades.length >= LIMITE
+             ? "Máximo " + LIMITE + " territorios (favorece la comparabilidad)"
+-            : "Hasta " + LIMITE + " · mezcla comuna, SLEP y región"}
++            : "Hasta " + LIMITE + " territorios: puedes mezclar comunas, SLEP y regiones"}
+         </span>
+       </div>
+       <CmpDepFilter depActiva={depActiva} onChange={onDepChange} />
+@@ -1758,7 +1753,7 @@ function ComparativaSheet({ nivel, depActiva, onDepChange }) {
+                   >
+                     {col.entity.nom}
+                     <span className="cmp-th-kind">
+-                      {(KIND_LBL[col.entity.kind] || col.entity.kind) + " · " + col.dist.anio}
++                      {(KIND_LBL[col.entity.kind] || col.entity.kind) + ", " + col.dist.anio}
+                     </span>
+                   </th>
+                 ))}
+@@ -1793,12 +1788,13 @@ function ComparativaSheet({ nivel, depActiva, onDepChange }) {
+                           " estudiantes en " +
+                           fmtInt(v.n_ee) +
+                           (v.n_ee === 1 ? " establecimiento" : " establecimientos") +
+-                          " · " +
+-                          fmtPct1(
+-                            col.dist.matTotalNivel > 0 ? v.mat / col.dist.matTotalNivel : null,
+-                          ) +
+-                          " de la matrícula de " +
+-                          CatData.NIVELES[nivel]
++                          (col.dist.matTotalNivel > 0
++                            ? " (" +
++                              fmtPct1(v.mat / col.dist.matTotalNivel) +
++                              " de la matrícula de " +
++                              CatData.NIVELES[nivel] +
++                              ")"
++                            : "")
+                         }
+                         onMouseEnter={() =>
+                           setHl({
+@@ -1808,7 +1804,7 @@ function ComparativaSheet({ nivel, depActiva, onDepChange }) {
+                         }
+                       >
+                         <span className="cmp-cell-pct">{fmtPct1(v.pct)}</span>
+-                        <span className="cmp-cell-n">· {fmtInt(v.n_ee)} EE</span>
++                        <span className="cmp-cell-n">{"(" + fmtInt(v.n_ee) + ")"}</span>
+                       </td>
+                     );
+                   })}
+@@ -2686,7 +2682,7 @@ function AlertasSheet({ entity, nivel, porNivel: porNivelTodo, anio, onVerEstabl
+                     )}
+                     <span className="alertas-sub">{"RBD " + f.ee.rbd}</span>
+                   </th>
+-                  <td className="is-com">{f.ee.nom_com || "—"}</td>
++                  <td className="is-com">{f.ee.nom_com || "Sin dato"}</td>
+                   <td className="is-niv">{NIVEL_CORTO[f.nivel]}</td>
+                   <td className="is-prio">
+                     <span className={"alertas-tag " + f.vis.prioClase}>{f.vis.prio}</span>
+@@ -3267,8 +3263,8 @@ function App() {
+           <div className="terr-summary">
+             <span className="terr-summary-name">Comparación entre territorios</span>
+             <span className="terr-summary-meta">
+-              Distribución de establecimientos por categoría · conteo de EE ·{" "}
+-              {CatData.NIVELES[nivel]} · año vigente de cada territorio (bajo su nombre)
++              {CatData.NIVELES[nivel]}: porcentaje de establecimientos en cada categoría y, entre
++              paréntesis, cuántos son. El año vigente de cada territorio va bajo su nombre.
+             </span>
+           </div>
+           <ComparativaSheet nivel={nivel} depActiva={cmpDep} onDepChange={setCmpDep} />
+diff --git a/30_procesamiento/33_motor_template.html b/30_procesamiento/33_motor_template.html
+index 3ce29c4..8e2f824 100644
+--- a/30_procesamiento/33_motor_template.html
++++ b/30_procesamiento/33_motor_template.html
+@@ -2,7 +2,7 @@
+ <html lang="es">
+ <head>
+ <meta charset="utf-8" />
+-<title>Motor de comparación — Categoría de Desempeño de los establecimientos</title>
++<title>Motor de comparación: Categoría de Desempeño de los establecimientos</title>
+ <meta name="viewport" content="width=device-width, initial-scale=1" />
+ <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230A3A5C'/%3E%3Crect x='8' y='15' width='4' height='9' rx='1' fill='%23FFF6E0'/%3E%3Crect x='14' y='10' width='4' height='14' rx='1' fill='%23FFF6E0'/%3E%3Crect x='20' y='6' width='4' height='18' rx='1' fill='%23C45A3E'/%3E%3C/svg%3E" />
+ <style>
+@@ -162,7 +162,6 @@ body {
+   opacity: 0.9;
+ }
+ .brand-eyebrow-muted { color: var(--fg-on-dark-muted); opacity: 1; font-weight: var(--fw-medium); } /* a3-P3 */
+-.brand-divider { color: var(--fg-on-dark-muted); opacity: 1; font-size: var(--fs-caption); } /* a3-P3 */
+ .app-title {
+   font-family: var(--font-display);
+   font-weight: var(--fw-heavy);
+@@ -556,7 +555,6 @@ code {
+   display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+ }
+ .ee-row-rbd { font-family: var(--font-mono); }
+-.ee-row-sep { opacity: 1; } /* a3-P1 (T4): separador en --fg-3 sin opacidad */
+ 
+ /* Trayectoria: año (rótulo) arriba, marca de color abajo; reciente -> antiguo */
+ .traj {
+@@ -657,7 +655,7 @@ code {
+   font-size: var(--fs-caption); color: var(--fg-1); font-weight: var(--fw-bold);
+   margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--border-1);
+ }
+-.ee-row-matricula { font-variant-numeric: tabular-nums; }
++.ee-row-matricula { flex-basis: 100%; font-variant-numeric: tabular-nums; } /* en su propia línea: no lleva separador */
+ 
+ /* Evolución de matrícula del nivel (bloque separado de la trayectoria) */
+ .ee-detail-evol {
+@@ -1580,11 +1578,11 @@ const CatData = function () {
+ // Utilidades de formato chileno
+ // ============================================================
+ function fmtPct1(v) {
+-  if (v == null) return "—";
++  if (v == null) return "Sin dato";
+   return (v * 100).toFixed(1).replace(".", ",") + "%";
+ }
+ function fmtInt(v) {
+-  if (v == null) return "—";
++  if (v == null) return "Sin dato";
+   return v.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+ }
+ // Años como tramos: [2016, 2017, 2018, 2019, 2026] -> "2016–2019 y 2026".
+@@ -1754,17 +1752,15 @@ function Header() {
+     className: "brand-eyebrow-row"
+   }, /*#__PURE__*/React.createElement("span", {
+     className: "brand-eyebrow"
+-  }, "SLEP Costa Central"), /*#__PURE__*/React.createElement("span", {
+-    className: "brand-divider"
+-  }, "·"), /*#__PURE__*/React.createElement("span", {
++  }, "SLEP Costa Central,"), /*#__PURE__*/React.createElement("span", {
+     className: "brand-eyebrow brand-eyebrow-muted"
+-  }, "Motor de comparación")), /*#__PURE__*/React.createElement("h1", {
++  }, "motor de comparación")), /*#__PURE__*/React.createElement("h1", {
+     className: "app-title"
+-  }, "Categoría de Desempeño", /*#__PURE__*/React.createElement("span", {
++  }, "Categoría de Desempeño:", /*#__PURE__*/React.createElement("span", {
+     className: "app-title-sub"
+-  }, " — distribución de establecimientos")), /*#__PURE__*/React.createElement("p", {
++  }, " distribución de establecimientos")), /*#__PURE__*/React.createElement("p", {
+     className: "app-subtitle"
+-  }, "Datos " + fmtRangoAnios(CatData.YEARS) + " · Sistema de Aseguramiento de la Calidad de la Educación"), /*#__PURE__*/React.createElement("p", {
++  }, "Datos " + fmtRangoAnios(CatData.YEARS) + " del Sistema de Aseguramiento de la Calidad de la Educación"), /*#__PURE__*/React.createElement("p", {
+     className: "app-objective"
+   }, "Herramienta de análisis interno del SLEP Costa Central para visualizar cómo se distribuyen los establecimientos según su ", /*#__PURE__*/React.createElement("strong", null, "Categoría de Desempeño"), " (Alto, Medio, Medio-Bajo, Insuficiente), comparando comunas, SLEPs, regiones o un establecimiento individual."), /*#__PURE__*/React.createElement("p", {
+     className: "app-enlace"
+@@ -1934,7 +1930,7 @@ function EntityModal({
+       kind: "establecimiento",
+       cod: e.rbd,
+       nom: e.nom,
+-      sub: (e.nom_com || "") + " · RBD " + e.rbd
++      sub: (e.nom_com ? e.nom_com + ", " : "") + "RBD " + e.rbd
+     })) : [];
+   }
+   const tabs = [["comuna", "Comuna"], ["slep", "SLEP"], ["region", "Región"], ["establecimiento", "Establecimiento"]];
+@@ -1986,7 +1982,7 @@ function EntityModal({
+     }
+   }), multiple && /*#__PURE__*/React.createElement("div", {
+     className: "modal-hint-multi"
+-  }, cupo <= 0 ? "Ya alcanzaste el máximo de " + limite + " territorios." : restante <= 0 ? "Llegaste al máximo de " + limite + " territorios. Desmarca uno para elegir otro." : "Selecciona hasta " + restante + " " + (restante === 1 ? "territorio más" : "territorios más") + " · marcados: " + sel.length), /*#__PURE__*/React.createElement("div", {
++  }, cupo <= 0 ? "Ya alcanzaste el máximo de " + limite + " territorios." : restante <= 0 ? "Llegaste al máximo de " + limite + " territorios. Desmarca uno para elegir otro." : "Selecciona hasta " + restante + " " + (restante === 1 ? "territorio más" : "territorios más") + " (marcados: " + sel.length + ")"), /*#__PURE__*/React.createElement("div", {
+     className: "comuna-checklist",
+     style: {
+       maxHeight: 320
+@@ -2129,7 +2125,7 @@ function TrayectoriaAnio({
+       background: color,
+       height: alturaTrayectoria(p.categoria)
+     },
+-    title: nivel ? undefined : p.anio + ": " + nombre + (motivo ? " — " + motivo : "") + (nuevo ? ", " + nuevo : "") + (esVigente ? " (vigente)" : "")
++    title: nivel ? undefined : p.anio + ": " + nombre + (motivo ? " (" + motivo.toLowerCase() + ")" : "") + (nuevo ? ", " + nuevo : "") + (esVigente ? ", año vigente" : "")
+   }));
+   if (!nivel) return /*#__PURE__*/React.createElement("span", {
+     className: "traj-year"
+@@ -2200,17 +2196,11 @@ function EeRow({
+     provisorio: true
+   }) + ": la Agencia lo considera nuevo en " + CatData.NIVELES[ee.nivel]), /*#__PURE__*/React.createElement("span", {
+     className: "ee-row-meta"
+-  }, ee.nom_com && /*#__PURE__*/React.createElement("span", null, ee.nom_com), ee.nom_com && /*#__PURE__*/React.createElement("span", {
+-    className: "ee-row-sep"
+-  }, "·"), /*#__PURE__*/React.createElement("span", null, CatData.DEPE_LABELS[ee.cod_depe2] || "Dependencia s/i"), /*#__PURE__*/React.createElement("span", {
+-    className: "ee-row-sep"
+-  }, "·"), /*#__PURE__*/React.createElement("span", {
++  }, ee.nom_com && /*#__PURE__*/React.createElement("span", null, ee.nom_com + ","), /*#__PURE__*/React.createElement("span", null, (CatData.DEPE_LABELS[ee.cod_depe2] || "Dependencia sin información") + ","), /*#__PURE__*/React.createElement("span", {
+     className: "ee-row-rbd"
+-  }, "RBD ", ee.rbd), ee.mat_nivel_vig != null && /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("span", {
+-    className: "ee-row-sep"
+-  }, "·"), /*#__PURE__*/React.createElement("span", {
++  }, "RBD ", ee.rbd), ee.mat_nivel_vig != null && /*#__PURE__*/React.createElement("span", {
+     className: "ee-row-matricula"
+-  }, "Matrícula " + CatData.ANIO_MAT_VIGENTE + ": " + fmtInt(ee.mat_nivel_vig) + " en " + (CatData.NIVELES[ee.nivel] || ee.nivel), ee.mat_total_vig != null && ee.mat_total_vig !== ee.mat_nivel_vig && " · " + fmtInt(ee.mat_total_vig) + " en total")))), /*#__PURE__*/React.createElement(Trayectoria, {
++  }, "Matrícula " + CatData.ANIO_MAT_VIGENTE + ": " + fmtInt(ee.mat_nivel_vig) + " en " + (CatData.NIVELES[ee.nivel] || ee.nivel), ee.mat_total_vig != null && ee.mat_total_vig !== ee.mat_nivel_vig && " (" + fmtInt(ee.mat_total_vig) + " en total)"))), /*#__PURE__*/React.createElement(Trayectoria, {
+     serie: ee.serie,
+     anioVigente: ee.anio_vigente
+   })), open && /*#__PURE__*/React.createElement("div", {
+@@ -2225,7 +2215,7 @@ function EeRow({
+     const color = esSi ? null : CatData.CAT_COLORS[p.categoria];
+     const esVigente = p.anio === ee.anio_vigente;
+     let txt;
+-    if (sinMedicion) txt = "Sin medición";else if (p.categoria === "s/i") txt = "Sin categoría" + (p.motivo ? " · " + (CatData.MOTIVOS[p.motivo] || p.motivo) : "");else txt = CatData.nombreCategoria(p);
++    if (sinMedicion) txt = "Sin medición";else if (p.categoria === "s/i") txt = "Sin categoría" + (p.motivo ? " (" + (CatData.MOTIVOS[p.motivo] || p.motivo).toLowerCase() + ")" : "");else txt = CatData.nombreCategoria(p);
+     const matNivel = CatData.matriculaNivel(ee.rbd, ee.nivel, p.anio);
+     const desglose = CatData.matriculaDesglose(ee.rbd, p.anio);
+     const totalEE = CatData.matriculaTotalEE(ee.rbd, p.anio);
+@@ -2254,7 +2244,7 @@ function EeRow({
+       className: "ee-detail-ense-col-nivel"
+     }, "Nivel"), /*#__PURE__*/React.createElement("span", {
+       className: "ee-detail-ense-col-mat"
+-    }, "N° de estudiantes")), /*#__PURE__*/React.createElement("ul", {
++    }, "Estudiantes")), /*#__PURE__*/React.createElement("ul", {
+       className: "ee-detail-ense-list"
+     }, desglose.map(d => /*#__PURE__*/React.createElement(EnseItem, {
+       key: d.cod_ense2,
+@@ -2291,7 +2281,7 @@ function EeRow({
+       className: "ee-evol-year"
+     }, s.anio), /*#__PURE__*/React.createElement("span", {
+       className: "ee-evol-val"
+-    }, s.mat != null ? fmtInt(s.mat) : "—")))), /*#__PURE__*/React.createElement("div", {
++    }, fmtInt(s.mat))))), /*#__PURE__*/React.createElement("div", {
+       className: "ee-detail-evol-delta" + dirCls
+     }, ini.anio + "→" + fin.anio + ": " + signo + fmtInt(delta) + (pctVar != null ? " (" + signo + fmtPct1(pctVar) + ")" : "")));
+   })()));
+@@ -2390,7 +2380,7 @@ function SinVigente({
+     className: "sin-vigente-lista"
+   }, /*#__PURE__*/React.createElement("span", {
+     className: "sin-vigente-lista-head"
+-  }, "Establecimientos identificados (", fmtInt(lista.length), ") · click para ver su trayectoria"), /*#__PURE__*/React.createElement("ul", {
++  }, "Establecimientos identificados (", fmtInt(lista.length), "): elige uno para ver su trayectoria"), /*#__PURE__*/React.createElement("ul", {
+     className: "cat-col-list sin-vigente-ul"
+   }, lista.map(ee => /*#__PURE__*/React.createElement(EeRow, {
+     key: ee.rbd,
+@@ -2399,7 +2389,7 @@ function SinVigente({
+     className: "sin-vigente-lista"
+   }, /*#__PURE__*/React.createElement("span", {
+     className: "sin-vigente-lista-head"
+-  }, "Sin categoría de desempeño en ", anio, " (", fmtInt(listaSM.length), ") · click para ver su trayectoria"), /*#__PURE__*/React.createElement("ul", {
++  }, "Sin categoría de desempeño en ", anio, " (", fmtInt(listaSM.length), "): elige uno para ver su trayectoria"), /*#__PURE__*/React.createElement("ul", {
+     className: "cat-col-list sin-vigente-ul"
+   }, listaSM.map(ee => /*#__PURE__*/React.createElement(EeRow, {
+     key: ee.rbd,
+@@ -2559,7 +2549,7 @@ function ComparativaSheet({
+     comuna: "Comuna",
+     slep: "SLEP",
+     region: "Región",
+-    establecimiento: "Estab."
++    establecimiento: "Establecimiento"
+   };
+ 
+   // Distribución por columna (memoizada por entidades, nivel y filtro).
+@@ -2632,7 +2622,7 @@ function ComparativaSheet({
+     }
+   }, "Limpiar"), /*#__PURE__*/React.createElement("span", {
+     className: "cmp-hint"
+-  }, entidades.length >= LIMITE ? "Máximo " + LIMITE + " territorios (favorece la comparabilidad)" : "Hasta " + LIMITE + " · mezcla comuna, SLEP y región")), /*#__PURE__*/React.createElement(CmpDepFilter, {
++  }, entidades.length >= LIMITE ? "Máximo " + LIMITE + " territorios (favorece la comparabilidad)" : "Hasta " + LIMITE + " territorios: puedes mezclar comunas, SLEP y regiones")), /*#__PURE__*/React.createElement(CmpDepFilter, {
+     depActiva: depActiva,
+     onChange: onDepChange
+   }), entidades.length === 0 ? /*#__PURE__*/React.createElement("div", {
+@@ -2653,7 +2643,7 @@ function ComparativaSheet({
+     }))
+   }, col.entity.nom, /*#__PURE__*/React.createElement("span", {
+     className: "cmp-th-kind"
+-  }, (KIND_LBL[col.entity.kind] || col.entity.kind) + " · " + col.dist.anio))))), /*#__PURE__*/React.createElement("tbody", null, CatData.CATEGORIAS.map((c, fi) => /*#__PURE__*/React.createElement("tr", {
++  }, (KIND_LBL[col.entity.kind] || col.entity.kind) + ", " + col.dist.anio))))), /*#__PURE__*/React.createElement("tbody", null, CatData.CATEGORIAS.map((c, fi) => /*#__PURE__*/React.createElement("tr", {
+     key: c,
+     className: hl.fila === fi ? "is-hl-row" : ""
+   }, /*#__PURE__*/React.createElement("td", {
+@@ -2672,7 +2662,7 @@ function ComparativaSheet({
+       style: {
+         background: fondoHeat(c, v.pct)
+       },
+-      title: fmtInt(v.mat) + " estudiantes en " + fmtInt(v.n_ee) + (v.n_ee === 1 ? " establecimiento" : " establecimientos") + " · " + fmtPct1(col.dist.matTotalNivel > 0 ? v.mat / col.dist.matTotalNivel : null) + " de la matrícula de " + CatData.NIVELES[nivel],
++      title: fmtInt(v.mat) + " estudiantes en " + fmtInt(v.n_ee) + (v.n_ee === 1 ? " establecimiento" : " establecimientos") + (col.dist.matTotalNivel > 0 ? " (" + fmtPct1(v.mat / col.dist.matTotalNivel) + " de la matrícula de " + CatData.NIVELES[nivel] + ")" : ""),
+       onMouseEnter: () => setHl({
+         fila: fi,
+         col: ci
+@@ -2681,7 +2671,7 @@ function ComparativaSheet({
+       className: "cmp-cell-pct"
+     }, fmtPct1(v.pct)), /*#__PURE__*/React.createElement("span", {
+       className: "cmp-cell-n"
+-    }, "· ", fmtInt(v.n_ee), " EE"));
++    }, "(" + fmtInt(v.n_ee) + ")"));
+   }))), /*#__PURE__*/React.createElement("tr", {
+     className: "cmp-row-total"
+   }, /*#__PURE__*/React.createElement("td", {
+@@ -3517,7 +3507,7 @@ function AlertasSheet({
+     className: "alertas-sub"
+   }, "RBD " + f.ee.rbd)), /*#__PURE__*/React.createElement("td", {
+     className: "is-com"
+-  }, f.ee.nom_com || "—"), /*#__PURE__*/React.createElement("td", {
++  }, f.ee.nom_com || "Sin dato"), /*#__PURE__*/React.createElement("td", {
+     className: "is-niv"
+   }, NIVEL_CORTO[f.nivel]), /*#__PURE__*/React.createElement("td", {
+     className: "is-prio"
+@@ -3868,7 +3858,7 @@ function App() {
+     className: "terr-summary-name"
+   }, "Comparación entre territorios"), /*#__PURE__*/React.createElement("span", {
+     className: "terr-summary-meta"
+-  }, "Distribución de establecimientos por categoría · conteo de EE ·", " ", CatData.NIVELES[nivel], " · año vigente de cada territorio (bajo su nombre)")), /*#__PURE__*/React.createElement(ComparativaSheet, {
++  }, CatData.NIVELES[nivel], ": porcentaje de establecimientos en cada categoría y, entre paréntesis, cuántos son. El año vigente de cada territorio va bajo su nombre.")), /*#__PURE__*/React.createElement(ComparativaSheet, {
+     nivel: nivel,
+     depActiva: cmpDep,
+     onDepChange: setCmpDep
+diff --git a/tests/test_resumenes.R b/tests/test_resumenes.R
+index 7cfffda..af942dd 100644
+--- a/tests/test_resumenes.R
++++ b/tests/test_resumenes.R
+@@ -11,7 +11,10 @@
+ #   3. «Por territorio»: los tres parrafos del resumen, tambien completos.
+ #   4. Escritura: los textos generados no traen huecos y cumplen las reglas del
+ #      equipo; los textos fijos de las tres vistas y las notas no traen las
+-#      expresiones vetadas ni un porcentaje con espacio.
++#      expresiones vetadas, un porcentaje con espacio, un punto medio ni una raya
++#      larga, tampoco en los titulos emergentes; se leen con el selector de
++#      territorios abierto, tres territorios en la comparacion y una tarjeta
++#      desplegada.
+ #   5. La pagina en uso: el filtro parte con todas, un clic quita, la ultima no
+ #      se apaga y «Incluir todas» vuelve al inicio; en una comuna la lista
+ #      tambien se filtra; y «Por territorio» avisa cuando hay un filtro.
+@@ -186,10 +189,15 @@ SONDA <- r"---(
+     const fijos = [];
+     const leer = () => {
+       const c = document.getElementById("root").cloneNode(true);
+-      c.querySelectorAll("p, li, h1, h2, h3, h4, td, th, button, summary, span").forEach((x) => {
++      c.querySelectorAll("p, li, h1, h2, h3, h4, td, th, button, summary, span, div").forEach((x) => {
++        if (x.tagName === "DIV" && x.children.length > 0) return;
+         const t = x.textContent.trim();
+         if (t) fijos.push(t);
+       });
++      c.querySelectorAll("[title], [aria-label]").forEach((x) => ["title", "aria-label"].forEach((a) => {
++        const t = (x.getAttribute(a) || "").trim();
++        if (t) fijos.push(t);
++      }));
+     };
+     document.querySelector(".notes-toggle").click(); await espera(200);
+     leer();
+@@ -217,7 +225,21 @@ SONDA <- r"---(
+     ui.com_p1 = (document.querySelector(".alertas-resumen p") || {}).textContent || "";
+     boton("Comparar territorios").click(); await espera(300);
+     leer();
++    const agregar = async (pestana, cuantos) => {
++      boton("+ Agregar").click(); await espera(300);
++      boton(pestana).click(); await espera(200);
++      const ops = Array.from(document.querySelectorAll(".comuna-checklist > *")).slice(0, cuantos);
++      for (const o of ops) { o.click(); await espera(50); }
++      leer();
++      document.querySelector(".modal-footer .is-primary").click(); await espera(400);
++    };
++    await agregar("Comuna", 2);
++    await agregar("Región", 1);
++    ui.columnas = document.querySelectorAll(".cmp-th-kind").length;
++    leer();
+     boton("Por territorio").click(); await espera(300);
++    document.querySelector(".ee-row").click(); await espera(200);
++    ui.detalle = document.querySelectorAll(".ee-detail-list li").length;
+     leer();
+     ui.terr0 = panel();
+     const ch = Array.from(document.querySelectorAll(".chip-filter .filter-chip"));
+@@ -479,9 +501,10 @@ local({
+   textos <- unique(c(comp$p1, comp$p2, terr$p1, terr$p2, terr$p3, unlist(p$otros), p$ui$estado0, p$ui$estado1))
+   textos <- textos[nzchar(textos)]
+   fijos <- unlist(p$fijos)
+-  VETADO <- c(`porcentaje con espacio` = "[0-9] %", `expresion vetada` = "peor situaci|malos resultados|elimina el contexto")
++  VETADO <- c(`porcentaje con espacio` = "[0-9] %", `punto medio` = "\u{00B7}", raya = "\u{2014}",
++              `expresion vetada` = "peor situaci|malos resultados|elimina el contexto")
+   MALO <- c(VETADO, hueco = "undefined|NaN|null|\\[object|\\(\\)", puntuacion = "  | [,.;]|[,;]\\.|,,|\\.\\.",
+-            `punto medio` = "\u{00B7}", raya = "\u{2014}", ranking = "ranking",
++            ranking = "ranking",
+             mayusculas = "(?<![A-Z\u{00C0}-\u{00DC}])(?!SLEP)[A-Z\u{00C0}-\u{00DC}]{4,}")
+   revisar <- function(textos, reglas, que) for (m in names(reglas)) {
+     mal <- grep(reglas[[m]], textos, value = TRUE, perl = TRUE)
+@@ -507,6 +530,7 @@ local({
+     "en una comuna lo dicen el estado y la cifra principal" =
+       grepl("La lista y la comparaci\u{00F3}n", u$com_estado, fixed = TRUE) &&
+       grepl(paste0("En ", anio, ", sin contar los particulares pagados, "), u$com_p1, fixed = TRUE),
++    "se leyeron la comparacion con tres territorios y una tarjeta abierta" = u$columnas == 3L && u$detalle > 0,
+     "Por territorio avisa que hay un filtro" =
+       startsWith(u$terr0, "La comuna de") && startsWith(u$terr1, "Con los filtros elegidos, la comuna de")
+   )
