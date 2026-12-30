@@ -1,0 +1,451 @@
+# =============================================================================
+# test_resumenes.R - Los resumenes del motor y el filtro por dependencia
+# -----------------------------------------------------------------------------
+# Abre docs/index.html en un navegador sin ventana y contrasta lo que la pagina
+# escribe con un conteo hecho en R desde los parquet (pendiente #28, sesion 37):
+#   1. Referencia: establecimientos en Insuficiente y categorizados de cada
+#      region y del pais, con todas las combinaciones de dependencias.
+#   2. «Avances y alertas»: la cifra principal y la comparacion con la region y
+#      el pais, en basica, en media y en «Todos», con siete combinaciones. R
+#      escribe el texto completo por su cuenta y tiene que salir igual.
+#   3. «Por territorio»: los tres parrafos del resumen, tambien completos.
+#   4. Escritura: los textos generados no traen huecos y cumplen las reglas del
+#      equipo; los textos fijos de las tres vistas y las notas no traen las
+#      expresiones vetadas ni un porcentaje con espacio.
+#   5. La pagina en uso: el filtro parte con todas, un clic quita, la ultima no
+#      se apaga y «Incluir todas» vuelve al inicio; en una comuna la lista
+#      tambien se filtra; y «Por territorio» avisa cuando hay un filtro.
+# Insumos : docs/index.html, 40_salidas/intermedios/ y 20_insumos/.
+# Salidas : ninguna (la copia de la pagina y el perfil van al temporal de R).
+# Uso     : Rscript --no-init-file tests/test_resumenes.R [<html>]
+#           (desde la raiz; codigo 0 y "=== RESUMENES OK" si pasa; codigo 3 si
+#           no hay un navegador que responda: no es un defecto del motor). Con
+#           <html>, revisa ese archivo en vez de docs/index.html (calibracion).
+#           La variable NAVEGADOR_PRUEBA fija el ejecutable, si hace falta.
+# =============================================================================
+
+source(here::here("10_utils", "10_locale.R"))
+asegurar_locale_utf8("test_resumenes")
+
+# --- Navegador ---------------------------------------------------------------
+buscar_navegadores <- function() {
+  raices <- Sys.getenv(c("ProgramFiles", "ProgramFiles(x86)", "LOCALAPPDATA"))
+  raices <- raices[nzchar(raices)]
+  windows <- c(
+    file.path(raices, "Google", "Chrome", "Application", "chrome.exe"),
+    file.path(raices, "Microsoft", "Edge", "Application", "msedge.exe")
+  )
+  mac <- character()
+  if (Sys.info()[["sysname"]] == "Darwin") {
+    for (app in c("Google Chrome", "Microsoft Edge")) {
+      p <- system2("mdfind", shQuote(sprintf("kMDItemFSName == '%s.app'", app)), stdout = TRUE)
+      mac <- c(mac, file.path(p, "Contents", "MacOS", app))
+    }
+  }
+  otros <- Sys.which(c("google-chrome", "chromium", "chromium-browser", "microsoft-edge"))
+  todos <- c(Sys.getenv("NAVEGADOR_PRUEBA"), windows, mac, unname(otros))
+  unique(todos[nzchar(todos) & file.exists(todos)])
+}
+
+# --- Sonda que corre dentro de la pagina -------------------------------------
+SONDA <- r"---(
+<script>
+(async () => {
+  const espera = (ms) => new Promise((r) => setTimeout(r, ms));
+  const salir = (o) => {
+    const t = JSON.stringify(o).replace(/[^\x20-\x7e]/g, (c) => "\\u" + c.charCodeAt(0).toString(16).padStart(4, "0"));
+    document.documentElement.innerHTML = "<head></head><body><pre id='sonda'></pre></body>";
+    document.getElementById("sonda").textContent = "SONDA>" + t + "<SONDA";
+  };
+  try {
+    for (let i = 0; i < 400 && !document.querySelector(".controls-bar"); i++) await espera(50);
+    if (typeof CatData === "undefined" || !CatData.getReferencia || typeof resumenTerritorio === "undefined")
+      return salir({ error: "la pagina no trae la comparacion por dependencia" });
+    const anio = CatData.ANIO_VIGENTE;
+    const niveles = ["basica", "media"];
+    const deps = ["1", "2", "3", "4", "5"];
+    const texto = (l) => l.map((q) => q.map((z) => z.t).join(""));
+
+    const ref = [];
+    ["pais"].concat(DATA.regiones.map((r) => String(r.cod))).forEach((t) => niveles.forEach((n) => {
+      for (let b = 0; b < 31; b++) {
+        const f = new Set(deps.filter((d, i) => b & (1 << i)));
+        const c = CatData.getReferencia(t, n, anio, f);
+        ref.push([t, n, b, c.insuf, c.total]);
+      }
+    }));
+
+    const ents = [];
+    CatData.SLEPS.forEach((s) => ents.push({ kind: "slep", cod: String(s.cod), nom: s.nom,
+      rbds: DATA.sleps.filter((r) => String(r.cod_slep) === String(s.cod)).map((r) => String(r.rbd)) }));
+    DATA.comunas.forEach((c) => ents.push({ kind: "comuna", cod: String(c.cod), nom: c.nom }));
+    DATA.regiones.forEach((c) => ents.push({ kind: "region", cod: String(c.cod), nom: c.nom }));
+    const comb = [[], ["3"], ["2"], ["2", "3"], ["1", "5"], ["2", "3", "4"], ["1", "2", "3", "5"]];
+    const comp = [], terr = [], otros = [];
+    for (const e of ents) {
+      const todo = {};
+      niveles.forEach((n) => (todo[n] = CatData.getEstablecimientos(e, n)));
+      comb.forEach((c, k) => {
+        const f = new Set(c);
+        const pn = {};
+        niveles.forEach((n) => (pn[n] = e.kind === "slep" ? todo[n] : todo[n].filter((x) => !f.has(String(x.cod_depe2)))));
+        [["basica"], ["media"], niveles].forEach((ns) => {
+          const t = texto(resumenAlertas({ entity: e, niveles: ns, porNivel: pn, anio, filas: [], fuera: f }));
+          const i = t.findIndex((x) => x.startsWith("En Educación "));
+          comp.push([e.kind, e.cod, ns.length === 2 ? "todos" : ns[0], k, t[0], i < 0 ? "" : t[i]]);
+          t.forEach((x, j) => { if (j !== i && j !== 0) otros.push(x); });
+        });
+      });
+      niveles.forEach((n) => {
+        const d = CatData.distribucionDesdeEE(todo[n]);
+        const pc = {};
+        CatData.CATEGORIAS.forEach((q) => (pc[q] = todo[n].filter((x) => x.vigente === q)));
+        const t = texto(resumenTerritorio({ entity: e, nivel: n, dist: d, porCat: pc, filtrado: false }));
+        terr.push([e.kind, e.cod, n, e.nom].concat([0, 1, 2].map((i) => t[i] || "")));
+        texto(resumenTerritorio({ entity: e, nivel: n, dist: d, porCat: pc, filtrado: true })).forEach((x) => otros.push(x));
+      });
+    }
+
+    const ui = {};
+    const boton = (t) => Array.from(document.querySelectorAll("button")).find((b) => b.textContent.trim() === t);
+    const chips = () => Array.from(document.querySelectorAll(".alertas-filtro .filter-chip"));
+    const estado = () => (document.querySelector(".alertas-filtro-estado") || {}).textContent || "";
+    const panel = () => (document.querySelector(".alertas-resumen") || {}).textContent || "";
+    boton("Avances y alertas").click(); await espera(300);
+    ui.chips = chips().map((b) => b.textContent.trim());
+    ui.inicio = chips().filter((b) => b.getAttribute("aria-pressed") === "true").length;
+    ui.estado0 = estado();
+    ui.filas0 = document.querySelectorAll(".alertas-lista tbody tr").length;
+    chips().find((b) => b.textContent.trim() === "Particular Pagado").click(); await espera(200);
+    ui.estado1 = estado();
+    ui.panel1 = panel();
+    ui.filas1 = document.querySelectorAll(".alertas-lista tbody tr").length;
+    for (let i = 0; i < 6; i++) {
+      const b = chips().find((x) => x.getAttribute("aria-pressed") === "true" && !x.disabled);
+      if (!b) break;
+      b.click(); await espera(100);
+    }
+    ui.final = chips().filter((b) => b.getAttribute("aria-pressed") === "true").length;
+    ui.bloqueadas = chips().filter((b) => b.disabled).length;
+    boton("Incluir todas").click(); await espera(200);
+    ui.vuelta = chips().filter((b) => b.getAttribute("aria-pressed") === "true").length;
+    ui.estado2 = estado();
+
+    // Los textos fijos de las tres vistas, con las notas metodologicas abiertas.
+    const fijos = [];
+    const leer = () => {
+      const c = document.getElementById("root").cloneNode(true);
+      c.querySelectorAll("p, li, h1, h2, h3, h4, td, th, button, summary, span").forEach((x) => {
+        const t = x.textContent.trim();
+        if (t) fijos.push(t);
+      });
+    };
+    document.querySelector(".notes-toggle").click(); await espera(200);
+    leer();
+
+    // Una comuna: el filtro cambia tambien la lista.
+    const elegirComuna = async (nom) => {
+      document.querySelector(".entity-select-btn").click(); await espera(200);
+      const ops = Array.from(document.querySelectorAll(".modal *")).filter((x) => x.children.length === 0 && x.textContent.trim() === nom);
+      ops[0].click(); await espera(300);
+    };
+    const rbds = async () => {
+      for (let i = 0; i < 60; i++) {
+        const mas = Array.from(document.querySelectorAll(".alertas-mas button"))[0];
+        if (!mas) break;
+        mas.click(); await espera(50);
+      }
+      return Array.from(document.querySelectorAll(".alertas-lista tbody th .alertas-sub")).map((x) => x.textContent.replace("RBD ", ""));
+    };
+    await elegirComuna("Viña del Mar");
+    ui.comuna = (document.querySelector(".entity-select-nom") || {}).textContent;
+    ui.com0 = await rbds();
+    chips().find((b) => b.textContent.trim() === "Particular Pagado").click(); await espera(300);
+    ui.com1 = await rbds();
+    ui.com_estado = estado();
+    ui.com_p1 = (document.querySelector(".alertas-resumen p") || {}).textContent || "";
+    boton("Comparar territorios").click(); await espera(300);
+    leer();
+    boton("Por territorio").click(); await espera(300);
+    leer();
+    ui.terr0 = panel();
+    const ch = Array.from(document.querySelectorAll(".chip-filter .filter-chip"));
+    ch[0].click(); await espera(300);
+    ui.terr1 = panel();
+    salir({ anio, ref, comp, terr, otros: Array.from(new Set(otros)), fijos: Array.from(new Set(fijos)), ui });
+  } catch (x) { salir({ error: String(x && x.message ? x.message : x) }); }
+})();
+</script>
+)---"
+
+consultar_pagina <- function(ruta_html, navegadores) {
+  html <- readChar(ruta_html, file.size(ruta_html), useBytes = TRUE)
+  Encoding(html) <- "UTF-8"
+  corte <- regexpr("</body>", html, fixed = TRUE)
+  if (corte < 0) stop("El HTML no cierra su cuerpo.", call. = FALSE)
+  pagina <- tempfile("resumenes_", fileext = ".html")
+  con <- file(pagina, "wb")
+  writeBin(charToRaw(enc2utf8(paste0(substr(html, 1, corte - 1), SONDA, substr(html, corte, nchar(html))))), con)
+  close(con)
+  url <- paste0("file://", if (.Platform$OS.type == "windows") "/", normalizePath(pagina, winslash = "/"))
+  ultimo <- NULL
+  for (nav in navegadores) {
+    perfil <- tempfile("perfil_")
+    dir.create(perfil)
+    salida <- tempfile("salida_", fileext = ".txt")
+    args <- c("--headless=new", "--disable-gpu", "--no-first-run", "--no-default-browser-check",
+              "--disable-extensions", "--disable-sync", "--run-all-compositor-stages-before-draw",
+              if (.Platform$OS.type != "windows" && Sys.info()[["user"]] == "root") "--no-sandbox",
+              shQuote(paste0("--user-data-dir=", perfil)),
+              "--virtual-time-budget=120000", "--dump-dom", shQuote(url))
+    suppressWarnings(system2(nav, args, stdout = salida, stderr = FALSE, timeout = 180))
+    dom <- if (file.exists(salida)) paste(readLines(salida, warn = FALSE, encoding = "UTF-8"), collapse = "") else ""
+    m <- regmatches(dom, regexpr("SONDA(>|&gt;).*(<|&lt;)SONDA", dom))
+    if (length(m) == 1) {
+      t <- sub("(<|&lt;)SONDA$", "", sub("^SONDA(>|&gt;)", "", m))
+      t <- gsub("&lt;", "<", gsub("&gt;", ">", gsub("&nbsp;", "\\u00a0", t, fixed = TRUE), fixed = TRUE), fixed = TRUE)
+      r <- jsonlite::fromJSON(gsub("&amp;", "&", t, fixed = TRUE), simplifyVector = FALSE)
+      if (is.null(r$error)) return(r)
+      ultimo <- r
+    }
+  }
+  ultimo
+}
+
+tabla <- function(filas, nombres) {
+  d <- lapply(seq_along(nombres), \(j) vapply(filas, \(f) as.character(f[[j]]), ""))
+  stats::setNames(as.data.frame(d, stringsAsFactors = FALSE), nombres)
+}
+
+local({
+  arg <- commandArgs(TRUE)
+  ruta_html <- if (length(arg) >= 1) arg[1] else here::here("docs", "index.html")
+  navegadores <- buscar_navegadores()
+  p <- if (length(navegadores) > 0) consultar_pagina(ruta_html, navegadores)
+  if (is.null(p)) {
+    aviso <- "=== RESUMENES SIN NAVEGADOR: ninguno respondio; no se reviso nada ==="
+    if (interactive()) stop(aviso, call. = FALSE)
+    cat(aviso, "\n", sep = "")
+    quit(status = 3)
+  }
+  if (!is.null(p$error)) stop("La pagina fallo: ", p$error, call. = FALSE)
+  falla <- function(...) stop(sprintf(...), call. = FALSE)
+
+  # --- Conteo propio, desde los parquet ---------------------------------------
+  inter <- here::here("40_salidas", "intermedios")
+  cat_todo <- arrow::read_parquet(file.path(inter, "categoria_rbd.parquet"))
+  anio <- max(cat_todo$anio)
+  if (anio != p$anio) falla("Anio vigente: la pagina dice %s y el parquet %s.", p$anio, anio)
+  d <- cat_todo[cat_todo$anio == anio & cat_todo$categoria != "s/i", ]
+  d$insuf <- d$categoria == "INSUFICIENTE"
+  d$depe <- as.character(d$cod_depe2)
+  slep <- arrow::read_parquet(file.path(inter, "sleps_chile.parquet"))
+  mat <- arrow::read_parquet(here::here("20_insumos", "matricula_rbd_ense.parquet"))
+  mat <- mat[mat$anio == max(mat$anio), ]
+  ense <- as.integer(mat$cod_ense2)
+  mat$nivel <- ifelse(ense == 2L, "basica", ifelse(ense %in% c(5L, 7L), "media", NA))
+  mat <- mat[!is.na(mat$nivel), ]
+  suma_mat <- tapply(mat$matricula, paste(mat$rbd, mat$nivel), sum)
+  d$mat <- unname(suma_mat[paste(d$rbd, d$nivel)])
+  d$mat[is.na(d$mat)] <- 0
+
+  region_de <- unique(cat_todo[, c("cod_com_rbd", "cod_reg_rbd")])
+  region_de <- stats::setNames(as.character(region_de$cod_reg_rbd), as.character(region_de$cod_com_rbd))
+  propios <- function(tipo, cod) switch(
+    tipo,
+    slep = d$rbd %in% slep$rbd[as.character(slep$cod_slep) == cod],
+    comuna = as.character(d$cod_com_rbd) == cod,
+    region = as.character(d$cod_reg_rbd) == cod
+  )
+  region_ref <- function(tipo, cod) {
+    if (tipo == "region") return(NA_character_)
+    r <- if (tipo == "comuna") region_de[cod] else
+      unique(region_de[as.character(slep$cod_com_rbd[as.character(slep$cod_slep) == cod])])
+    if (length(r) == 1) unname(r) else NA_character_
+  }
+  # Un decimal, como lo escribe la pagina: sin «,0» y con el empate exacto hacia arriba.
+  pct <- function(i, n) {
+    v <- i / n * 100
+    t <- if ((v * 10) %% 1 == 0.5) (floor(v * 10) + 1) / 10 else v
+    sub(",0$", "", sub(".", ",", sprintf("%.1f", t), fixed = TRUE)) |> paste0("%")
+  }
+  y_lista <- function(x) if (length(x) < 2) x else paste(paste(x[-length(x)], collapse = ", "), x[length(x)], sep = " y ")
+  igual <- function(donde, publicado, esperado) {
+    if (!identical(enc2utf8(publicado), enc2utf8(esperado))) {
+      falla("%s: el texto no es el esperado.\n  pagina: %s\n  R:      %s", donde, publicado, esperado)
+    }
+  }
+  miles <- function(n) format(n, big.mark = ".", decimal.mark = ",", scientific = FALSE, trim = TRUE)
+
+  # --- 1. Referencia: todas las combinaciones de dependencias -----------------
+  ref <- tabla(p$ref, c("terr", "nivel", "bits", "insuf", "total"))
+  DEPES <- as.character(1:5)
+  for (i in seq_len(nrow(ref))) {
+    fuera <- DEPES[bitwAnd(as.integer(ref$bits[i]), 2L^(0:4)) > 0]
+    s <- d$nivel == ref$nivel[i] & !d$depe %in% fuera &
+      (ref$terr[i] == "pais" | as.character(d$cod_reg_rbd) == ref$terr[i])
+    if (sum(s & d$insuf) != as.integer(ref$insuf[i]) || sum(s) != as.integer(ref$total[i])) {
+      falla("Referencia %s, %s, sin %s: la pagina cuenta %s de %s y el parquet %d de %d.",
+            ref$terr[i], ref$nivel[i], paste(fuera, collapse = "+"), ref$insuf[i], ref$total[i],
+            sum(s & d$insuf), sum(s))
+    }
+  }
+
+  # --- 2. «Avances y alertas»: cifra principal y comparacion ------------------
+  NIVEL <- c(basica = "Educaci\u{00F3}n B\u{00E1}sica", media = "Educaci\u{00F3}n Media")
+  COMB <- list(character(), "3", "2", c("2", "3"), c("1", "5"), c("2", "3", "4"), c("1", "2", "3", "5"))
+  NOMBRE <- c("1" = "municipales", "2" = "particulares subvencionados", "3" = "particulares pagados",
+              "4" = "de administraci\u{00F3}n delegada", "5" = "de Servicios Locales")
+  frase <- function(cods) {
+    f <- unname(NOMBRE[cods])
+    if (all(c("2", "3") %in% cods)) f[cods == "3"] <- "pagados"
+    y_lista(f)
+  }
+  QUIEN <- c(slep = "este Servicio Local", comuna = "esta comuna", region = "esta regi\u{00F3}n")
+  parrafo_1 <- function(tipo, niveles, d_yo, sin) {
+    una <- function(x) length(unique(x$rbd))
+    nc <- una(d_yo); ni <- una(d_yo[d_yo$insuf, ])
+    de <- if (length(niveles) == 1) paste0(" de ", NIVEL[[niveles]]) else ""
+    crit <- " (la m\u{00E1}s baja de las cuatro categor\u{00ED}as de desempe\u{00F1}o)"
+    ini <- paste0("En ", anio, ", ", if (tipo != "slep") sin)
+    if (nc == 0) return(paste0(ini, "ning\u{00FA}n establecimiento", de, " tiene Categor\u{00ED}a de Desempe\u{00F1}o."))
+    if (nc == 1) return(paste0(ini, "el \u{00FA}nico establecimiento categorizado", de, if (ni == 1) " est\u{00E1}" else " no est\u{00E1}",
+                               " en Insuficiente", crit, "."))
+    if (ni == 0) return(paste0(ini, "ninguno de los ", miles(nc), " establecimientos categorizados", de, " est\u{00E1} en Insuficiente", crit, "."))
+    cola <- ""
+    if (length(niveles) == 2) {
+      b <- d_yo$rbd[d_yo$insuf & d_yo$nivel == "basica"]; m <- d_yo$rbd[d_yo$insuf & d_yo$nivel == "media"]
+      dos <- length(intersect(b, m))
+      cola <- if (length(b) > 0 && length(m) > 0) {
+        paste0(": ", miles(length(b)), " en ", NIVEL[["basica"]], " y ", miles(length(m)), " en ", NIVEL[["media"]],
+               if (dos > 0) paste0("; ", miles(dos), if (dos == 1) " est\u{00E1}" else " est\u{00E1}n", " en los dos niveles"))
+      } else paste0(if (ni == 1) ", en " else ", todos en ", NIVEL[[if (length(b) > 0) "basica" else "media"]])
+    }
+    paste0(ini, if (ni == nc) "los " else paste0(miles(ni), " de los "), miles(nc), " establecimientos categorizados", de,
+           if (ni == 1) " est\u{00E1}" else " est\u{00E1}n", " en Insuficiente", crit, cola, ".")
+  }
+  parrafo_2 <- function(tipo, niveles, d_yo, sin, fuera, r) {
+    frases <- character(); breve <- FALSE
+    for (n in niveles) {
+      yo <- d_yo[d_yo$nivel == n, ]; nc <- nrow(yo); ni <- sum(yo$insuf)
+      if (nc == 0) next
+      q <- QUIEN[[tipo]]
+      propio <- if (ni == 0) paste("ning\u{00FA}n establecimiento categorizado de", q, "est\u{00E1} en Insuficiente")
+        else if (nc == 1) paste("el \u{00FA}nico establecimiento categorizado de", q, "est\u{00E1} en Insuficiente")
+        else if (nc < 10) sprintf("%d de los %d establecimientos categorizados de %s %s en Insuficiente", ni, nc, q,
+                                  if (ni == 1) "est\u{00E1}" else "est\u{00E1}n")
+        else if (breve) paste("es el", pct(ni, nc))
+        else sprintf("el %s de los establecimientos categorizados de %s est\u{00E1} en Insuficiente", pct(ni, nc), q)
+      con_pct <- ni > 0 && nc >= 10
+      mio <- if (tipo == "slep") "" else sin
+      coma <- if (nzchar(mio) || !(con_pct && breve)) ", " else " "
+      queda <- d[d$nivel == n & !d$depe %in% fuera, ]
+      refs <- list("en la regi\u{00F3}n" = if (!is.na(r)) queda[as.character(queda$cod_reg_rbd) == r, ], "en el pa\u{00ED}s" = queda)
+      refs <- Filter(\(x) !is.null(x) && nrow(x) > 0, refs)
+      partes <- character(); antes <- FALSE
+      for (k in names(refs)) {
+        i <- sum(refs[[k]]$insuf)
+        partes <- c(partes, if (i == 0) paste(k, "no hay ninguno") else paste0(k, if (antes) ", el " else " es el ", pct(i, nrow(refs[[k]]))))
+        antes <- i > 0
+      }
+      frases <- c(frases, paste0("En ", NIVEL[[n]], coma, mio, propio,
+                                 if (length(partes) > 0) paste0("; ", if (tipo == "slep") sin, paste(partes, collapse = " y ")), "."))
+      breve <- con_pct
+    }
+    paste(frases, collapse = " ")
+  }
+  comp <- tabla(p$comp, c("tipo", "cod", "nivel", "comb", "p1", "p2"))
+  duenos <- unique(comp[, c("tipo", "cod")])
+  for (j in seq_len(nrow(duenos))) {
+    tipo <- duenos$tipo[j]; cod <- duenos$cod[j]
+    todo <- d[propios(tipo, cod), ]
+    r <- region_ref(tipo, cod)
+    for (i in which(comp$tipo == tipo & comp$cod == cod)) {
+      x <- comp[i, ]
+      fuera <- COMB[[as.integer(x$comb) + 1L]]
+      niveles <- if (x$nivel == "todos") c("basica", "media") else x$nivel
+      quitadas <- fuera[fuera %in% d$depe[d$nivel %in% niveles]]
+      sin <- if (length(quitadas) > 0) paste0("sin contar los ", frase(quitadas), ", ") else ""
+      yo <- todo[todo$nivel %in% niveles, ]
+      if (tipo != "slep") yo <- yo[!yo$depe %in% fuera, ]
+      donde <- sprintf("Avances y alertas, %s %s, %s, sin (%s)", tipo, cod, x$nivel, paste(fuera, collapse = ", "))
+      igual(donde, x$p1, parrafo_1(tipo, niveles, yo, sin))
+      igual(donde, x$p2, parrafo_2(tipo, niveles, yo, sin, fuera, r))
+    }
+  }
+
+  # --- 3. Resumen de «Por territorio» -----------------------------------------
+  ETIQ <- c(ALTO = "Alto", MEDIO = "Medio", "MEDIO-BAJO" = "Medio-Bajo", INSUFICIENTE = "Insuficiente")
+  terr <- tabla(p$terr, c("tipo", "cod", "nivel", "nom", "p1", "p2", "p3"))
+  for (i in seq_len(nrow(terr))) {
+    x <- terr[i, ]
+    yo <- d[d$nivel == x$nivel & propios(x$tipo, x$cod), ]
+    nt <- nrow(yo); nv <- NIVEL[[x$nivel]]
+    donde <- sprintf("Por territorio, %s %s, %s", x$tipo, x$cod, x$nivel)
+    sujeto <- paste0(c(slep = "El SLEP ", comuna = "La comuna de ", region = "La regi\u{00F3}n de ")[[x$tipo]], x$nom)
+    if (nt == 0) {
+      igual(donde, x$p1, paste0(sujeto, " no tiene establecimientos con ", nv, " categorizados en el a\u{00F1}o ", anio, "."))
+      igual(donde, paste0(x$p2, x$p3), "")
+      next
+    }
+    s1 <- if (nt == 1) "" else "s"
+    igual(donde, x$p1, paste0(sujeto, " tiene ", miles(nt), " establecimiento", s1, " con ", nv, " categorizado", s1,
+                              " en el a\u{00F1}o ", anio, ", el m\u{00E1}s reciente disponible."))
+    n <- vapply(names(ETIQ), \(q) sum(yo$categoria == q), 0L); n <- n[n > 0]
+    igual(donde, x$p2, if (length(n) == 1) {
+      paste0(if (nt == 1) "Est\u{00E1}" else "Todos est\u{00E1}n", " en desempe\u{00F1}o ", ETIQ[[names(n)]], ".")
+    } else {
+      paste0("De ellos, ", y_lista(sprintf("un %s est\u{00E1} en %s", vapply(n, pct, "", n = nt), ETIQ[names(n)])), ".")
+    })
+    m_alta <- sum(yo$mat[yo$categoria %in% c("ALTO", "MEDIO")]); m_ins <- sum(yo$mat[yo$insuf]); m_tot <- sum(yo$mat)
+    asiste <- function(m) if (m == 1) " asiste" else " asisten"
+    est <- function(m) paste0(miles(m), if (m == 1) " estudiante" else " estudiantes", asiste(m), " a un establecimiento en ")
+    alta <- if (m_alta > 0) paste0(est(m_alta), paste(c("Medio", "Alto")[c("MEDIO", "ALTO") %in% names(n)], collapse = " o "),
+                                   " (", pct(m_alta, m_tot), " de la matr\u{00ED}cula del nivel)")
+    ins <- if (m_ins > 0) if (m_alta > 0) paste0(miles(m_ins), asiste(m_ins), " a uno en Insuficiente (", pct(m_ins, m_tot), ")")
+      else paste0(est(m_ins), "Insuficiente (", pct(m_ins, m_tot), " de la matr\u{00ED}cula del nivel)")
+    partes <- c(alta, ins)
+    igual(donde, x$p3, if (length(partes) == 0) "" else
+      paste0("Seg\u{00FA}n la matr\u{00ED}cula de ", max(mat$anio), ", ", paste(partes, collapse = " y "), "."))
+  }
+
+  # --- 4. Escritura -----------------------------------------------------------
+  textos <- unique(c(comp$p1, comp$p2, terr$p1, terr$p2, terr$p3, unlist(p$otros), p$ui$estado0, p$ui$estado1))
+  textos <- textos[nzchar(textos)]
+  fijos <- unlist(p$fijos)
+  VETADO <- c(`porcentaje con espacio` = "[0-9] %", `expresion vetada` = "peor situaci|malos resultados|elimina el contexto")
+  MALO <- c(VETADO, hueco = "undefined|NaN|null|\\[object|\\(\\)", puntuacion = "  | [,.;]|[,;]\\.|,,|\\.\\.",
+            `punto medio` = "\u{00B7}", raya = "\u{2014}", ranking = "ranking",
+            mayusculas = "(?<![A-Z\u{00C0}-\u{00DC}])(?!SLEP)[A-Z\u{00C0}-\u{00DC}]{4,}")
+  revisar <- function(textos, reglas, que) for (m in names(reglas)) {
+    mal <- grep(reglas[[m]], textos, value = TRUE, perl = TRUE)
+    if (length(mal) > 0) falla("Escritura, %s (%s) en %d; el primero: %s", que, m, length(mal), substr(mal[1], 1, 300))
+  }
+  revisar(textos, MALO, "textos generados")
+  revisar(fijos, VETADO, "textos fijos")
+
+  # --- 5. La pagina en uso ----------------------------------------------------
+  u <- p$ui
+  pagados <- unique(as.character(cat_todo$rbd[cat_todo$cod_depe2 == 3]))
+  com0 <- unlist(u$com0); com1 <- unlist(u$com1)
+  chequeos <- c(
+    "son cinco dependencias" = length(u$chips) == 5L,
+    "parte con todas" = u$inicio == 5L && grepl("incluye todos los establecimientos", u$estado0, fixed = TRUE),
+    "un clic quita, y el estado lo dice" = grepl("deja fuera los establecimientos particulares pagados", u$estado1, fixed = TRUE),
+    "el resumen tambien lo dice" = grepl("sin contar los particulares pagados", u$panel1, fixed = TRUE),
+    "en un SLEP la lista no cambia" = u$filas0 > 0 && u$filas0 == u$filas1,
+    "la ultima no se apaga" = u$final == 1L && u$bloqueadas == 1L,
+    "Incluir todas vuelve al inicio" = u$vuelta == 5L && identical(u$estado0, u$estado2),
+    "la comuna elegida es la que se ve" = u$comuna == "Vi\u{00F1}a del Mar" && any(com0 %in% pagados),
+    "en una comuna el filtro cambia la lista" = length(com1) > 0 && setequal(com1, setdiff(com0, pagados)),
+    "en una comuna lo dicen el estado y la cifra principal" =
+      grepl("La lista y la comparaci\u{00F3}n", u$com_estado, fixed = TRUE) &&
+      grepl(paste0("En ", anio, ", sin contar los particulares pagados, "), u$com_p1, fixed = TRUE),
+    "Por territorio avisa que hay un filtro" =
+      startsWith(u$terr0, "La comuna de") && startsWith(u$terr1, "Con los filtros elegidos, la comuna de")
+  )
+  if (!all(chequeos)) falla("Filtro: falla «%s».", names(chequeos)[!chequeos][1])
+
+  cat(sprintf("=== RESUMENES OK: %d referencias, %d comparaciones, %d resumenes por territorio y %d textos; %d comprobaciones de uso ===\n",
+              nrow(ref), nrow(comp), nrow(terr), length(textos) + length(fijos), length(chequeos)))
+})

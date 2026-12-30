@@ -31,7 +31,7 @@ Para cada territorio, el motor muestra cómo se distribuyen los establecimientos
 **Variante B · enfoque en el aporte y el alcance**
 La Categoría de Desempeño es una de las clasificaciones más sintéticas del sistema escolar, pero se publica en planillas anuales de formato cambiante que dificultan su lectura comparada. Construimos un motor interactivo que integra varios años de esas clasificaciones y las vuelve navegables para todo el país, desde el nivel nacional hasta cada comuna y establecimiento.
 
-Su aporte es ofrecer, en una sola herramienta, dos lecturas complementarias: la distribución de los establecimientos por categoría en cada territorio y la evolución de cada establecimiento en el tiempo. Como la Categoría de Desempeño ya incorpora el contexto socioeconómico en su construcción, el motor presenta las clasificaciones tal como las publica la Agencia de Calidad de la Educación, sin segmentaciones adicionales.
+Su aporte es ofrecer, en una sola herramienta, dos lecturas complementarias: la distribución de los establecimientos por categoría en cada territorio y la evolución de cada establecimiento en el tiempo. Como la Categoría de Desempeño ya considera el contexto socioeconómico en su construcción, el motor presenta las clasificaciones tal como las publica la Agencia de Calidad de la Educación, sin segmentaciones adicionales.
 
 **Recomendación: Variante B** (cubre objetivo, aporte y una decisión de diseño relevante —no añadir segmentación socioeconómica—; la A es algo más descriptiva del recorrido del producto).
 
