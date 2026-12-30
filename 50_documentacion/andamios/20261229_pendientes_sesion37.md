@@ -151,3 +151,15 @@ Encargo `20261230_medio_bajo_provisorio`, publicado en `c42f106`. La página ser
 ## #37: ninguna referencia a las herramientas con que se produjo (2026-12-30, titular)
 
 Decisión: `activa/decisiones/20261230_decision_sin_referencias_a_herramientas.md`. Limpias las dos maquetas, la presentación de la Región de Valparaíso, `activa/` y `andamios/`. Falta, y no se resuelve solo desde este repositorio: los expedientes de encargos (58 archivos), los traspasos archivados (35), las copias de los normativos del kit y la historia de git.
+
+## #38: criterios de los avances y de las alertas (2026-12-30, pedido y aprobado por el titular)
+
+El RBD 2749 (siempre en Medio-Bajo y ahora Insuficiente) salía con la misma prioridad que el RBD 2801 (de Alto a Medio-Bajo). Decisión: `activa/decisiones/20261230_decision_criterios_avances_y_alertas.md`. Todo establecimiento en Insuficiente queda en prioridad crítica, y se suman «Siempre en Medio-Bajo» y «Alcanzó su mejor categoría». Se instala con el encargo `20261230_criterios_y_nombres`.
+
+## #39: nombres de establecimientos bien escritos (2026-12-30, pedido por el titular)
+
+Con la función de `slep_ficha_establecimiento`, que hoy es pieza común del kit. Decisión: `activa/decisiones/20261230_decision_nombres_establecimientos.md`. Mismo encargo que #38. Queda para el kit: los nombres que la función no resuelve, con dos ejemplos en la decisión.
+
+## #40: Medio-Bajo con algún Insuficiente antes (2026-12-30, decide el titular)
+
+Quienes venían de Medio-Bajo y habían estado antes en Insuficiente pasaron a Insuficiente en 2026 más que quienes siempre estuvieron en Medio-Bajo (11,9% y 8,6% en básica; 11,2% y 7,8% en media). Los que siguen en Medio-Bajo, 254 filas en el país, no tienen alerta. Falta decidir si van también en seguimiento. Lo encontró la revisión del encargo `20261230_criterios_y_nombres`.

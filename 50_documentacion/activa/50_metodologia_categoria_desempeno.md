@@ -275,6 +275,7 @@ Estas reglas obligan al motor, a sus textos y a sus pruebas.
 | MT-12 | No se dice que cuatro Insuficiente seguidos cierran un establecimiento | 9.3 |
 | MT-13 | Al comparar 2019 con 2026 en básica se advierte que cambiaron los estudiantes; en la nota metodológica, también los grados | sección 3 |
 | MT-14 | Ante un decreto nuevo se detiene la carga hasta revisar este documento | sección 2 |
+| MT-15 | Todo establecimiento en Insuficiente en el año vigente va en prioridad crítica | regla propia; titular, 2026-12-30 (`decisiones/20261230_decision_criterios_avances_y_alertas.md`) |
 
 ### Textos que no cumplían, y su arreglo
 
@@ -287,7 +288,7 @@ Revisión de todos los textos del motor, la vista de trayectorias, la suite y la
 | `33_app.jsx`, «Cómo usar esta lista», cautelas | que cuatro evaluaciones seguidas en Insuficiente activan consecuencias legales y que la prioridad crítica marca ese umbral | MT-11 y MT-12 | «La ley prevé medidas especiales para los establecimientos que se mantienen varios años en Insuficiente (Ley 20.529, artículos 28 a 31). Para esas medidas la cuenta parte de nuevo en 2026 (Resolución Exenta 2089 de la Agencia). El historial anterior se sigue usando para priorizar el apoyo, y por eso aquí 2019 y 2026 se cuentan seguidas.» |
 | `decisiones/20261217_decision_avances_y_alertas.md`, punto 6 | que la cautela del motor dice que cuatro evaluaciones seguidas tienen consecuencias legales | MT-11 y MT-12 | una nota en esa decisión remite a este documento |
 
-El criterio de la prioridad crítica no cambia: sirve para priorizar apoyo, que es justo el uso que la resolución conserva.
+La prioridad crítica sirve para priorizar apoyo, que es justo el uso que la resolución conserva. Desde el 2026-12-30 ya no depende de cuántas evaluaciones seguidas lleva el establecimiento: basta con estar en Insuficiente (MT-15).
 
 ### «Medio-Bajo provisorio» (MT-07)
 

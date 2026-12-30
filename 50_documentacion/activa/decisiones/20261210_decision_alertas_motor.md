@@ -3,7 +3,7 @@
 **Fecha:** 2026-12-10
 **Sesión:** 34 (pendiente #20; mockup aprobado por el titular)
 **Tipo:** decisión metodológica y de producto
-**Estado:** vigente
+**Estado:** vigente; desde el 2026-12-30 hay una alerta más y otra prioridad (`20261230_decision_criterios_avances_y_alertas.md`)
 
 ## Contexto
 

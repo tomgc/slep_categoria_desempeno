@@ -3,7 +3,7 @@
 **Fecha:** 2026-12-17
 **Sesión:** 36
 **Tipo:** decisión de producto y de método (amplía `20261210_decision_alertas_motor.md`)
-**Estado:** vigente
+**Estado:** vigente, salvo los criterios de los puntos 2 y 3, que reemplaza `20261230_decision_criterios_avances_y_alertas.md`
 
 ## Contexto
 

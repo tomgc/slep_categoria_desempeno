@@ -3,7 +3,7 @@
 **Fecha:** 2026-12-10
 **Sesión:** 34 (pendiente #21; el titular aprobó el alcance A; encargo `20261210_nombres_canonicos`)
 **Tipo:** decisión de datos de referencia
-**Estado:** vigente
+**Estado:** vigente, salvo el punto 3, que reemplaza `20261230_decision_nombres_establecimientos.md`; esa decisión también precisa el punto 2
 
 ## Contexto
 
