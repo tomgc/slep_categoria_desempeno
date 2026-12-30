@@ -786,7 +786,7 @@ entrada del detalle cronológico.)
     reemplazo estricto recargaba la prosa de comunidad y se afinó el criterio de "primera
     mención completa por párrafo, luego abreviado" (A33, D31), sin regenerar la suite ya
     publicada (D32: el ajuste de fluidez se aplicará en la próxima generación, para no
-    derrochar tokens). Verificación: Claude Code contrastó el stack contra el filesystem (4
+    derrochar tokens). Verificación: la consola contrastó el stack contra el filesystem (4
     .js en `10_utils/`, versiones correctas; 5 placeholders en el template; único `<script
     src>` es Babel) sin discrepancias; `generar_suite(verificar = TRUE)` no abortó; 0
     ocurrencias de "colegio" genérico en los 4 HTML; stack presente en arquitectura técnica

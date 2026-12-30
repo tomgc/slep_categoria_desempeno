@@ -9,7 +9,7 @@
 
 El 2026-12-18 el titular aprobó en `slep_idps` un conjunto de ajustes de la
 sección «Avances y alertas» que rigen para los tres productos SIMCE hermanos
-(documento del Project `claude/diseno_avances_y_alertas.md`, sección «4 bis»).
+(documento del Project `diseno_avances_y_alertas.md`, sección «4 bis»).
 Al revisar la pestaña regenerada en `40522e2`, además, el titular detectó que
 los años de la columna Trayectoria no quedaban alineados entre filas: cada fila
 dibujaba solo los años de su serie, pegados a la izquierda, y las filas de
@@ -75,4 +75,4 @@ aplicación y sus estilos.
 ## Referencias
 
 - `20261217_decision_avances_y_alertas.md` (decisión que se amplía).
-- Documento del Project `claude/diseno_avances_y_alertas.md`, sección «4 bis».
+- Documento del Project `diseno_avances_y_alertas.md`, sección «4 bis».

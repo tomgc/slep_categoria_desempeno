@@ -1,4 +1,4 @@
-> Copia depositada en el cierre v36 (2026-12-21) desde la base de conocimiento del Project (`claude/iniciativa_alineamiento_y_datos_canonicos.md`, última edición 2026-12-17). Desde este cierre, esta copia es la fuente para continuar (POLITICA §0.7); la del Project es una conveniencia.
+> Copia depositada en el cierre v36 (2026-12-21) desde la base de conocimiento del Project (`iniciativa_alineamiento_y_datos_canonicos.md`, última edición 2026-12-17). Desde este cierre, esta copia es la fuente para continuar (POLITICA §0.7); la del Project es una conveniencia.
 
 # Iniciativa: productos SIMCE hermanos y datos canónicos (sesión 36 de slep_categoria_desempeno, 2026-12-17)
 

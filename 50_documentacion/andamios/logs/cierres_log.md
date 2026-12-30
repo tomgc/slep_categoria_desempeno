@@ -237,7 +237,7 @@ normativos: al día (POLITICA_PROYECTO.md v5.8, SETTINGS_Y_PROMPTS_OPERACIONALES
 | F4 I7 exactamente 1 traspaso vigente | BLOQUEA | pasa |
 | F7.1 staging sin rutas excluidas ni disparos de I6 | BLOQUEA | pasa |
 | F8 diff de distribución vacío (TRASPASO, ESTADO, BACKLOG_ENTRADAS) | BLOQUEA | pasa |
-| árbol de trabajo: carpeta `Claude outputs/` (duplicado del paquete, fuera de todo destino del cierre) | ADVIERTE | advertencia: detectada en la raíz del repo antes de F1; no es contenido del proyecto ni uno de los tres destinos; excluida del commit y eliminada por decisión explícita del titular, no por regla del instrumento |
+| árbol de trabajo: carpeta la carpeta de salidas de la aplicación (duplicado del paquete, fuera de todo destino del cierre) | ADVIERTE | advertencia: detectada en la raíz del repo antes de F1; no es contenido del proyecto ni uno de los tres destinos; excluida del commit y eliminada por decisión explícita del titular, no por regla del instrumento |
 
 renumeracion: sin desplazamiento (104→108, k = 0)
 

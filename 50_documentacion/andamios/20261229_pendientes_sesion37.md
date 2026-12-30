@@ -144,6 +144,10 @@ Resuelto el 2026-12-30: el titular aprobó mantener los conteos, señalarlo en c
 
 Encargo `20261230_comparacion_y_resumenes`, publicado en `632de6b`. La página servida por el sitio es igual a `docs/index.html`.
 
-## #37: metadatos de las dos maquetas (2026-12-30, decide el titular)
+## #36: instalado y publicado (2026-12-30)
 
-`20261230_maqueta_referencia_regional.png` y `20261230_maqueta_filtro_dependencias.png` traen metadatos de procedencia de la imagen que nombran la herramienta con que se hicieron. No se ven en la imagen ni en el sitio. Recomendación: dejarlas como están. Son maquetas internas ya reemplazadas por el producto, la regla de atribución mira texto, y la historia de git las conserva igual.
+Encargo `20261230_medio_bajo_provisorio`, publicado en `c42f106`. La página servida por el sitio es igual a `docs/index.html`.
+
+## #37: ninguna referencia a las herramientas con que se produjo (2026-12-30, titular)
+
+Decisión: `activa/decisiones/20261230_decision_sin_referencias_a_herramientas.md`. Limpias las dos maquetas, la presentación de la Región de Valparaíso, `activa/` y `andamios/`. Falta, y no se resuelve solo desde este repositorio: los expedientes de encargos (58 archivos), los traspasos archivados (35), las copias de los normativos del kit y la historia de git.

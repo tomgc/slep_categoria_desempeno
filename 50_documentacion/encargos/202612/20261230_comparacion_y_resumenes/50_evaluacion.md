@@ -13,9 +13,9 @@ Verificado por la sesión redactora después del encargo:
 Observaciones:
 
 - **Recuento propio de la FASE R, bueno.** Quien ejecuta contó por su cuenta las 22 fracciones de la decisión y comparó el JSON completo.
-- **R-09 (ADVIERTE).** Las dos maquetas traen metadatos de procedencia. Queda como #37, con recomendación de dejarlas.
+- **R-09 (ADVIERTE).** Las dos maquetas traen metadatos de procedencia. El titular pidió quitarlos el mismo día (#37).
 - **Duda de #36,** resuelta por el titular el mismo día: `20261230_decision_medio_bajo_provisorio.md`.
-- **Tabla de modelos:** se comparó con la página del fabricante después de entregar; no hay un sucesor de `claude-opus-5-6` (2026-12-30).
+- **Tabla de modelos:** se comparó con la página del fabricante después de entregar; no hay un sucesor del modelo de la celda (2026-12-30).
 - **Pruebas a la vez:** el titular pidió dividir lo lento en partes que corran juntas. El guion del encargo siguiente ya corre las pruebas así.
 
 | id | veredicto | origen | tipo | escapo_a | patron | accion | nota |

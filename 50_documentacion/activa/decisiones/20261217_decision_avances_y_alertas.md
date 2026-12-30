@@ -13,7 +13,7 @@ director ejecutivo o de un encargado de mejora: cuántos establecimientos están
 en Insuficiente en total, si estamos mejor o peor que en la evaluación
 anterior, cuáles son los casos más urgentes y quién mejoró. La línea editorial
 común de los tres productos SIMCE hermanos (documento del Project
-`claude/linea_editorial_alertas.md`) y el lienzo de diseño aprobado por el
+`linea_editorial_alertas.md`) y el lienzo de diseño aprobado por el
 titular fijan la nueva forma.
 
 La cifra total de todos los niveles choca con el invariante del proyecto

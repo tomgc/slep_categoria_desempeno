@@ -1,8 +1,8 @@
-> Copia depositada en el cierre v36 (2026-12-21) desde la base de conocimiento del Project (`claude/linea_editorial_alertas.md`, última edición 2026-12-18). Desde este cierre, esta copia es la fuente para continuar (POLITICA §0.7); la del Project es una conveniencia.
+> Copia depositada en el cierre v36 (2026-12-21) desde la base de conocimiento del Project (`linea_editorial_alertas.md`, última edición 2026-12-18). Desde este cierre, esta copia es la fuente para continuar (POLITICA §0.7); la del Project es una conveniencia.
 
 # Línea editorial de las alertas (productos SIMCE hermanos)
 
-Aprobada por el titular el 2026-12-17 en la sesión 36 de `slep_categoria_desempeno`. Aplica a `slep_categoria_desempeno`, `slep_simce_adecuado` y `slep_idps`. Es candidata a componente común de la iniciativa de productos hermanos (`claude/iniciativa_alineamiento_y_datos_canonicos.md`).
+Aprobada por el titular el 2026-12-17 en la sesión 36 de `slep_categoria_desempeno`. Aplica a `slep_categoria_desempeno`, `slep_simce_adecuado` y `slep_idps`. Es candidata a componente común de la iniciativa de productos hermanos (`iniciativa_alineamiento_y_datos_canonicos.md`).
 
 ## Principios
 1. La primera cifra es el total del territorio en todos los niveles (establecimientos distintos), con su denominador explícito y el desglose por nivel. Ejemplo de Categoría 2026 en Costa Central: «10 establecimientos en Insuficiente (8 en Básica, 2 en Media)».
@@ -14,7 +14,7 @@ Aprobada por el titular el 2026-12-17 en la sesión 36 de `slep_categoria_desemp
 7. Ningún texto de un producto dice «peor situación» (decisión del titular, 2026-12-18, sesión 37 de `slep_simce_adecuado`). La cifra principal describe el criterio («N establecimientos con …») en lenguaje de apoyo. En este documento, «peor situación» queda solo como nombre interno del concepto.
 
 ## Diseño aprobado en Categoría de Desempeño (2026-12-17)
-Lienzo de referencia: https://claude.ai/artifact/7xvzQEkXRuwspzPB2aqLFj (propuesta 2, aprobada por el titular).
+Lienzo de referencia: el lienzo aprobado por el titular (propuesta 2, aprobada por el titular).
 - La pestaña se llama «Avances y alertas». Lo positivo se llama «avances» y lo negativo «alertas», para que no se hable de «alertas positivas».
 - Los avances van primero en las tarjetas y en la tabla, y las alertas después, ordenadas por prioridad. Así es mejor comunicacionalmente, aunque la acción se enfoca en las alertas.
 - La pestaña usa la identidad gráfica del motor (cabecera, barra de controles, narrativa con datos destacados, tarjetas y tabla existentes). Un cambio de diseño se aplica a todo el sitio, no solo a una página.

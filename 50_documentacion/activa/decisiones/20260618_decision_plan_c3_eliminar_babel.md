@@ -35,7 +35,7 @@ comentario); los 5 placeholders y las 5 inyecciones se conservan intactas.
 
 1. **Snapshot obligatorio** del template y el generador aprobados:
 
-   → Claude Code:
+   → Mensaje para la consola:
    ```
    FECHA=$(date +%Y%m%d)
    mkdir -p /Users/tomgc/Projects/slep_categoria_desempeno/_archivo/$FECHA/30_procesamiento
@@ -51,7 +51,7 @@ comentario); los 5 placeholders y las 5 inyecciones se conservan intactas.
 
 2. **Commit limpio previo** (precondición de cambio irreversible, política 3):
 
-   → Claude Code:
+   → Mensaje para la consola:
    ```
    git -C /Users/tomgc/Projects/slep_categoria_desempeno status
    ```
@@ -126,7 +126,7 @@ riesgo de recorte manual. Te lo entrego como descargable.
 
 1. **Regenerar el motor** (no asumir sesión R activa; cargar el orquestador primero):
 
-   → Claude Code:
+   → Mensaje para la consola:
    ```
    cd /Users/tomgc/Projects/slep_categoria_desempeno
    Rscript -e 'source(here::here("00_run_all.R")); regenerar_motor()'
@@ -134,7 +134,7 @@ riesgo de recorte manual. Te lo entrego como descargable.
 
 2. **Auditoría + spot-check:**
 
-   → Claude Code:
+   → Mensaje para la consola:
    ```
    Rscript /Users/tomgc/Projects/slep_categoria_desempeno/tests/auditar_cifras.R
    Rscript /Users/tomgc/Projects/slep_categoria_desempeno/tests/spot_check_publicado.R
@@ -142,7 +142,7 @@ riesgo de recorte manual. Te lo entrego como descargable.
 
 3. **Sin Babel / sin red:**
 
-   → Claude Code:
+   → Mensaje para la consola:
    ```
    grep -ic babel /Users/tomgc/Projects/slep_categoria_desempeno/docs/index.html
    grep -icE "unpkg|jsdelivr|https?://[^\"']*\.js" /Users/tomgc/Projects/slep_categoria_desempeno/docs/index.html
