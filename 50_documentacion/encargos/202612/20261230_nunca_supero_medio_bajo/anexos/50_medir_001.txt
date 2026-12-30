@@ -1,0 +1,33 @@
+regla propia 549, motor 549, iguales TRUE | regla anterior 300, motor antes 300, iguales TRUE
+nuevas: basica 137, media 112, Costa Central 3
+                   pais_48bb06e pais_antes pais_nuevo cc_48bb06e cc_antes
+critica                      73        359        359          3       11
+alta                        146         30         30          5        0
+seguimiento                 201        331        580          3        8
+alertas                     420        720        969         11       19
+salio_insuficiente          327        327        327          2        2
+mejor_categoria               0        850        850          0        9
+ascenso_sostenido           189         11         11          4        1
+alto_sostenido              528        528        528          1        1
+avances                    1044       1716       1716          7       13
+                   cc_nuevo
+critica                  11
+alta                      0
+seguimiento              11
+alertas                  22
+salio_insuficiente        2
+mejor_categoria           9
+ascenso_sostenido         1
+alto_sostenido            1
+avances                  13
+nunca basica: 71 de 671 (10.6%)
+nunca media: 43 de 470 (9.1%)
+siempre basica: 29 de 337 (8.6%)
+siempre media: 23 de 293 (7.8%)
+con_insuf basica: 42 de 334 (12.6%)
+con_insuf media: 20 de 177 (11.3%)
+supero basica: 20 de 443 (4.5%)
+supero media: 4 de 122 (3.3%)
+supero_con_insuf basica: 0 de 18 (0.0%)
+supero_con_insuf media: 0 de 1 (0.0%)
+alternativa descartada: 5 filas, sin alerta 5
