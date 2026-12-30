@@ -267,7 +267,7 @@ Estas reglas obligan al motor, a sus textos y a sus pruebas.
 | MT-04 | Se dice que la categoría «considera» el contexto; no que lo «elimina» | 6.3 |
 | MT-05 | «Resultados muy por debajo de lo esperado para su contexto»; nunca «malos resultados» ni «escuela mala» | definición oficial [IT, p. 7] |
 | MT-06 | El denominador son los establecimientos con categoría. Los sin categoría se cuentan aparte y no se leen como desempeño bajo | sección 3 |
-| MT-07 | «Medio-Bajo provisorio» es una condición de los establecimientos nuevos, no un resultado. **Pendiente de decisión del titular:** hoy el motor lo cuenta como Medio-Bajo (ver más abajo) | Ley, art. 18 |
+| MT-07 | «Medio-Bajo provisorio» es una condición de los establecimientos nuevos, no un resultado. Cuenta dentro de Medio-Bajo, se señala en cada establecimiento y no se usa como evaluación para un avance ni una alerta (titular, 2026-12-30) | Ley, art. 18 |
 | MT-08 | En la comparación de «Avances y alertas», un territorio con menos de 10 establecimientos con categoría va en conteo y no en porcentaje. En «Por territorio» se muestran porcentajes siempre junto al total de establecimientos | regla propia, por tamaño |
 | MT-09 | Un cambio de una categoría se presenta con cautela; no se atribuye a una causa | sección 8 |
 | MT-10 | No se llama «ranking» ni se ordenan establecimientos de mejor a peor | la categoría es un tramo, no un puesto |
@@ -289,16 +289,16 @@ Revisión de todos los textos del motor, la vista de trayectorias, la suite y la
 
 El criterio de la prioridad crítica no cambia: sirve para priorizar apoyo, que es justo el uso que la resolución conserva.
 
-### Una cifra por decidir: «Medio-Bajo provisorio»
+### «Medio-Bajo provisorio» (MT-07)
 
-Las bases de la Agencia traen a los establecimientos nuevos con la etiqueta «Medio-Bajo (nuevo)» o «Medio-Bajo provisorio (nuevo)». Desde el inicio del proyecto se cuentan como Medio-Bajo, y así están en las cifras publicadas y en sus denominadores (`10_utils/10_categoria.R`; `decisiones/20261217_decision_etiquetas_categoria.md` fijó la equivalencia de las etiquetas, no este punto).
+Las bases de la Agencia traen a los establecimientos nuevos, o que abrieron un nivel hace poco, con la etiqueta «Medio-Bajo (nuevo)» o «Medio-Bajo provisorio (nuevo)». Desde el inicio del proyecto se cuentan como Medio-Bajo, y así están en las cifras publicadas y en sus denominadores (`10_utils/10_categoria.R`; `decisiones/20261217_decision_etiquetas_categoria.md` fijó la equivalencia de las etiquetas, no este punto).
 
 | nivel | 2016 | 2017 | 2018 | 2019 | 2026 |
 |---|---|---|---|---|---|
 | básica | 62 | 31 | 22 | 15 | 4 |
 | media | No aplica | 54 | 37 | 30 | 17 |
 
-Son 272 de 39.260 categorizaciones (0,7%). En 2026 no cambian el porcentaje en Insuficiente del país (4,3% y 4,2%, con y sin ellos). Contarlos aparte cambiaría cifras ya publicadas de todos los años, así que no se toca sin decisión del titular.
+Son 272 de 39.260 categorizaciones (0,7%). En 2026 no cambian el porcentaje en Insuficiente del país (4,3% y 4,2%, con y sin ellos). La decisión y sus efectos están en `decisiones/20261230_decision_medio_bajo_provisorio.md`.
 
 ## 12. Fuentes leídas
 

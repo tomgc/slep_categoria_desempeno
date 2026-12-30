@@ -85,6 +85,7 @@ source(here::here("tests", "test_categoria.R"))
 source(here::here("tests", "test_auditoria_f3.R"))
 source(here::here("tests", "test_cobertura_parcial.R"))
 source(here::here("tests", "test_resumenes.R"))
+source(here::here("tests", "test_provisorios.R"))
 ```
 
 `test_alertas.R` prueba las reglas de la pestaña Avances y alertas (alertas,
@@ -103,7 +104,9 @@ en una copia con un año cubierto solo para un SLEP, la configuración que hará
 falta si la Agencia vuelve a publicar un año por partes. `test_resumenes.R` abre
 la página en un navegador sin ventana (Chrome o Edge) y contrasta con un conteo
 hecho en R las cifras de los dos resúmenes, la comparación con la región y el país
-y el filtro por dependencia.
+y el filtro por dependencia. `test_provisorios.R` comprueba que «Medio-Bajo
+provisorio» viaje marcado donde lo traen las bases y que ningún avance ni alerta
+se apoye en esa etiqueta.
 
 Conviene que los corras tras cada regeneración del motor (`run_all()` o
 `regenerar_motor()`) y antes de `git push`. Estos scripts **no** son parte de
@@ -209,4 +212,3 @@ Lo que `renv` no resuelve se instala en la máquina antes de ejecutar el pipelin
 | OneDrive institucional | sí | sí | sí (raíz de datos) |
 
 Si el proyecto necesita binarios externos (ODBC, Java, Ghostscript, LibreOffice, Quarto, Typst), declararlos en esta tabla con su versión: el protocolo prohíbe depender de que un comando esté "casualmente" en el `PATH`.
-

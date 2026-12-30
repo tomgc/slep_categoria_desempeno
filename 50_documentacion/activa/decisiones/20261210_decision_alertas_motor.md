@@ -40,6 +40,8 @@ serie tiene un hueco: en 2020 se repitió la categoría de 2019 y entre 2021 y
      queda dentro de la racha);
    - el descenso sostenido compara las categorías evaluadas en orden y salta
      las ausencias entre ellas;
+   - nota del 2026-12-30: «Medio-Bajo provisorio» se trata como una ausencia
+     (`20261230_decision_medio_bajo_provisorio.md`);
    - el primer descenso incluye al establecimiento cuya única evaluación es
      Insuficiente, que la tabla describe como «Insuficiente en su primera
      evaluación».

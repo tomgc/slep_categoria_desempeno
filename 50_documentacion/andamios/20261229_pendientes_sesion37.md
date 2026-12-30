@@ -138,6 +138,12 @@ Fuentes, leídas el 2026-12-30:
 
 Al contrastar el motor con la metodología apareció una diferencia que no es de texto. Los establecimientos nuevos llegan con la etiqueta «Medio-Bajo provisorio»: la ley los considera así mientras no tengan mediciones. El motor los suma a Medio-Bajo desde el inicio: 272 de 39.260 categorizaciones, 21 de ellas en 2026. Conteo por año en la sección 11 de la metodología.
 
-- Alternativa A: dejarlos como están y decirlo en las notas metodológicas. No cambia ninguna cifra.
-- Alternativa B: contarlos aparte. Cambia cifras publicadas de todos los años, en este motor y en la vista de trayectorias.
-- Recomendación: A. El efecto es mínimo, y la propia ley los trata como Medio-Bajo mientras tanto.
+Resuelto el 2026-12-30: el titular aprobó mantener los conteos, señalarlo en cada establecimiento y no usarlo como evaluación (`activa/decisiones/20261230_decision_medio_bajo_provisorio.md`). La recomendación inicial, dejarlo igual, se cambió al medir las alertas.
+
+## #28: instalado y publicado (2026-12-30)
+
+Encargo `20261230_comparacion_y_resumenes`, publicado en `632de6b`. La página servida por el sitio es igual a `docs/index.html`.
+
+## #37: metadatos de las dos maquetas (2026-12-30, decide el titular)
+
+`20261230_maqueta_referencia_regional.png` y `20261230_maqueta_filtro_dependencias.png` traen metadatos de procedencia de la imagen que nombran la herramienta con que se hicieron. No se ven en la imagen ni en el sitio. Recomendación: dejarlas como están. Son maquetas internas ya reemplazadas por el producto, la regla de atribución mira texto, y la historia de git las conserva igual.

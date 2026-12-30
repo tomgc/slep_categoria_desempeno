@@ -30,7 +30,8 @@ La cifra total de todos los niveles choca con el invariante del proyecto
    sostenido»: dos subidas seguidas, o una de dos peldaños, hasta el corte.
    «Alto sostenido»: Alto en el corte y en la evaluación anterior. La
    evaluación anterior es la última categoría evaluada antes del corte (las
-   ausencias se saltan, como en el descenso sostenido).
+   ausencias se saltan, como en el descenso sostenido). **Nota del 2026-12-30:**
+   «Medio-Bajo provisorio» también se salta (`20261230_decision_medio_bajo_provisorio.md`).
 3. **Prioridad de las alertas** (en `10_utils/10_alertas.R`): crítica
    (Insuficiente sostenido o sin categoría tras Insuficiente sostenido, con 4 o
    más seguidas), alta (las mismas con 2 o 3 seguidas, y la recaída) y
