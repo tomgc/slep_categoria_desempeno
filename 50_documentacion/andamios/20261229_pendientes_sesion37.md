@@ -88,3 +88,56 @@ Maqueta: `20261230_maqueta_referencia_regional.png`. Un párrafo nuevo en el res
 | País, todos | 218 de 5.068 (4,3%) | 123 de 2.940 (4,2%) |
 
 Fuente: conteo sobre los datos de `docs/index.html` (`cdc93e1`), 2026-12-30. El párrafo se armó para todos los SLEP, comunas y regiones con los tres filtros de nivel (1.218 textos). Falta la redacción cuando la región o el país tienen 0%.
+
+## #28: revisión de la metodología de la Agencia (2026-12-30, pedida por el titular)
+
+Cambia la recomendación de la maqueta. Un SLEP se compara con todos los establecimientos y no solo con los públicos.
+
+**Cómo se construye la categoría** (Informe Técnico de la Agencia, secciones 3.5, 4.2 y 4.3, páginas 37 a 53; Decreto 17 de 2014, que el Decreto 127 de 2023 mantiene):
+
+1. Índice de resultados: 67% estándares de aprendizaje y 33% repartido entre puntaje Simce, su progreso y los indicadores de desarrollo personal y social.
+2. Ajuste por contexto: una regresión estima cuánto del resultado de cada estudiante se explica por sus características (vulnerabilidad, escolaridad de la madre, ruralidad, entrada de estudiantes con buen o mal desempeño, ascendencia indígena, necesidades educativas permanentes y delitos de violencia intrafamiliar) y lo descuenta. La dependencia no entra en el ajuste.
+3. Cortes fijos desde la primera categorización: Insuficiente hasta el percentil 12, Medio-Bajo hasta el 35, Medio hasta el 85 y Alto sobre el 85.
+4. Filtros excepcionales con resultados sin ajustar (menos del 5% de los establecimientos).
+
+**Comprobación con los datos** (categoría 2026 cruzada con el GSE 2025 de `slep_idps`, solo para esta revisión; el motor sigue sin segmentar por GSE, `20260611_decision_sin_gse.md`):
+
+| % en Insuficiente, por GSE | Básica, todos | Básica, públicos | Básica, subvencionados | Media, todos | Media, públicos | Media, subvencionados |
+|---|---|---|---|---|---|---|
+| Bajo | 10,5% | 10,8% | 9,7% | 7,5% | 8,2% | 6,1% |
+| Medio bajo | 5,8% | 5,3% | 6,9% | 6,0% | 11,4% | 2,4% |
+| Medio | 2,8% | 3,0% | 2,8% | 3,4% | 9,2% | 2,2% |
+| Medio alto | 0,8% | 0,0% | 0,9% | 1,7% | 0,0% | 0,9% |
+| Alto | 0,2% | No aplica | 0,0% | 0,0% | No aplica | 0,0% |
+
+- El ajuste reduce la relación con el contexto, pero no la elimina.
+- En básica, dentro de un mismo GSE, públicos y subvencionados tienen porcentajes parecidos. Filtrar por públicos es otra forma de filtrar por contexto, que la categoría ya considera.
+
+**Texto publicado que hay que corregir.** «Cómo usar esta lista» dice que cuatro evaluaciones seguidas en Insuficiente activan consecuencias legales, que la prioridad crítica marca ese umbral y que 2019 y 2026 se cuentan como seguidas. La Resolución Exenta 2089 de la Agencia (2026-12-09) declara interrumpido el historial 2016-2019 para los artículos 30 y 31 de la Ley 20.529: para esa consecuencia, 2026 es la primera. El historial sí se sigue usando para priorizar apoyos, así que el criterio de prioridad crítica se mantiene y cambia su explicación.
+
+Fuentes, leídas el 2026-12-30:
+
+- <https://archivos.agenciaeducacion.cl/Informe_Tecnico_CD.pdf>
+- <https://www.agenciaeducacion.cl/categoria_desempeno/> (enlaza las preguntas frecuentes, el Decreto 127 y la Resolución Exenta 2089)
+
+## #28: qué queda decidido y qué falta (2026-12-30)
+
+- Decidido: comparar con todas las dependencias por defecto, con un filtro a la vista (`activa/decisiones/20261230_decision_comparacion_todas_dependencias.md`). Reemplaza las reglas de la maqueta anterior.
+- La metodología quedó en `activa/50_metodologia_categoria_desempeno.md` y la investigación en `activa/50_corpus_evidencia_categoria_desempeno.md`.
+- Maqueta aprobada por el titular el 2026-12-30 (`20261230_maqueta_filtro_dependencias.png`). Se instala con un encargo con el filtro, el párrafo de comparación, el texto legal corregido (MT-11 y MT-12), las pruebas y la publicación.
+- Textos revisados contra MT-01 a MT-14: dos arreglos más en las notas metodológicas, uno en la suite y uno en la reseña (tabla de la sección 11 de la metodología). Queda por decidir la MT-07.
+
+### Ajustes pedidos por el titular sobre la maqueta (2026-12-30)
+
+- Más aire entre las secciones de «Avances y alertas», y leyenda ordenada: pasa a ser la franja superior de la tabla, en una sola línea de lectura.
+- «Seguidas» y «Total» con el ancho mínimo, para dar espacio al nombre del establecimiento.
+- «Por territorio» con el mismo panel de resumen que «Avances y alertas»: se destacan los datos con sus palabras y no solo la cifra. Aprobada (`activa/decisiones/20261230_decision_resumenes_y_presentacion.md`).
+- La maqueta ya es el código real (JSX y plantilla), probado en una copia; el encargo instala ese mismo código.
+
+## #36: «Medio-Bajo provisorio» se cuenta como Medio-Bajo (2026-12-30, decide el titular)
+
+Al contrastar el motor con la metodología apareció una diferencia que no es de texto. Los establecimientos nuevos llegan con la etiqueta «Medio-Bajo provisorio»: la ley los considera así mientras no tengan mediciones. El motor los suma a Medio-Bajo desde el inicio: 272 de 39.260 categorizaciones, 21 de ellas en 2026. Conteo por año en la sección 11 de la metodología.
+
+- Alternativa A: dejarlos como están y decirlo en las notas metodológicas. No cambia ninguna cifra.
+- Alternativa B: contarlos aparte. Cambia cifras publicadas de todos los años, en este motor y en la vista de trayectorias.
+- Recomendación: A. El efecto es mínimo, y la propia ley los trata como Medio-Bajo mientras tanto.

@@ -64,7 +64,10 @@ La cifra total de todos los niveles choca con el invariante del proyecto
    insumo del diagnóstico del PME y tres cautelas de lectura (la categoría ya
    considera el contexto; cuatro evaluaciones seguidas en Insuficiente tienen
    consecuencias legales, que la prioridad crítica marca; 2019 y el año vigente
-   se cuentan como seguidas); y el nombre de cada establecimiento abre su vista
+   se cuentan como seguidas. **Nota del 2026-12-30:** la segunda cautela se
+   reemplazó, porque la Resolución Exenta 2089 de la Agencia interrumpió esa
+   cuenta; el texto vigente está en `../50_metodologia_categoria_desempeno.md`,
+   sección 11); y el nombre de cada establecimiento abre su vista
    «Por territorio». La referencia nacional queda para cuando se incorpore la
    base de la región o del país, y el componente del índice de resultados, para
    la iniciativa de productos hermanos.

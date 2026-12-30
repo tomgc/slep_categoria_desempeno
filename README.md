@@ -26,12 +26,20 @@ Decisiones metodológicas que gobiernan el diseño:
 - **Unidad = establecimiento**, dato categórico (una etiqueta por RBD por año).
 - **Agregación = conteo de establecimientos** por categoría. No hay ponderación
   por matrícula ni promedio de porcentajes.
-- **Sin segmentación por GSE:** la Categoría de Desempeño ya integra el contexto
-  socioeconómico en su construcción.
+- **Sin segmentación por GSE:** la Categoría de Desempeño ya considera el contexto
+  socioeconómico en su construcción (el ajuste reduce esa diferencia, no la borra).
+- **Comparación con todas las dependencias por defecto** (decisión del 2026-12-30).
 - **Básica y media nunca se mezclan** en una cifra agregada. Excepción
   (decisión del 2026-12-17): la opción «Todos» de la pestaña Avances y alertas
-  muestra conteos de establecimientos, nunca distribuciones, porcentajes ni
-  matrícula, y su total en Insuficiente va siempre con su desglose por nivel.
+  suma los dos niveles solo en conteos de establecimientos, nunca en una
+  distribución, un porcentaje ni la matrícula, y su total en Insuficiente va
+  siempre con su desglose por nivel. La comparación con la región y el país va
+  por separado para cada nivel.
+
+La metodología oficial de la categoría es canónica para el proyecto: está en
+`50_documentacion/activa/50_metodologia_categoria_desempeno.md`, con las reglas que
+obligan al motor (MT-01 a MT-14). La investigación sobre la categoría está en
+`50_documentacion/activa/50_corpus_evidencia_categoria_desempeno.md`.
 
 ## Cómo correr el pipeline
 
@@ -76,6 +84,7 @@ source(here::here("tests", "test_postergaciones.R"))
 source(here::here("tests", "test_categoria.R"))
 source(here::here("tests", "test_auditoria_f3.R"))
 source(here::here("tests", "test_cobertura_parcial.R"))
+source(here::here("tests", "test_resumenes.R"))
 ```
 
 `test_alertas.R` prueba las reglas de la pestaña Avances y alertas (alertas,
@@ -91,7 +100,10 @@ al día, año siguiente, directorio posterior a un traspaso de julio).
 `test_categoria.R` y `test_auditoria_f3.R` prueban la lista cerrada de etiquetas y
 la familia F3 de la auditoría. `test_cobertura_parcial.R` corre los pasos 32 y 33
 en una copia con un año cubierto solo para un SLEP, la configuración que hará
-falta si la Agencia vuelve a publicar un año por partes.
+falta si la Agencia vuelve a publicar un año por partes. `test_resumenes.R` abre
+la página en un navegador sin ventana (Chrome o Edge) y contrasta con un conteo
+hecho en R las cifras de los dos resúmenes, la comparación con la región y el país
+y el filtro por dependencia.
 
 Conviene que los corras tras cada regeneración del motor (`run_all()` o
 `regenerar_motor()`) y antes de `git push`. Estos scripts **no** son parte de
