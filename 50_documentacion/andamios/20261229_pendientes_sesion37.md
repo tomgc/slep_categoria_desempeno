@@ -6,7 +6,7 @@ Registrados el 2026-12-29, al abrir la sesión, y actualizados el mismo día con
 |---|---|---|---|---|
 | 34 | **Cinco comunas postergadas que el motor muestra con traspaso 2027.** Mejillones, Sierra Gorda, Rengo, Ñuñoa y Peñaflor siguen municipales en 2027, y el motor asigna sus 65 establecimientos a cuatro SLEP con la etiqueta «Traspaso 2027». | Corrección de datos | Aprobado por el titular; en el encargo | Los 65 establecimientos fuera del catálogo de SLEP y dentro del referente municipal; 9 SLEP con traspaso 2027 y 43 comunas; categoría de cada establecimiento sin cambio; el paso 30 avisa si la planilla ya trae la corrección |
 | 35 | **SLEP con traspaso en julio cuando llegue el directorio 2027.** El paso 30 exige `COD_DEPE` 6 a toda comuna con año hasta el del directorio. Si el directorio 2027 (30 de abril) trae todavía como municipales a los de julio (del Litoral, Los Cerezos y Los Copihues, 285 establecimientos), desaparecerían del motor. Corrección a lo escrito al abrir: no es seguro que los traiga así, porque en el directorio 2025 los de julio de 2025 (Costa Central y Elqui, 150 establecimientos) ya figuran con `COD_DEPE` 6. | Corrección preventiva | En el encargo: una comuna con traspaso posterior al mes de corte, en el año del directorio, entra con la dependencia que el directorio le dé | Los tres SLEP siguen en el motor en los dos casos (`tests/test_postergaciones.R`, caso 5) |
-| 29 | **`ANIO_EN_CURSO` en enero de 2027.** Con `2027L` entran los 12 SLEP con año 2028 en la planilla, y ese calendario puede reprogramarse hasta 2030. Las cinco comunas de #34 no vuelven a entrar ni dejan a un SLEP con dos años: el archivo de postergaciones las deja fuera mientras su fila exista. | Una línea, con una decisión de producto | Preparado y probado en el encargo; falta decidir si esos 12 SLEP se muestran con un calendario provisorio | `run_all()` sin el aviso y `tests/test_postergaciones.R` en verde |
+| 29 | **`ANIO_EN_CURSO` en enero de 2027.** Resuelto el 2026-12-30 por decisión del titular, común a los tres productos: la constante pasa a 2027 y la ventana llega hasta el año en curso. Los 12 SLEP con año 2028 en la planilla no se muestran hasta que la constante pase a 2028. | Decisión del titular | Resuelto: `50_documentacion/activa/decisiones/20261230_decision_anio_en_curso_2027.md` | El catálogo no cambia (`2992 07719a36f9949145de8631d4b5ddd2dd`) y `tests/test_postergaciones.R` en verde |
 
 ## #34: qué está bien y qué no
 
@@ -55,3 +55,36 @@ Bases recibidas del titular el 2026-12-29: `CDB2026.xlsx` (md5 `1fbf555f483d9f40
 - **Etiquetas:** la base antepone «CATEGORÍA DE DESEMPEÑO » a cada etiqueta. Sin ese prefijo son siete, todas en la lista cerrada de `10_utils/10_categoria.R`, y coinciden una a una con las del portal (1.080 de 1.080). Con el prefijo, el paso 31 se detiene: hay que quitarlo de forma explícita antes de comparar.
 - **Directorio:** 42 filas de básica y 2 de media son de establecimientos que no están en el directorio oficial 2025 en funcionamiento y con matrícula; las 44 son sin categoría.
 - **Nombre de archivo:** el paso 31 lee `cdb_2026.xlsx` y `cdm_2026.xlsx`; las bases nacionales toman esos nombres y reemplazan a los de Costa Central.
+
+## Condición para publicar y estado (2026-12-30)
+
+Los tres productos se publican cuando los tres dan la misma lista de SLEP, comuna y RBD (`2992 07719a36f9949145de8631d4b5ddd2dd`; titular, 2026-12-30). El archivo de postergaciones es el mismo en los tres mientras no exista en el repositorio común de bases.
+
+| Producto | Lista | Archivo común | Medido |
+|---|---|---|---|
+| `slep_categoria_desempeno` | la esperada | sí | 2026-12-30, consola, `d0ea765` |
+| `slep_idps` | la esperada | sí | 2026-12-30, `sleps_chile.parquet` de `016905f`; el archivo común entró en `dcde7c1` |
+| `slep_simce_adecuado` | la anterior (3.057 establecimientos) | no | 2026-12-30, después de su encargo `20261229_directorio_canonico` (`3263107`), que no toca las postergaciones |
+
+Desde el 2026-12-30 el estado de los tres se lleva en el tablero común (`20261230_coordinacion_productos_simce.md`).
+
+**Pendiente nuevo, del kit:** un solo archivo de correcciones de traspaso en el repositorio común de bases, para los tres productos. Criterio de éxito: los tres lo leen de ahí, retiran su copia y dan la misma lista.
+
+## #28: propuesta de la referencia regional (maqueta del 2026-12-30, sin aprobar)
+
+Maqueta: `20261230_maqueta_referencia_regional.png`. Un párrafo nuevo en el resumen de «Avances y alertas», después del primero, con el porcentaje de establecimientos categorizados en Insuficiente del territorio, de su región y del país, en cada nivel por separado. Reglas propuestas:
+
+- Se compara con establecimientos del mismo tipo: un SLEP, con los públicos (municipales y de Servicio Local); una comuna o una región, con todos.
+- Una región se compara solo con el país.
+- Con menos de 10 establecimientos categorizados en el nivel se da el conteo del territorio y no su porcentaje.
+- «Todos» no junta los niveles en un porcentaje.
+
+| Insuficiente en 2026 | Básica | Media |
+|---|---|---|
+| SLEP Costa Central | 8 de 52 (15,4%) | 2 de 12 (16,7%) |
+| Región de Valparaíso, públicos | 27 de 262 (10,3%) | 12 de 102 (11,8%) |
+| País, públicos | 127 de 2.246 (5,7%) | 79 de 854 (9,3%) |
+| Región de Valparaíso, todos | 45 de 633 (7,1%) | 17 de 384 (4,4%) |
+| País, todos | 218 de 5.068 (4,3%) | 123 de 2.940 (4,2%) |
+
+Fuente: conteo sobre los datos de `docs/index.html` (`cdc93e1`), 2026-12-30. El párrafo se armó para todos los SLEP, comunas y regiones con los tres filtros de nivel (1.218 textos). Falta la redacción cuando la región o el país tienen 0%.
