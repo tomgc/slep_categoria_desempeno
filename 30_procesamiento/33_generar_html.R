@@ -315,7 +315,8 @@ rbd_lst <- list(
   cod_com_rbd = df_rbd_ord$cod_com_rbd,
   cod_reg_rbd = df_rbd_ord$cod_reg_rbd,
   cod_depe2   = df_rbd_ord$cod_depe2,
-  motivo      = df_rbd_ord$motivo_sin_categoria  # solo poblado en filas s/i (NA -> null)
+  motivo      = df_rbd_ord$motivo_sin_categoria, # solo poblado en filas s/i (NA -> null)
+  provisorio  = I(which(df_rbd_ord$provisorio) - 1L)  # posiciones, desde 0, de «Medio-Bajo provisorio»
 )
 
 # --- Avances y alertas por establecimiento (#20, sesión 34; avances, sesión 36) ---

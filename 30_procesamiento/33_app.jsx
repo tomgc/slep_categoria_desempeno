@@ -211,6 +211,11 @@ const CatData = (function () {
   const RBD_MOTIVO = new Map(); // rbd|nivel -> Map(anio -> motivo) (solo s/i)
   const RBD_META = new Map(); // rbd -> {nom, cod_com, cod_reg, cod_depe2}
   const R_MOT = R.motivo || null; // presente solo si el generador exporta motivo
+  // rbd|nivel|anio con «Medio-Bajo provisorio»: la etiqueta que la Agencia da a un
+  // establecimiento nuevo en el nivel. No es un resultado, y alguno tuvo resultados antes. Cuenta como Medio-Bajo en toda distribución.
+  const PROVISORIOS = new Set((R.provisorio || []).map((i) => R.rbd[i] + "|" + R.nivel[i] + "|" + R.anio[i]));
+  // Nombre de la categoría de un año de la serie de un establecimiento.
+  const nombreCategoria = (p) => (p.provisorio ? CAT_LABELS[p.categoria] + " provisorio" : CAT_LABELS[p.categoria]);
   for (let i = 0; i < R.rows; i++) {
     const rbd = R.rbd[i],
       niv = R.nivel[i];
@@ -433,6 +438,7 @@ const CatData = (function () {
         anio: y,
         categoria: traj.has(y) ? traj.get(y) : null,
         motivo: mtraj && mtraj.has(y) ? mtraj.get(y) : null,
+        provisorio: PROVISORIOS.has(rbd + "|" + nivel + "|" + y),
       }));
       const vigente = traj.has(anioVig) ? traj.get(anioVig) : null;
       out.push({
@@ -442,6 +448,7 @@ const CatData = (function () {
         cod_com: m.cod_com,
         cod_depe2: m.cod_depe2,
         vigente,
+        provisorio: PROVISORIOS.has(rbd + "|" + nivel + "|" + anioVig),
         anio_vigente: anioVig,
         serie,
         nivel,
@@ -510,6 +517,7 @@ const CatData = (function () {
     getSinVigente,
     getEstablecimientos,
     getReferencia,
+    nombreCategoria,
     dependenciasDe,
     regionDe,
     distribucionDesdeEE,
@@ -608,8 +616,13 @@ function resumenTerritorio({ entity, nivel, dist, porCat, filtrado }) {
   // 2. Cómo se reparten. Se marca la categoría con más establecimientos e Insuficiente.
   const presentes = ["ALTO", "MEDIO", "MEDIO-BAJO", "INSUFICIENTE"].filter((c) => dist.cats[c] && dist.cats[c].n_ee > 0);
   if (presentes.length === 1) {
-    M((total === 1 ? "Está" : "Todos están") + " en desempeño " + (CatData.CAT_LABELS[presentes[0]] || presentes[0]));
-    T(".");
+    if (esEE && porCat[presentes[0]][0].provisorio) {
+      M("Tiene " + CatData.nombreCategoria({ categoria: presentes[0], provisorio: true }));
+      T(": la Agencia lo considera nuevo en ese nivel, y no es un resultado.");
+    } else {
+      M((total === 1 ? "Está" : "Todos están") + " en desempeño " + (CatData.CAT_LABELS[presentes[0]] || presentes[0]));
+      T(".");
+    }
   } else {
     const max = Math.max(...presentes.map((c) => dist.cats[c].n_ee));
     T("De ellos, ");
@@ -1123,8 +1136,9 @@ function TrayectoriaAnio({ p, anioVigente, nivel }) {
   const esSi = p.categoria == null || p.categoria === "s/i";
   const color = esSi ? null : CatData.CAT_COLORS[p.categoria];
   const esVigente = p.anio === anioVigente;
-  const nombre = esSi ? "Sin categoría" : CatData.CAT_LABELS[p.categoria];
+  const nombre = esSi ? "Sin categoría" : CatData.nombreCategoria(p);
   const motivo = esSi && p.motivo ? CatData.MOTIVOS[p.motivo] || p.motivo : null;
+  const nuevo = p.provisorio ? "etiqueta provisoria por ser nuevo en el nivel, no un resultado" : null;
   const marca = (
     <span className="traj-bar">
       <span
@@ -1137,7 +1151,7 @@ function TrayectoriaAnio({ p, anioVigente, nivel }) {
                 height: alturaTrayectoria(p.categoria),
               }
         }
-        title={nivel ? undefined : p.anio + ": " + nombre + (motivo ? " — " + motivo : "") + (esVigente ? " (vigente)" : "")}
+        title={nivel ? undefined : p.anio + ": " + nombre + (motivo ? " — " + motivo : "") + (nuevo ? ", " + nuevo : "") + (esVigente ? " (vigente)" : "")}
       />
     </span>
   );
@@ -1153,7 +1167,7 @@ function TrayectoriaAnio({ p, anioVigente, nivel }) {
     <button
       type="button"
       className="traj-year traj-boton"
-      aria-label={p.anio + ": " + nombre + (motivo ? ", " + motivo.toLowerCase() : "") + ". " + linea}
+      aria-label={p.anio + ": " + nombre + (motivo ? ", " + motivo.toLowerCase() : "") + (nuevo ? ", " + nuevo : "") + ". " + linea}
     >
       <span className={"traj-year-lbl" + (esVigente ? " is-vigente" : "")} aria-hidden="true">
         {p.anio}
@@ -1162,6 +1176,7 @@ function TrayectoriaAnio({ p, anioVigente, nivel }) {
       <span className="alertas-tip" aria-hidden="true">
         <b>{nombre}</b>
         {motivo && <span>{"Motivo: " + motivo.toLowerCase() + "."}</span>}
+        {nuevo && <span>{"Es la etiqueta provisoria de la Agencia para quien es nuevo en el nivel, no un resultado."}</span>}
         <span>{linea}</span>
       </span>
     </button>
@@ -1205,6 +1220,11 @@ function EeRow({ ee }) {
       >
         <span className="ee-row-main">
           <span className="ee-row-name">{ee.nom}</span>
+          {ee.provisorio && (
+            <span className="ee-row-nuevo">
+              {CatData.nombreCategoria({ categoria: ee.vigente, provisorio: true }) + ": la Agencia lo considera nuevo en " + CatData.NIVELES[ee.nivel]}
+            </span>
+          )}
           <span className="ee-row-meta">
             {ee.nom_com && <span>{ee.nom_com}</span>}
             {ee.nom_com && <span className="ee-row-sep">·</span>}
@@ -1246,7 +1266,7 @@ function EeRow({ ee }) {
                 txt =
                   "Sin categoría" +
                   (p.motivo ? " · " + (CatData.MOTIVOS[p.motivo] || p.motivo) : "");
-              else txt = CatData.CAT_LABELS[p.categoria];
+              else txt = CatData.nombreCategoria(p);
               const matNivel = CatData.matriculaNivel(ee.rbd, ee.nivel, p.anio);
               const desglose = CatData.matriculaDesglose(ee.rbd, p.anio);
               const totalEE = CatData.matriculaTotalEE(ee.rbd, p.anio);
@@ -2003,7 +2023,7 @@ function descargarCsv(filas, anio, nomTerr) {
     const tr = f.ee.serie
       .slice()
       .sort((a, b) => a.anio - b.anio)
-      .map((p) => p.anio + ": " + (CatData.CATEGORIAS.includes(p.categoria) ? CatData.CAT_LABELS[p.categoria] : "sin categoría"))
+      .map((p) => p.anio + ": " + (CatData.CATEGORIAS.includes(p.categoria) ? CatData.nombreCategoria(p) : "sin categoría"))
       .join(" | ");
     return [
       f.ee.rbd, f.ee.nom, f.ee.nom_com || "", CatData.NIVELES[f.nivel], f.vis.prio, f.vis.tipo, f.vis.detalle,
@@ -2077,6 +2097,7 @@ function resumenAlertas({ entity, niveles, porNivel, anio, filas, fuera = new Se
       .map((n) => {
         const ee = porNivel[n][0];
         const nv = CatData.NIVELES[n];
+        if (ee.provisorio) return "tiene " + CatData.nombreCategoria({ categoria: ee.vigente, provisorio: true }) + " en " + nv + " (la Agencia lo considera nuevo en ese nivel; no es un resultado)";
         if (esCat(ee.vigente)) return "está en " + CatData.CAT_LABELS[ee.vigente] + " en " + nv;
         const mot = ee.vigente === "s/i" ? motivoDe(ee) : null;
         return "no tiene categoría en " + nv + (mot ? " (" + mot + ")" : "");
@@ -2193,14 +2214,15 @@ function resumenAlertas({ entity, niveles, porNivel, anio, filas, fuera = new Se
     const previos = CatData.aniosDe(entity, n).filter((y) => y < anio);
     if (previos.length === 0) return;
     const prev = previos[previos.length - 1];
-    const c = { nivel: n, prev: prev, antes: 0, siguen: 0, subieron: 0, sinCat: 0, sinFila: 0, entraron: 0 };
+    const c = { nivel: n, prev: prev, antes: 0, siguen: 0, subieron: 0, prov: 0, sinCat: 0, sinFila: 0, entraron: 0 };
     porNivel[n].forEach((ee) => {
       const p = ee.serie.find((s) => s.anio === prev);
-      const antes = p ? p.categoria : null;
+      const antes = p && !p.provisorio ? p.categoria : null; // provisorio: sin un resultado que comparar
       const ahora = ee.vigente;
       if (antes === INS) {
         c.antes++;
         if (ahora === INS) c.siguen++;
+        else if (ee.provisorio) c.prov++;
         else if (esCat(ahora)) c.subieron++;
         else if (ahora === "s/i") c.sinCat++;
         else c.sinFila++;
@@ -2238,6 +2260,8 @@ function resumenAlertas({ entity, niveles, porNivel, anio, filas, fuera = new Se
         p.push([uno ? "sigue en esa categoría" : c.siguen === c.antes ? "los " + F(c.antes) + " siguen en esa categoría" : F(c.siguen) + pl(c.siguen, " sigue", " siguen") + " en esa categoría", c.siguen === maxSig && maxSig > 1]);
       if (c.subieron > 0)
         p.push([uno ? "subió a una categoría superior" : c.subieron === c.antes ? "los " + F(c.antes) + " subieron a una categoría superior" : F(c.subieron) + pl(c.subieron, " subió", " subieron") + " a una categoría superior", false]);
+      if (c.prov > 0)
+        p.push([uno ? "tiene Medio-Bajo provisorio" : F(c.prov) + pl(c.prov, " tiene", " tienen") + " Medio-Bajo provisorio", false]);
       if (c.sinCat > 0)
         p.push([uno ? "no tiene categoría" : F(c.sinCat) + pl(c.sinCat, " no tiene", " no tienen") + " categoría", false]);
       if (c.sinFila > 0)
@@ -2269,7 +2293,7 @@ function resumenAlertas({ entity, niveles, porNivel, anio, filas, fuera = new Se
     const n = sinPrevia.size;
     const prevs = Array.from(new Set(sinPrevia.values()));
     T("De los que en " + anio + " están en Insuficiente, ");
-    M(est(n) + pl(n, " no tenía", " no tenían") + " categoría en la evaluación anterior");
+    M(est(n) + pl(n, " no tenía", " no tenían") + " un resultado en la evaluación anterior");
     T(" (" + listaY(prevs.map(String)).join("") + "), así que no se puede saber si " + pl(n, "cambió.", "cambiaron."));
     fin();
   }
@@ -2720,14 +2744,14 @@ function AlertasSheet({ entity, nivel, porNivel: porNivelTodo, anio, onVerEstabl
         <p>
           {"Seguidas: evaluaciones consecutivas en Insuficiente que terminan en la última evaluación con categoría (" +
             anio +
-            ", salvo en la alerta «sin categoría tras Insuficiente sostenido»). Un año sin categoría dentro de la racha (por baja matrícula, por falta de información o sin registro) la marca «con interrupción» y conserva su gravedad. Total: evaluaciones en Insuficiente de la serie. Entre 2020 y 2025 no hubo categorización, así que 2019 y " +
+            ", salvo en la alerta «sin categoría tras Insuficiente sostenido»). Un año sin categoría dentro de la racha (por baja matrícula, por falta de información, sin registro o con «Medio-Bajo provisorio») la marca «con interrupción» y conserva su gravedad. Total: evaluaciones en Insuficiente de la serie. Entre 2020 y 2025 no hubo categorización, así que 2019 y " +
             anio +
             " son evaluaciones seguidas."}
         </p>
         <p>
           {"Evaluación anterior: la última categoría antes de " +
             anio +
-            "; los años sin categoría se saltan. En «Todos», básica y media se suman solo en conteos de establecimientos; los porcentajes de la comparación con la región y el país van por separado para cada nivel. Cada fila de la tabla es un establecimiento en un nivel (así cuentan también las tarjetas y el cambio), y el total en Insuficiente cuenta establecimientos distintos y va siempre con su desglose por nivel."}
+            "; los años sin categoría o con «Medio-Bajo provisorio» se saltan. En «Todos», básica y media se suman solo en conteos de establecimientos; los porcentajes de la comparación con la región y el país van por separado para cada nivel. Cada fila de la tabla es un establecimiento en un nivel (así cuentan también las tarjetas y el cambio), y el total en Insuficiente cuenta establecimientos distintos y va siempre con su desglose por nivel."}
         </p>
       </div>
     </div>
@@ -2888,6 +2912,15 @@ function NotasMetodologicas() {
                 <b>no entran en el denominador</b> de la distribución. Por eso cada territorio
                 informa, junto a su total categorizado, el número de establecimientos sin categoría
                 vigente.
+              </p>
+            </div>
+            <div className="note">
+              <h4>Medio-Bajo provisorio</h4>
+              <p>
+                La ley considera <b>Medio-Bajo provisorio</b> a un establecimiento nuevo mientras no
+                tenga las mediciones necesarias. La Agencia usa la misma etiqueta para uno que ya
+                existía y abrió hace poco educación básica o media. No es un resultado de desempeño. Se cuenta dentro de
+                Medio-Bajo y la herramienta lo señala en cada establecimiento. Los avances y las alertas no usan esa etiqueta como evaluación.
               </p>
             </div>
             <div className="note">

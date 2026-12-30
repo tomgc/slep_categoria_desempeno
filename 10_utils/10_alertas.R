@@ -6,8 +6,8 @@
 # tests/test_alertas.R; un analisis que necesite las mismas reglas (por
 # ejemplo #19) debe cargar este archivo, no reescribirlas. alertas_de_cortes()
 # usa las constantes de 10_utils/10_configuracion.R, que se carga antes.
-# Insumos : un data frame con rbd, nivel, anio, categoria (categoria_rbd) y,
-#           para alertas_de_cortes(), el catalogo de SLEP x RBD (sleps_chile).
+# Insumos : un data frame con rbd, nivel, anio, categoria y provisorio
+#           (categoria_rbd) y, para alertas_de_cortes(), el catalogo de SLEP x RBD (sleps_chile).
 # Salidas : ninguna en disco; devuelve un data frame por rbd x nivel.
 # Pestana "Avances y alertas" desde la sesion 36 (avances y prioridad).
 #
@@ -24,6 +24,10 @@
 #     interrupcion: no queda dentro de la racha.
 #   - El descenso sostenido compara las categorias evaluadas en orden; las
 #     ausencias entre ellas se saltan.
+#   - «Medio-Bajo provisorio» (nuevo en el nivel, provisorio = TRUE) no es un
+#     resultado y no se usa como evaluacion: se salta, como un anio sin fila. En
+#     el corte, deja al establecimiento sin avance y sin alerta (decision del
+#     titular, 2026-12-30).
 #   - Primer descenso incluye al establecimiento cuya unica evaluacion es
 #     Insuficiente (sin categoria anterior; peldanos NA).
 #   - Con varios anios parciales, la serie de un corte parcial usa solo los
@@ -56,7 +60,7 @@ ALERTAS_RANGO <- c("INSUFICIENTE" = 1L, "MEDIO-BAJO" = 2L, "MEDIO" = 3L, "ALTO" 
 
 # Clasifica la serie de un establecimiento en un nivel. `cats` es el vector
 # de categorias de los anios evaluables en orden ascendente, con el corte al
-# final: una de las cuatro categorias, "s/i" o NA (anio sin fila).
+# final: una de las cuatro categorias, "s/i" o NA (anio sin fila o provisorio).
 clasificar_serie_alerta <- function(cats) {
   n <- length(cats)
   rango <- unname(ALERTAS_RANGO[cats])          # NA en ausencias
@@ -88,7 +92,7 @@ clasificar_serie_alerta <- function(cats) {
   }
 
   corte <- cats[n]
-  if (is.na(corte)) return(out)                  # sin fila en el corte: fuera
+  if (is.na(corte)) return(out)                  # sin fila, o provisorio, en el corte
   if (identical(corte, "s/i")) {
     if (n < 2L) return(out)
     r <- racha(n - 1L)
@@ -147,11 +151,12 @@ prioridad_alerta <- function(alerta, seg) {
 }
 
 # Alertas de todos los establecimientos con fila en el anio de corte.
-# df_rbd: rbd, nivel, anio, categoria. anios_nivel: lista con los anios
+# df_rbd: rbd, nivel, anio, categoria, provisorio. anios_nivel: lista con los anios
 # evaluables por nivel (sin el corte). rbds: si no es NULL, limita el universo.
 calcular_alertas <- function(df_rbd, corte, anios_nivel, rbds = NULL) {
   base <- df_rbd |>
-    dplyr::mutate(rbd = as.character(rbd), anio = as.integer(anio))
+    dplyr::mutate(rbd = as.character(rbd), anio = as.integer(anio),
+                  categoria = dplyr::if_else(provisorio, NA_character_, categoria))
   if (!is.null(rbds)) base <- dplyr::filter(base, rbd %in% as.character(rbds))
   en_corte <- base |>
     dplyr::filter(anio == corte) |>

@@ -9,7 +9,7 @@
 #
 # Insumo:
 #   - 40_salidas/intermedios/categoria_rbd.parquet (interno, producido por
-#     31_leer_normalizar.R; grano rbd x nivel x anio, 9 columnas).
+#     31_leer_normalizar.R; grano rbd x nivel x anio, 10 columnas).
 #
 # Salida:
 #   - 40_salidas/categoria_rbd_contrato.parquet (público, fuera de
@@ -18,7 +18,8 @@
 #     nom_rbd, cod_com_rbd, cod_reg_rbd, cod_depe2: redundantes para un
 #     consumidor que ya tiene su propio catálogo territorial (decisión de
 #     alcance del contrato v1, vigente en la v2, ver 50_documentacion/activa/
-#     50_contrato_categoria_desempeno_v2.md).
+#     50_contrato_categoria_desempeno_v2.md), y provisorio, la marca de
+#     "Medio-Bajo provisorio", que ningún consumidor pide.
 #
 # Sin filtrado: el contrato expone las mismas filas del intermedio origen
 # (una fila por rbd x nivel x anio, incluida la categoría "s/i"), solo con

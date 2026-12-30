@@ -7,7 +7,8 @@
 # 30_procesamiento/31_leer_normalizar.R y la prueba tests/test_categoria.R.
 # Insumos : un vector de etiquetas tal como vienen en la fuente.
 # Salidas : ninguna en disco; devuelve un data frame alineado fila a fila con
-#           la entrada (categoria, motivo_sin_categoria), o se detiene.
+#           la entrada (categoria, motivo_sin_categoria, provisorio), o se
+#           detiene.
 #
 # Reglas (#22, sesion 36):
 #   - Tolerancia solo de forma: mayusculas o minusculas, tildes y enes, espacios
@@ -30,7 +31,10 @@
 #     base nacional 2026 usa las etiquetas del portal: coinciden en las 1.080
 #     filas con ficha recopilada (sesion 37).
 #   - MEDIO-BAJO (NUEVO) colapsa en MEDIO-BAJO (decision 4 del proyecto: es la
-#     antiguedad del establecimiento, no otro nivel de desempeno).
+#     antiguedad del establecimiento, no otro nivel de desempeno). Esas filas
+#     llevan provisorio = TRUE (decision del titular, 2026-12-30): cuentan como
+#     MEDIO-BAJO en toda distribucion, el motor las senala y dice en que nivel
+#     es nuevo, y 10_alertas.R no las usa como evaluacion.
 #   - Fuera de la lista a proposito: "SIN INFORMACION" (en el portal marca un
 #     anio sin fila en la base, no una categoria) y "SIN CATEGORIA" sin motivo
 #     (aparece en los archivos de la DEP 2026); los dos detienen.
@@ -49,7 +53,7 @@ clave_etiqueta <- function(x) {
   sub("^CATEGORIA DE DESEMPENO ", "", k)
 }
 
-# Lista cerrada de etiquetas aceptadas (clave -> categoria y motivo).
+# Lista cerrada de etiquetas aceptadas (clave -> categoria, motivo y si es provisoria).
 ETIQUETAS_CATEGORIA <- data.frame(
   clave = c(
     "ALTO",
@@ -71,12 +75,13 @@ ETIQUETAS_CATEGORIA <- data.frame(
     NA, NA, NA, NA, NA, NA,
     "baja_matricula", "baja_matricula", "falta_informacion", "falta_informacion"
   ),
+  provisorio = c(FALSE, FALSE, FALSE, TRUE, TRUE, FALSE, FALSE, FALSE, FALSE, FALSE),
   stringsAsFactors = FALSE
 )
 
 # Traduce un vector de etiquetas. `origen` nombra la fuente en el mensaje de
-# detencion (por ejemplo, el archivo). Devuelve un data frame con categoria y
-# motivo_sin_categoria, alineado fila a fila con x.
+# detencion (por ejemplo, el archivo). Devuelve un data frame con categoria,
+# motivo_sin_categoria y provisorio, alineado fila a fila con x.
 normalizar_categoria <- function(x, origen = "etiquetas") {
   k <- clave_etiqueta(x)
   i <- match(k, ETIQUETAS_CATEGORIA$clave)
@@ -95,6 +100,7 @@ normalizar_categoria <- function(x, origen = "etiquetas") {
   data.frame(
     categoria = ETIQUETAS_CATEGORIA$categoria[i],
     motivo_sin_categoria = ETIQUETAS_CATEGORIA$motivo_sin_categoria[i],
+    provisorio = ETIQUETAS_CATEGORIA$provisorio[i],
     stringsAsFactors = FALSE
   )
 }

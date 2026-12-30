@@ -15,6 +15,9 @@
 #   5. La pagina en uso: el filtro parte con todas, un clic quita, la ultima no
 #      se apaga y «Incluir todas» vuelve al inicio; en una comuna la lista
 #      tambien se filtra; y «Por territorio» avisa cuando hay un filtro.
+#   6. «Medio-Bajo provisorio»: la pagina marca los mismos establecimientos y
+#      anios que el parquet, lo escribe en la tarjeta y no lo compara como una
+#      evaluacion anterior.
 # Insumos : docs/index.html, 40_salidas/intermedios/ y 20_insumos/.
 # Salidas : ninguna (la copia de la pagina y el perfil van al temporal de R).
 # Uso     : Rscript --no-init-file tests/test_resumenes.R [<html>]
@@ -106,6 +109,22 @@ SONDA <- r"---(
       });
     }
 
+    // Provisorios: los que marca la pagina, y quienes no se pueden comparar con 2019.
+    const prov = [], previa = [];
+    niveles.forEach((n) => {
+      const vistos = new Set();
+      ents.filter((e) => e.kind === "comuna").forEach((e) => CatData.getEstablecimientos(e, n).forEach((x) => {
+        if (vistos.has(x.rbd)) return;
+        vistos.add(x.rbd);
+        x.serie.forEach((s) => { if (s.provisorio) prov.push([x.rbd, n, s.anio, s.anio === x.anio_vigente && x.provisorio ? 1 : 0]); });
+      }));
+      ents.filter((e) => e.kind === "region").forEach((e) => {
+        const pn = { [n]: CatData.getEstablecimientos(e, n) };
+        const t = texto(resumenAlertas({ entity: e, niveles: [n], porNivel: pn, anio, filas: [], fuera: new Set() }));
+        previa.push([e.cod, n, t.find((x) => x.startsWith("De los que en ")) || ""]);
+      });
+    });
+
     const ui = {};
     const boton = (t) => Array.from(document.querySelectorAll("button")).find((b) => b.textContent.trim() === t);
     const chips = () => Array.from(document.querySelectorAll(".alertas-filtro .filter-chip"));
@@ -172,7 +191,15 @@ SONDA <- r"---(
     const ch = Array.from(document.querySelectorAll(".chip-filter .filter-chip"));
     ch[0].click(); await espera(300);
     ui.terr1 = panel();
-    salir({ anio, ref, comp, terr, otros: Array.from(new Set(otros)), fijos: Array.from(new Set(fijos)), ui });
+    // Todas las tarjetas de una region, en media: la marca escrita.
+    document.querySelector(".entity-select-btn").click(); await espera(200);
+    Array.from(document.querySelectorAll(".modal button")).find((b) => b.textContent.trim() === "Región").click(); await espera(200);
+    Array.from(document.querySelectorAll(".modal *")).filter((x) => x.children.length === 0 && x.textContent.trim() === "Valparaíso")[0].click(); await espera(400);
+    boton("Media").click(); await espera(400);
+    ui.region = (document.querySelector(".entity-select-nom") || {}).textContent;
+    ui.marcas = Array.from(document.querySelectorAll(".ee-row-li")).filter((x) => x.querySelector(".ee-row-nuevo"))
+      .map((x) => [x.querySelector(".ee-row-rbd").textContent.replace("RBD ", ""), x.querySelector(".ee-row-nuevo").textContent]);
+    salir({ anio, ref, comp, terr, otros: Array.from(new Set(otros)), fijos: Array.from(new Set(fijos)), prov, previa, ui });
   } catch (x) { salir({ error: String(x && x.message ? x.message : x) }); }
 })();
 </script>
@@ -444,8 +471,35 @@ local({
     "Por territorio avisa que hay un filtro" =
       startsWith(u$terr0, "La comuna de") && startsWith(u$terr1, "Con los filtros elegidos, la comuna de")
   )
+  # --- 6. «Medio-Bajo provisorio» ---------------------------------------------
+  con_comuna <- as.character(cat_todo$cod_com_rbd) %in% terr$cod[terr$tipo == "comuna"]
+  esperado <- cat_todo[cat_todo$provisorio & con_comuna, ]
+  prov <- tabla(p$prov, c("rbd", "nivel", "anio", "vigente"))
+  if (nrow(prov) == 0 || !setequal(paste(prov$rbd, prov$nivel, prov$anio), paste(esperado$rbd, esperado$nivel, esperado$anio)) ||
+      sum(prov$vigente == "1") != sum(esperado$anio == anio)) {
+    falla("Provisorios: la pagina marca %d y el parquet %d.", nrow(prov), nrow(esperado))
+  }
+  antes <- max(cat_todo$anio[cat_todo$anio < anio])
+  con_antes <- cat_todo[cat_todo$anio == antes & cat_todo$categoria != "s/i" & !cat_todo$provisorio, ]
+  previa <- tabla(p$previa, c("cod", "nivel", "texto"))
+  for (i in seq_len(nrow(previa))) {
+    x <- previa[i, ]
+    yo <- d[d$insuf & d$nivel == x$nivel & as.character(d$cod_reg_rbd) == x$cod, ]
+    k <- sum(!paste(yo$rbd, yo$nivel) %in% paste(con_antes$rbd, con_antes$nivel))
+    igual(sprintf("Sin evaluacion anterior, region %s, %s", x$cod, x$nivel), x$texto, if (k == 0) "" else
+      sprintf("De los que en %d est\u{00E1}n en Insuficiente, %s %s un resultado en la evaluaci\u{00F3}n anterior (%d), as\u{00ED} que no se puede saber si %s",
+              anio, paste0(miles(k), if (k == 1) " establecimiento" else " establecimientos"),
+              if (k == 1) "no ten\u{00ED}a" else "no ten\u{00ED}an", antes, if (k == 1) "cambi\u{00F3}." else "cambiaron."))
+  }
+  en_region <- esperado$rbd[esperado$anio == anio & esperado$nivel == "media" & as.character(esperado$cod_reg_rbd) == "5"]
+  marcas <- tabla(u$marcas, c("rbd", "texto"))
+  if (u$region != "Valpara\u{00ED}so" || length(en_region) == 0 || !setequal(marcas$rbd, en_region) ||
+      !all(marcas$texto == "Medio-Bajo provisorio: la Agencia lo considera nuevo en Educaci\u{00F3}n Media")) {
+    falla("Provisorios: las tarjetas de la region marcan %d y se esperaban %d.", nrow(marcas), length(en_region))
+  }
+
   if (!all(chequeos)) falla("Filtro: falla «%s».", names(chequeos)[!chequeos][1])
 
-  cat(sprintf("=== RESUMENES OK: %d referencias, %d comparaciones, %d resumenes por territorio y %d textos; %d comprobaciones de uso ===\n",
-              nrow(ref), nrow(comp), nrow(terr), length(textos) + length(fijos), length(chequeos)))
+  cat(sprintf("=== RESUMENES OK: %d referencias, %d comparaciones, %d resumenes por territorio y %d textos; %d comprobaciones de uso; %d provisorios marcados ===\n",
+              nrow(ref), nrow(comp), nrow(terr), length(textos) + length(fijos), length(chequeos), nrow(prov)))
 })

@@ -7,13 +7,14 @@
 #
 #   40_salidas/intermedios/categoria_rbd.parquet
 #
-# Esquema final (9 columnas):
+# Esquema final (10 columnas):
 #   anio                  integer    2016-2019 y 2026 (basica) / 2017-2019 y
 #                                    2026 (media)
 #   nivel                 character  "basica" | "media"
 #   rbd                   character
 #   categoria             character  ALTO | MEDIO | MEDIO-BAJO | INSUFICIENTE | s/i
 #   motivo_sin_categoria  character  "baja_matricula" | "falta_informacion" | NA
+#   provisorio            logical    TRUE en MEDIO-BAJO de un establecimiento nuevo en el nivel
 #   nom_rbd               character  nombre desde directorio (NA si sin match)
 #   cod_com_rbd           character  comuna desde directorio (NA si sin match)
 #   cod_reg_rbd           character  region desde directorio (NA si sin match)
@@ -194,7 +195,8 @@ leer_un_cd <- function(path, nivel, anio, archivo) {
     nivel                = nivel,
     rbd                  = as.character(crudo$rbd),
     categoria            = cat_norm$categoria,
-    motivo_sin_categoria = cat_norm$motivo_sin_categoria
+    motivo_sin_categoria = cat_norm$motivo_sin_categoria,
+    provisorio           = cat_norm$provisorio
   )
 }
 
@@ -303,7 +305,8 @@ leer_fichas_portal <- function(path) {
     nivel                = filas$nivel,
     rbd                  = filas$rbd,
     categoria            = cat_norm$categoria,
-    motivo_sin_categoria = cat_norm$motivo_sin_categoria
+    motivo_sin_categoria = cat_norm$motivo_sin_categoria,
+    provisorio           = cat_norm$provisorio
   )
 }
 
@@ -339,7 +342,7 @@ df_cat <- df_cat |>
 
 # Orden de columnas final.
 df_cat <- df_cat[, c(
-  "anio", "nivel", "rbd", "categoria", "motivo_sin_categoria",
+  "anio", "nivel", "rbd", "categoria", "motivo_sin_categoria", "provisorio",
   "nom_rbd", "cod_com_rbd", "cod_reg_rbd", "cod_depe2"
 )]
 
@@ -472,6 +475,6 @@ print(dist_cat, n = Inf)
 
 message("")
 message(sprintf(
-  "31_leer_normalizar.R: OK. Total %d filas en categoria_rbd.parquet (9 columnas).",
+  "31_leer_normalizar.R: OK. Total %d filas en categoria_rbd.parquet (10 columnas).",
   nrow(df_cat)
 ))

@@ -546,6 +546,7 @@ code {
 }
 .ee-row:hover { border-color: var(--ocean); box-shadow: var(--shadow-1); }
 .ee-row-main { width: 100%; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.ee-row-nuevo { display: block; margin: 2px 0 4px; font-size: 13px; line-height: 1.4; font-weight: var(--fw-medium); color: var(--ink-2); }
 .ee-row-name {
   font-size: var(--fs-caption); font-weight: var(--fw-medium); color: var(--fg-1);
   line-height: 1.3;             /* nombre completo, sin truncar */
@@ -1258,6 +1259,11 @@ const CatData = function () {
   const RBD_MOTIVO = new Map(); // rbd|nivel -> Map(anio -> motivo) (solo s/i)
   const RBD_META = new Map(); // rbd -> {nom, cod_com, cod_reg, cod_depe2}
   const R_MOT = R.motivo || null; // presente solo si el generador exporta motivo
+  // rbd|nivel|anio con «Medio-Bajo provisorio»: la etiqueta que la Agencia da a un
+  // establecimiento nuevo en el nivel. No es un resultado, y alguno tuvo resultados antes. Cuenta como Medio-Bajo en toda distribución.
+  const PROVISORIOS = new Set((R.provisorio || []).map(i => R.rbd[i] + "|" + R.nivel[i] + "|" + R.anio[i]));
+  // Nombre de la categoría de un año de la serie de un establecimiento.
+  const nombreCategoria = p => p.provisorio ? CAT_LABELS[p.categoria] + " provisorio" : CAT_LABELS[p.categoria];
   for (let i = 0; i < R.rows; i++) {
     const rbd = R.rbd[i],
       niv = R.nivel[i];
@@ -1478,7 +1484,8 @@ const CatData = function () {
       const serie = anios.map(y => ({
         anio: y,
         categoria: traj.has(y) ? traj.get(y) : null,
-        motivo: mtraj && mtraj.has(y) ? mtraj.get(y) : null
+        motivo: mtraj && mtraj.has(y) ? mtraj.get(y) : null,
+        provisorio: PROVISORIOS.has(rbd + "|" + nivel + "|" + y)
       }));
       const vigente = traj.has(anioVig) ? traj.get(anioVig) : null;
       out.push({
@@ -1488,6 +1495,7 @@ const CatData = function () {
         cod_com: m.cod_com,
         cod_depe2: m.cod_depe2,
         vigente,
+        provisorio: PROVISORIOS.has(rbd + "|" + nivel + "|" + anioVig),
         anio_vigente: anioVig,
         serie,
         nivel,
@@ -1556,6 +1564,7 @@ const CatData = function () {
     getSinVigente,
     getEstablecimientos,
     getReferencia,
+    nombreCategoria,
     dependenciasDe,
     regionDe,
     distribucionDesdeEE,
@@ -1662,8 +1671,16 @@ function resumenTerritorio({
   // 2. Cómo se reparten. Se marca la categoría con más establecimientos e Insuficiente.
   const presentes = ["ALTO", "MEDIO", "MEDIO-BAJO", "INSUFICIENTE"].filter(c => dist.cats[c] && dist.cats[c].n_ee > 0);
   if (presentes.length === 1) {
-    M((total === 1 ? "Está" : "Todos están") + " en desempeño " + (CatData.CAT_LABELS[presentes[0]] || presentes[0]));
-    T(".");
+    if (esEE && porCat[presentes[0]][0].provisorio) {
+      M("Tiene " + CatData.nombreCategoria({
+        categoria: presentes[0],
+        provisorio: true
+      }));
+      T(": la Agencia lo considera nuevo en ese nivel, y no es un resultado.");
+    } else {
+      M((total === 1 ? "Está" : "Todos están") + " en desempeño " + (CatData.CAT_LABELS[presentes[0]] || presentes[0]));
+      T(".");
+    }
   } else {
     const max = Math.max(...presentes.map(c => dist.cats[c].n_ee));
     T("De ellos, ");
@@ -2098,8 +2115,9 @@ function TrayectoriaAnio({
   const esSi = p.categoria == null || p.categoria === "s/i";
   const color = esSi ? null : CatData.CAT_COLORS[p.categoria];
   const esVigente = p.anio === anioVigente;
-  const nombre = esSi ? "Sin categoría" : CatData.CAT_LABELS[p.categoria];
+  const nombre = esSi ? "Sin categoría" : CatData.nombreCategoria(p);
   const motivo = esSi && p.motivo ? CatData.MOTIVOS[p.motivo] || p.motivo : null;
+  const nuevo = p.provisorio ? "etiqueta provisoria por ser nuevo en el nivel, no un resultado" : null;
   const marca = /*#__PURE__*/React.createElement("span", {
     className: "traj-bar"
   }, /*#__PURE__*/React.createElement("span", {
@@ -2110,7 +2128,7 @@ function TrayectoriaAnio({
       background: color,
       height: alturaTrayectoria(p.categoria)
     },
-    title: nivel ? undefined : p.anio + ": " + nombre + (motivo ? " — " + motivo : "") + (esVigente ? " (vigente)" : "")
+    title: nivel ? undefined : p.anio + ": " + nombre + (motivo ? " — " + motivo : "") + (nuevo ? ", " + nuevo : "") + (esVigente ? " (vigente)" : "")
   }));
   if (!nivel) return /*#__PURE__*/React.createElement("span", {
     className: "traj-year"
@@ -2121,14 +2139,14 @@ function TrayectoriaAnio({
   return /*#__PURE__*/React.createElement("button", {
     type: "button",
     className: "traj-year traj-boton",
-    "aria-label": p.anio + ": " + nombre + (motivo ? ", " + motivo.toLowerCase() : "") + ". " + linea
+    "aria-label": p.anio + ": " + nombre + (motivo ? ", " + motivo.toLowerCase() : "") + (nuevo ? ", " + nuevo : "") + ". " + linea
   }, /*#__PURE__*/React.createElement("span", {
     className: "traj-year-lbl" + (esVigente ? " is-vigente" : ""),
     "aria-hidden": "true"
   }, p.anio), marca, /*#__PURE__*/React.createElement("span", {
     className: "alertas-tip",
     "aria-hidden": "true"
-  }, /*#__PURE__*/React.createElement("b", null, nombre), motivo && /*#__PURE__*/React.createElement("span", null, "Motivo: " + motivo.toLowerCase() + "."), /*#__PURE__*/React.createElement("span", null, linea)));
+  }, /*#__PURE__*/React.createElement("b", null, nombre), motivo && /*#__PURE__*/React.createElement("span", null, "Motivo: " + motivo.toLowerCase() + "."), nuevo && /*#__PURE__*/React.createElement("span", null, "Es la etiqueta provisoria de la Agencia para quien es nuevo en el nivel, no un resultado."), /*#__PURE__*/React.createElement("span", null, linea)));
 }
 
 // ============================================================
@@ -2174,7 +2192,12 @@ function EeRow({
     className: "ee-row-main"
   }, /*#__PURE__*/React.createElement("span", {
     className: "ee-row-name"
-  }, ee.nom), /*#__PURE__*/React.createElement("span", {
+  }, ee.nom), ee.provisorio && /*#__PURE__*/React.createElement("span", {
+    className: "ee-row-nuevo"
+  }, CatData.nombreCategoria({
+    categoria: ee.vigente,
+    provisorio: true
+  }) + ": la Agencia lo considera nuevo en " + CatData.NIVELES[ee.nivel]), /*#__PURE__*/React.createElement("span", {
     className: "ee-row-meta"
   }, ee.nom_com && /*#__PURE__*/React.createElement("span", null, ee.nom_com), ee.nom_com && /*#__PURE__*/React.createElement("span", {
     className: "ee-row-sep"
@@ -2201,7 +2224,7 @@ function EeRow({
     const color = esSi ? null : CatData.CAT_COLORS[p.categoria];
     const esVigente = p.anio === ee.anio_vigente;
     let txt;
-    if (sinMedicion) txt = "Sin medición";else if (p.categoria === "s/i") txt = "Sin categoría" + (p.motivo ? " · " + (CatData.MOTIVOS[p.motivo] || p.motivo) : "");else txt = CatData.CAT_LABELS[p.categoria];
+    if (sinMedicion) txt = "Sin medición";else if (p.categoria === "s/i") txt = "Sin categoría" + (p.motivo ? " · " + (CatData.MOTIVOS[p.motivo] || p.motivo) : "");else txt = CatData.nombreCategoria(p);
     const matNivel = CatData.matriculaNivel(ee.rbd, ee.nivel, p.anio);
     const desglose = CatData.matriculaDesglose(ee.rbd, p.anio);
     const totalEE = CatData.matriculaTotalEE(ee.rbd, p.anio);
@@ -2862,7 +2885,7 @@ function descargarCsv(filas, anio, nomTerr) {
     return /[";\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
   };
   const lineas = filas.map(f => {
-    const tr = f.ee.serie.slice().sort((a, b) => a.anio - b.anio).map(p => p.anio + ": " + (CatData.CATEGORIAS.includes(p.categoria) ? CatData.CAT_LABELS[p.categoria] : "sin categoría")).join(" | ");
+    const tr = f.ee.serie.slice().sort((a, b) => a.anio - b.anio).map(p => p.anio + ": " + (CatData.CATEGORIAS.includes(p.categoria) ? CatData.nombreCategoria(p) : "sin categoría")).join(" | ");
     return [f.ee.rbd, f.ee.nom, f.ee.nom_com || "", CatData.NIVELES[f.nivel], f.vis.prio, f.vis.tipo, f.vis.detalle, f.al.seg, f.al.tot, f.al.ev, tr].map(q).join(";");
   });
   const texto = "\uFEFF" + [cab.join(";")].concat(lineas).join("\r\n");
@@ -2939,6 +2962,10 @@ function resumenAlertas({
     const partes = niveles.filter(n => porNivel[n].length > 0).map(n => {
       const ee = porNivel[n][0];
       const nv = CatData.NIVELES[n];
+      if (ee.provisorio) return "tiene " + CatData.nombreCategoria({
+        categoria: ee.vigente,
+        provisorio: true
+      }) + " en " + nv + " (la Agencia lo considera nuevo en ese nivel; no es un resultado)";
       if (esCat(ee.vigente)) return "está en " + CatData.CAT_LABELS[ee.vigente] + " en " + nv;
       const mot = ee.vigente === "s/i" ? motivoDe(ee) : null;
       return "no tiene categoría en " + nv + (mot ? " (" + mot + ")" : "");
@@ -3047,17 +3074,18 @@ function resumenAlertas({
       antes: 0,
       siguen: 0,
       subieron: 0,
+      prov: 0,
       sinCat: 0,
       sinFila: 0,
       entraron: 0
     };
     porNivel[n].forEach(ee => {
       const p = ee.serie.find(s => s.anio === prev);
-      const antes = p ? p.categoria : null;
+      const antes = p && !p.provisorio ? p.categoria : null; // provisorio: sin un resultado que comparar
       const ahora = ee.vigente;
       if (antes === INS) {
         c.antes++;
-        if (ahora === INS) c.siguen++;else if (esCat(ahora)) c.subieron++;else if (ahora === "s/i") c.sinCat++;else c.sinFila++;
+        if (ahora === INS) c.siguen++;else if (ee.provisorio) c.prov++;else if (esCat(ahora)) c.subieron++;else if (ahora === "s/i") c.sinCat++;else c.sinFila++;
       } else if (ahora === INS) {
         if (esCat(antes)) c.entraron++;else sinPrevia.set(ee.rbd, prev);
       }
@@ -3089,6 +3117,7 @@ function resumenAlertas({
       const uno = c.antes === 1;
       if (c.siguen > 0) p.push([uno ? "sigue en esa categoría" : c.siguen === c.antes ? "los " + F(c.antes) + " siguen en esa categoría" : F(c.siguen) + pl(c.siguen, " sigue", " siguen") + " en esa categoría", c.siguen === maxSig && maxSig > 1]);
       if (c.subieron > 0) p.push([uno ? "subió a una categoría superior" : c.subieron === c.antes ? "los " + F(c.antes) + " subieron a una categoría superior" : F(c.subieron) + pl(c.subieron, " subió", " subieron") + " a una categoría superior", false]);
+      if (c.prov > 0) p.push([uno ? "tiene Medio-Bajo provisorio" : F(c.prov) + pl(c.prov, " tiene", " tienen") + " Medio-Bajo provisorio", false]);
       if (c.sinCat > 0) p.push([uno ? "no tiene categoría" : F(c.sinCat) + pl(c.sinCat, " no tiene", " no tienen") + " categoría", false]);
       if (c.sinFila > 0) p.push([uno ? "ya no tiene registro" : F(c.sinFila) + pl(c.sinFila, " ya no tiene", " ya no tienen") + " registro", false]);
       p.forEach(([x, ok], k) => {
@@ -3113,7 +3142,7 @@ function resumenAlertas({
     const n = sinPrevia.size;
     const prevs = Array.from(new Set(sinPrevia.values()));
     T("De los que en " + anio + " están en Insuficiente, ");
-    M(est(n) + pl(n, " no tenía", " no tenían") + " categoría en la evaluación anterior");
+    M(est(n) + pl(n, " no tenía", " no tenían") + " un resultado en la evaluación anterior");
     T(" (" + listaY(prevs.map(String)).join("") + "), así que no se puede saber si " + pl(n, "cambió.", "cambiaron."));
     fin();
   }
@@ -3515,7 +3544,7 @@ function AlertasSheet({
     className: "alertas-uso-cuerpo"
   }, /*#__PURE__*/React.createElement("p", null, "Sigue los cuatro pasos del Modelo de uso de datos para el mejoramiento escolar de la Agencia de Calidad de la Educación (2021):"), /*#__PURE__*/React.createElement("ol", null, /*#__PURE__*/React.createElement("li", null, "Definir el problema: elegir un establecimiento o un grupo de la lista y formular la pregunta del equipo, por ejemplo, qué explica una racha en Insuficiente."), /*#__PURE__*/React.createElement("li", null, "Seleccionar datos válidos y relevantes: sumar los resultados Simce por Estándares de Aprendizaje, los Indicadores de Desarrollo Personal y Social (IDPS), la asistencia y el informe de la visita de la Agencia."), /*#__PURE__*/React.createElement("li", null, "Analizar e interpretar las causas en equipo, junto con el establecimiento."), /*#__PURE__*/React.createElement("li", null, "Decidir y planificar acciones con seguimiento. La lista es un insumo del diagnóstico del Plan de Mejoramiento Educativo (PME) y de la planificación del Servicio, no un veredicto.")), /*#__PURE__*/React.createElement("p", null, "Cautelas de lectura: la categoría ya considera el contexto de los estudiantes, así que no es un ranking ni se vuelve a comparar por grupo socioeconómico. La ley prevé medidas especiales para los establecimientos que se mantienen varios años en Insuficiente (Ley 20.529, artículos 28 a 31). Para esas medidas la cuenta parte de nuevo en 2026 (Resolución Exenta 2089 de la Agencia de Calidad de la Educación, de diciembre de 2026). El historial anterior se sigue usando para priorizar el apoyo, y por eso aquí 2019 y " + anio + " se cuentan seguidas, aunque entre ellas no hubo categorización."))), /*#__PURE__*/React.createElement("div", {
     className: "alertas-notas"
-  }, /*#__PURE__*/React.createElement("p", null, "RBD: rol base de datos, el código con que el Ministerio de Educación identifica a cada establecimiento. Trayectoria: la altura y el color de cada marca indican la categoría de ese año; al elegirla se ve su detalle. Un hueco vacío es un año sin registro del establecimiento."), /*#__PURE__*/React.createElement("p", null, "Seguidas: evaluaciones consecutivas en Insuficiente que terminan en la última evaluación con categoría (" + anio + ", salvo en la alerta «sin categoría tras Insuficiente sostenido»). Un año sin categoría dentro de la racha (por baja matrícula, por falta de información o sin registro) la marca «con interrupción» y conserva su gravedad. Total: evaluaciones en Insuficiente de la serie. Entre 2020 y 2025 no hubo categorización, así que 2019 y " + anio + " son evaluaciones seguidas."), /*#__PURE__*/React.createElement("p", null, "Evaluación anterior: la última categoría antes de " + anio + "; los años sin categoría se saltan. En «Todos», básica y media se suman solo en conteos de establecimientos; los porcentajes de la comparación con la región y el país van por separado para cada nivel. Cada fila de la tabla es un establecimiento en un nivel (así cuentan también las tarjetas y el cambio), y el total en Insuficiente cuenta establecimientos distintos y va siempre con su desglose por nivel.")));
+  }, /*#__PURE__*/React.createElement("p", null, "RBD: rol base de datos, el código con que el Ministerio de Educación identifica a cada establecimiento. Trayectoria: la altura y el color de cada marca indican la categoría de ese año; al elegirla se ve su detalle. Un hueco vacío es un año sin registro del establecimiento."), /*#__PURE__*/React.createElement("p", null, "Seguidas: evaluaciones consecutivas en Insuficiente que terminan en la última evaluación con categoría (" + anio + ", salvo en la alerta «sin categoría tras Insuficiente sostenido»). Un año sin categoría dentro de la racha (por baja matrícula, por falta de información, sin registro o con «Medio-Bajo provisorio») la marca «con interrupción» y conserva su gravedad. Total: evaluaciones en Insuficiente de la serie. Entre 2020 y 2025 no hubo categorización, así que 2019 y " + anio + " son evaluaciones seguidas."), /*#__PURE__*/React.createElement("p", null, "Evaluación anterior: la última categoría antes de " + anio + "; los años sin categoría o con «Medio-Bajo provisorio» se saltan. En «Todos», básica y media se suman solo en conteos de establecimientos; los porcentajes de la comparación con la región y el país van por separado para cada nivel. Cada fila de la tabla es un establecimiento en un nivel (así cuentan también las tarjetas y el cambio), y el total en Insuficiente cuenta establecimientos distintos y va siempre con su desglose por nivel.")));
 }
 
 // ============================================================
@@ -3581,6 +3610,8 @@ function NotasMetodologicas() {
   }, /*#__PURE__*/React.createElement("h4", null, "Sin segmentación por GSE"), /*#__PURE__*/React.createElement("p", null, "Esta herramienta ", /*#__PURE__*/React.createElement("b", null, "no segmenta por grupo socioeconómico (GSE)"), ". La Categoría de Desempeño ya considera el contexto de los estudiantes en su propia construcción, de modo que segmentar por GSE repetiría ese ajuste. El ajuste es parcial: reduce la diferencia entre contextos, no la elimina.")), /*#__PURE__*/React.createElement("div", {
     className: "note"
   }, /*#__PURE__*/React.createElement("h4", null, "Categoría vigente"), /*#__PURE__*/React.createElement("p", null, "La categoría que se muestra para cada establecimiento es la del", /*#__PURE__*/React.createElement("b", null, " año vigente del territorio consultado"), " (", textoVigencia, "). La trayectoria histórica a la derecha de cada fila muestra la categoría año a año."), /*#__PURE__*/React.createElement("p", null, "Los establecimientos ", /*#__PURE__*/React.createElement("b", null, "sin categoría en el año vigente"), " (por ejemplo, los que no rindieron las evaluaciones requeridas ese año) se reportan aparte y", " ", /*#__PURE__*/React.createElement("b", null, "no entran en el denominador"), " de la distribución. Por eso cada territorio informa, junto a su total categorizado, el número de establecimientos sin categoría vigente.")), /*#__PURE__*/React.createElement("div", {
+    className: "note"
+  }, /*#__PURE__*/React.createElement("h4", null, "Medio-Bajo provisorio"), /*#__PURE__*/React.createElement("p", null, "La ley considera ", /*#__PURE__*/React.createElement("b", null, "Medio-Bajo provisorio"), " a un establecimiento nuevo mientras no tenga las mediciones necesarias. La Agencia usa la misma etiqueta para uno que ya existía y abrió hace poco educación básica o media. No es un resultado de desempeño. Se cuenta dentro de Medio-Bajo y la herramienta lo señala en cada establecimiento. Los avances y las alertas no usan esa etiqueta como evaluación.")), /*#__PURE__*/React.createElement("div", {
     className: "note"
   }, /*#__PURE__*/React.createElement("h4", null, "Avances y alertas"), /*#__PURE__*/React.createElement("p", null, "La pestaña ", /*#__PURE__*/React.createElement("b", null, "Avances y alertas"), " muestra primero a los establecimientos que mejoraron y luego a los que están en las situaciones más críticas, según su trayectoria. Los ", /*#__PURE__*/React.createElement("b", null, "avances"), " son tres: salió de Insuficiente, ascenso sostenido (dos subidas seguidas, o una de dos peldaños) y Alto sostenido. Las ", /*#__PURE__*/React.createElement("b", null, "alertas"), " ", "se agrupan por prioridad: ", /*#__PURE__*/React.createElement("b", null, "crítica"), " (Insuficiente en 4 o más evaluaciones seguidas, o sin categoría en el año vigente después de esa racha), ", /*#__PURE__*/React.createElement("b", null, "alta"), " (2 o 3 seguidas, también sin categoría después, o recaída en Insuficiente) y", " ", /*#__PURE__*/React.createElement("b", null, "seguimiento"), " (primer descenso a Insuficiente, o descenso sostenido sin llegar a Insuficiente). Cada establecimiento tiene a lo más un avance o una alerta por nivel."), /*#__PURE__*/React.createElement("p", null, "Las evaluaciones se cuentan sobre la serie del establecimiento. Como entre 2020 y 2025 no hubo categorización, ", /*#__PURE__*/React.createElement("b", null, "2019 y 2026 son evaluaciones seguidas"), ". Un año sin categoría dentro de una racha de Insuficiente no la corta: la marca", " ", /*#__PURE__*/React.createElement("b", null, "con interrupción"), " y conserva su gravedad. Las alertas se calculan desde la Categoría de Desempeño ", CatData.ANIO_ALERTAS_DESDE, "."), /*#__PURE__*/React.createElement("p", null, "El resumen compara el porcentaje de establecimientos en Insuficiente con el de la región y el del país. La metodología de la Agencia es la misma para todas las dependencias, así que la comparación parte con ", /*#__PURE__*/React.createElement("b", null, "todos los establecimientos"), "; el filtro por dependencia permite quitar las que elijas, y el texto dice cuáles faltan. En una comuna o una región, el filtro cambia también la lista. Con menos de 10 establecimientos categorizados, el territorio va en número y no en porcentaje."), /*#__PURE__*/React.createElement("p", null, "La opción ", /*#__PURE__*/React.createElement("b", null, "Todos"), " del nivel existe solo en esta pestaña. Suma básica y media solo en conteos de establecimientos, nunca en una distribución, un porcentaje ni la matrícula; la comparación con la región y el país va por separado para cada nivel. Su total en Insuficiente cuenta establecimientos distintos y va siempre con su desglose por nivel.")), /*#__PURE__*/React.createElement("div", {
     className: "note"

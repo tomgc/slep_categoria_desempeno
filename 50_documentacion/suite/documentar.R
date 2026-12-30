@@ -116,7 +116,7 @@ cfg <- list(
          flags=c('Básica y media nunca se mezclan','Lectura por header, nunca por posición','RBD sin match: territorio NA, dato conservado'),
          norm=list(
            list(id='A1', tx='<strong>Dos órdenes de columnas:</strong> los archivos 2016–2018 (esquema A) y los de 2019 y 2026 (esquema B) traen las columnas en distinto orden, pero todos con headers correctos. La lectura por nombre (<span class="code-sm">clean_names()</span> + selección) resuelve ambos sin renombrar por posición.'),
-           list(id='A2', tx='<strong>“Medio-Bajo (Nuevo)”:</strong> categoría que distingue la antigüedad del establecimiento, no un nivel de desempeño distinto. Colapsa en <span class="code-sm">MEDIO-BAJO</span> al normalizar.'),
+           list(id='A2', tx='<strong>“Medio-Bajo (Nuevo)”:</strong> etiqueta provisoria de un establecimiento nuevo en el nivel, que no es un resultado. Colapsa en <span class="code-sm">MEDIO-BAJO</span> al normalizar y queda marcada en la columna <span class="code-sm">provisorio</span>.'),
            list(id='A3', tx='<strong>Dos “Sin Categoría”:</strong> por baja matrícula y por falta de información se unifican en <span class="code-sm">s/i</span>; el motivo se preserva en la columna auxiliar <span class="code-sm">motivo_sin_categoria</span>.'),
            list(id='A4', tx='<strong>RBD sin match en el directorio</strong> (establecimiento cerrado al snapshot 2025): no se descarta. Se marca con territorio NA y se reporta; el dato de categoría se conserva.')
          )),
@@ -149,7 +149,7 @@ cfg <- list(
     list(campo='Nombre Establecimiento', tipo='character', d='Nombre del establecimiento. Información pública por RBD (ver decisión de gobernanza).')
   ),
   dic_intermedios = list(
-    list(campo='categoria_rbd.parquet', tipo='parquet', d='Una fila por RBD × nivel × año, con categoría normalizada (5 valores), motivo de s/i, y territorio + dependencia recuperados del directorio.'),
+    list(campo='categoria_rbd.parquet', tipo='parquet', d='Una fila por RBD × nivel × año, con categoría normalizada (5 valores), motivo de s/i, marca de Medio-Bajo provisorio, y territorio + dependencia recuperados del directorio.'),
     list(campo='categoria_territorial.parquet', tipo='parquet', d='Conteo de EE por categoría a nivel comuna · SLEP · región · nacional, en formato largo, con <code>n_ee</code>, <code>n_categorizados</code> y <code>pct</code>.'),
     list(campo='categoria_sin_vigente.parquet', tipo='parquet', d='EE sin categoría vigente en el último año, con desglose por motivo, para la sección “Sin categoría vigente” del motor.'),
     list(campo='comunas_chile.parquet', tipo='parquet', d='Catálogo de comunas con su código, nombre, SLEP y región.'),
@@ -206,8 +206,8 @@ cfg <- list(
          largo='<strong>Dos órdenes de columnas (2016–2018 frente a 2019 y 2026).</strong> Los archivos traen las columnas en distinto orden según el año, pero todos con headers correctos. Se leen siempre <strong>por nombre</strong> (<span class="inl">clean_names()</span> + selección), nunca por posición.',
          corto='Los archivos cambian el orden de columnas entre años. Se leen por nombre, no por posición.'),
     list(id='A2',
-         largo='<strong>“Medio-Bajo (Nuevo)”.</strong> Una variante de la categoría que marca la antigüedad del establecimiento, no un nivel de desempeño distinto. Se <strong>colapsa</strong> en <span class="inl">MEDIO-BAJO</span> al normalizar.',
-         corto='“Medio-Bajo (Nuevo)” indica antigüedad del EE, no un nivel distinto. Se unifica con Medio-Bajo.'),
+         largo='<strong>“Medio-Bajo (Nuevo)”.</strong> La etiqueta provisoria de un establecimiento nuevo en el nivel, que no es un resultado. Se <strong>colapsa</strong> en <span class="inl">MEDIO-BAJO</span> al normalizar; el motor la señala en cada establecimiento y no la usa como evaluación para un avance ni una alerta.',
+         corto='“Medio-Bajo (Nuevo)” es una etiqueta provisoria, no un resultado. Se unifica con Medio-Bajo.'),
     list(id='A3',
          largo='<strong>Dos “Sin Categoría”.</strong> Por baja matrícula y por falta de información. Se unifican en una sola marca <span class="inl">s/i</span>, conservando el motivo en una columna auxiliar para la sección “Sin categoría vigente”.',
          corto='Hay dos motivos de “Sin Categoría”. Se unifican en s/i y se preserva el motivo.'),
