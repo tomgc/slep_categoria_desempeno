@@ -411,7 +411,7 @@ stopifnot(
   "alertas: alerta fuera del dominio" =
     all(is.na(df_alertas$alerta) | df_alertas$alerta %in%
           c("seguidas", "sin_categoria", "recaida", "primer_descenso", "descenso_sostenido",
-            "medio_bajo_sostenido")),
+            "sin_superar_medio_bajo")),
   "alertas: anio antes de ANIO_ALERTAS_DESDE" = all(df_alertas$anio >= ANIO_ALERTAS_DESDE),
   "alertas: filas duplicadas" =
     !anyDuplicated(df_alertas[, c("rbd", "nivel", "anio")]),

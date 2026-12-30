@@ -39,14 +39,15 @@
 #       sin_categoria       s/i en el corte tras 2 o mas Insuficiente seguidas
 #       descenso_sostenido  categoria distinta de Insuficiente en el corte,
 #                           con dos bajas seguidas o una de dos peldanos
-#       medio_bajo_sostenido  Medio-Bajo en el corte y en todas las evaluaciones
-#                           anteriores, con 3 anteriores o mas
+#       sin_superar_medio_bajo  Medio-Bajo en el corte y en la evaluacion
+#                           anterior, sin ninguna categoria superior en la
+#                           serie, con 3 anteriores o mas (#40, 2026-12-30)
 #   - Prioridad de la alerta (decision del titular, 2026-12-30): nadie en
 #     Insuficiente en el corte queda fuera de la critica.
 #       critica      Insuficiente en el corte (seguidas, recaida o
 #                    primer_descenso), y sin_categoria con 4 o mas seguidas
 #       alta         sin_categoria con 2 o 3 seguidas
-#       seguimiento  descenso_sostenido y medio_bajo_sostenido
+#       seguimiento  descenso_sostenido y sin_superar_medio_bajo
 #   - Un avance por establecimiento y nivel, solo sin alerta, excluyentes y en
 #     este orden (decisiones del titular, sesion 36 y 2026-12-30):
 #       salio_insuficiente  Insuficiente en la evaluacion anterior y una
@@ -63,7 +64,7 @@
 # =============================================================================
 
 # Evaluaciones anteriores que piden las reglas que miran toda la serie
-# (medio_bajo_sostenido y mejor_categoria): son las que tiene la media.
+# (sin_superar_medio_bajo y mejor_categoria): son las que tiene la media.
 ALERTAS_MIN_ANTERIORES <- 3L
 
 ALERTAS_RANGO <- c("INSUFICIENTE" = 1L, "MEDIO-BAJO" = 2L, "MEDIO" = 3L, "ALTO" = 4L)
@@ -134,8 +135,9 @@ clasificar_serie_alerta <- function(cats) {
       return(out)
     }
     toda_la_serie <- k - 1L >= ALERTAS_MIN_ANTERIORES
-    if (toda_la_serie && all(ev_r == 2L)) {
-      out$alerta <- "medio_bajo_sostenido"
+    # Quien viene de Insuficiente es un avance, y por eso no entra aqui.
+    if (toda_la_serie && ev_r[k] == 2L && ev_r[k - 1L] == 2L && max(ev_r) == 2L) {
+      out$alerta <- "sin_superar_medio_bajo"
       return(out)
     }
     # Avances: el corte es una categoria evaluada y no hay alerta.
@@ -161,10 +163,10 @@ clasificar_serie_alerta <- function(cats) {
 # Prioridad de una alerta (vectorizada): NA si no hay alerta.
 prioridad_alerta <- function(alerta, seg) {
   dplyr::case_when(
-    alerta %in% c("seguidas", "recaida", "primer_descenso")     ~ "critica",
-    alerta == "sin_categoria" & seg >= 4L                       ~ "critica",
-    alerta == "sin_categoria"                                   ~ "alta",
-    alerta %in% c("descenso_sostenido", "medio_bajo_sostenido") ~ "seguimiento",
+    alerta %in% c("seguidas", "recaida", "primer_descenso")       ~ "critica",
+    alerta == "sin_categoria" & seg >= 4L                         ~ "critica",
+    alerta == "sin_categoria"                                     ~ "alta",
+    alerta %in% c("descenso_sostenido", "sin_superar_medio_bajo") ~ "seguimiento",
     .default = NA_character_
   )
 }

@@ -554,12 +554,12 @@ local({
     critica = c("Prioridad cr\u{00ED}tica", "Prioridad cr\u{00ED}tica",
                 "Insuficiente en %d, o sin categor\u{00ED}a despu\u{00E9}s de 4 o m\u{00E1}s evaluaciones seguidas en Insuficiente"),
     alta = c("Prioridad alta", "Prioridad alta", "Sin categor\u{00ED}a en %d despu\u{00E9}s de 2 o 3 evaluaciones seguidas en Insuficiente"),
-    seguimiento = c("Seguimiento", "Seguimiento", paste("Descenso sostenido sin llegar a Insuficiente, o siempre en Medio-Bajo,",
+    seguimiento = c("Seguimiento", "Seguimiento", paste("Descenso sostenido sin llegar a Insuficiente, o sigue en Medio-Bajo sin haberlo superado nunca,",
                                                         "si tiene 3 o m\u{00E1}s evaluaciones anteriores"))
   )
   ALERTA <- c(seguidas = "Insuficiente sostenido", sin_categoria = "Sin categor\u{00ED}a tras Insuficiente sostenido",
               recaida = "Reca\u{00ED}da en Insuficiente", primer_descenso = "Primer descenso a Insuficiente",
-              descenso_sostenido = "Descenso sostenido", medio_bajo_sostenido = "Siempre en Medio-Bajo")
+              descenso_sostenido = "Descenso sostenido", sin_superar_medio_bajo = "Nunca ha superado Medio-Bajo")
   PRIO <- c(critica = "Cr\u{00ED}tica", alta = "Alta", seguimiento = "Seguimiento")
   PELD <- c("un pelda\u{00F1}o", "dos pelda\u{00F1}os", "tres pelda\u{00F1}os")
   detalle <- function(z) {
@@ -576,7 +576,7 @@ local({
       recaida = if (z$peldanos >= 2) baja() else "vuelve a Insuficiente",
       primer_descenso = if (is.na(z$peldanos)) "Insuficiente en su primera evaluaci\u{00F3}n" else baja(),
       descenso_sostenido = if (z$peldanos >= 2) baja() else sprintf("segunda baja seguida en %d", anio),
-      medio_bajo_sostenido = sprintf("Medio-Bajo en sus %d evaluaciones", z$ev)
+      sin_superar_medio_bajo = sprintf("%s en sus %d evaluaciones", if (z$tot > 0) "Medio-Bajo o Insuficiente" else "Medio-Bajo", z$ev)
     )
   }
   LISTAS <- list("Costa Central" = slep$rbd[slep$nombre_slep == "Costa Central"],
@@ -623,8 +623,10 @@ local({
   }
   nota <- gsub("\\s+", " ", paste(fijos, collapse = " "))
   for (x in c("Cr\u{00ED}tica: todo establecimiento en Insuficiente en el a\u{00F1}o vigente, o sin categor\u{00ED}a despu\u{00E9}s de 4 o m\u{00E1}s evaluaciones seguidas en Insuficiente.",
+              "quienes ven\u{00ED}an de Medio-Bajo sin haberlo superado antes pasaron a Insuficiente con m\u{00E1}s frecuencia que quienes s\u{00ED} lo hab\u{00ED}an superado",
               "Alta: sin categor\u{00ED}a despu\u{00E9}s de 2 o 3 seguidas.",
-              "o siempre en Medio-Bajo (en el a\u{00F1}o vigente y en todas sus evaluaciones anteriores, si tiene 3 o m\u{00E1}s)",
+              paste("o nunca ha superado Medio-Bajo (est\u{00E1} en Medio-Bajo en el a\u{00F1}o vigente y en la evaluaci\u{00F3}n anterior, y en ninguna",
+                    "de sus evaluaciones estuvo en Medio o en Alto, si tiene 3 o m\u{00E1}s anteriores)"),
               "alcanz\u{00F3} su mejor categor\u{00ED}a (m\u{00E1}s alta que en todas sus evaluaciones anteriores, si tiene 3 o m\u{00E1}s)")) {
     if (!grepl(x, nota, fixed = TRUE)) falla("La nota metodologica no dice: %s", x)
   }

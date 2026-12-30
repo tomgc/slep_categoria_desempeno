@@ -1900,7 +1900,7 @@ const ALERTA_TIPOS = {
   recaida: { etiqueta: "Recaída en Insuficiente", orden: 3 },
   primer_descenso: { etiqueta: "Primer descenso a Insuficiente", orden: 4 },
   descenso_sostenido: { etiqueta: "Descenso sostenido", orden: 5 },
-  medio_bajo_sostenido: { etiqueta: "Siempre en Medio-Bajo", orden: 6 },
+  sin_superar_medio_bajo: { etiqueta: "Nunca ha superado Medio-Bajo", orden: 6 },
 };
 const AVANCE_TIPOS = {
   salio_insuficiente: { etiqueta: "Salió de Insuficiente", plural: "Salieron de Insuficiente", orden: 1 },
@@ -1952,7 +1952,7 @@ function tarjetasAlerta(anio) {
     },
     {
       id: "seguimiento",
-      desc: "Descenso sostenido sin llegar a Insuficiente, o siempre en Medio-Bajo, si tiene 3 o más evaluaciones anteriores",
+      desc: "Descenso sostenido sin llegar a Insuficiente, o sigue en Medio-Bajo sin haberlo superado nunca, si tiene 3 o más evaluaciones anteriores",
       ok: (f) => f.al.prioridad === "seguimiento",
     },
   ];
@@ -1974,7 +1974,8 @@ function alertaDetalle(al, anio) {
     return al.peldanos >= 2
       ? "baja " + PELDANOS_TXT[al.peldanos] + " en " + anio
       : "segunda baja seguida en " + anio;
-  if (al.alerta === "medio_bajo_sostenido") return "Medio-Bajo en sus " + al.ev + " evaluaciones";
+  if (al.alerta === "sin_superar_medio_bajo")
+    return (al.tot > 0 ? "Medio-Bajo o Insuficiente en sus " : "Medio-Bajo en sus ") + al.ev + " evaluaciones";
   return "";
 }
 function avanceDetalle(al, vigente, anio) {
@@ -2953,11 +2954,12 @@ function NotasMetodologicas() {
                 Insuficiente en el año vigente, o sin categoría después de 4 o más evaluaciones
                 seguidas en Insuficiente. <b>Alta:</b> sin categoría después de 2 o 3 seguidas.{" "}
                 <b>Seguimiento:</b> descenso sostenido sin llegar a Insuficiente (dos bajas seguidas,
-                o una de dos peldaños), o siempre en Medio-Bajo (en el año vigente y en todas sus
-                evaluaciones anteriores, si tiene 3 o más). Esta última se incluye porque, en
-                2026, quienes siempre habían estado en Medio-Bajo pasaron a Insuficiente con más
-                frecuencia que quienes venían de Medio-Bajo, pero antes habían llegado a Medio o a
-                Alto. Cada establecimiento tiene a lo más un avance o una alerta por nivel.
+                o una de dos peldaños), o nunca ha superado Medio-Bajo (está en Medio-Bajo en el año
+                vigente y en la evaluación anterior, y en ninguna de sus evaluaciones estuvo en Medio
+                o en Alto, si tiene 3 o más anteriores). Esta última se incluye porque, en 2026,
+                quienes venían de Medio-Bajo sin haberlo superado antes pasaron a Insuficiente con más
+                frecuencia que quienes sí lo habían superado. Cada establecimiento tiene a lo más un
+                avance o una alerta por nivel.
               </p>
               <p>
                 Las evaluaciones se cuentan sobre la serie del establecimiento. Como entre 2020 y

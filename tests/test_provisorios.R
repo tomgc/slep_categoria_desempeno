@@ -35,7 +35,7 @@ CASOS <- list(
   list("provisorio en el corte tras Insuficiente", c(I, I, NA, NA, P),   NA, NA),
   list("provisorio entre Insuficiente y Medio",    c(NA, NA, I, P, M),   NA, "salio_insuficiente"),
   list("Medio-Bajo con resultado, sin cambio",     c(NA, NA, MB, M, A),  NA, "ascenso_sostenido"),
-  list("siempre Medio-Bajo, y uno provisorio",     c(P, MB, MB, MB, MB), "medio_bajo_sostenido", NA),
+  list("siempre Medio-Bajo, y uno provisorio",     c(P, MB, MB, MB, MB), "sin_superar_medio_bajo", NA),
   list("provisorio no completa las tres",          c(NA, P, MB, MB, MB), NA, NA),
   list("mejor categoria sin contar el provisorio", c(NA, P, MB, MB, M),  NA, NA)
 )
