@@ -11,7 +11,10 @@
 #   3. «Por territorio»: los tres parrafos del resumen, tambien completos.
 #   4. Escritura: los textos generados no traen huecos y cumplen las reglas del
 #      equipo; los textos fijos de las tres vistas y las notas no traen las
-#      expresiones vetadas ni un porcentaje con espacio.
+#      expresiones vetadas, un porcentaje con espacio, un punto medio ni una raya
+#      larga, tampoco en los titulos emergentes; se leen con el selector de
+#      territorios abierto, tres territorios en la comparacion y una tarjeta
+#      desplegada.
 #   5. La pagina en uso: el filtro parte con todas, un clic quita, la ultima no
 #      se apaga y «Incluir todas» vuelve al inicio; en una comuna la lista
 #      tambien se filtra; y «Por territorio» avisa cuando hay un filtro.
@@ -186,10 +189,15 @@ SONDA <- r"---(
     const fijos = [];
     const leer = () => {
       const c = document.getElementById("root").cloneNode(true);
-      c.querySelectorAll("p, li, h1, h2, h3, h4, td, th, button, summary, span").forEach((x) => {
+      c.querySelectorAll("p, li, h1, h2, h3, h4, td, th, button, summary, span, div").forEach((x) => {
+        if (x.tagName === "DIV" && x.children.length > 0) return;
         const t = x.textContent.trim();
         if (t) fijos.push(t);
       });
+      c.querySelectorAll("[title], [aria-label]").forEach((x) => ["title", "aria-label"].forEach((a) => {
+        const t = (x.getAttribute(a) || "").trim();
+        if (t) fijos.push(t);
+      }));
     };
     document.querySelector(".notes-toggle").click(); await espera(200);
     leer();
@@ -217,7 +225,21 @@ SONDA <- r"---(
     ui.com_p1 = (document.querySelector(".alertas-resumen p") || {}).textContent || "";
     boton("Comparar territorios").click(); await espera(300);
     leer();
+    const agregar = async (pestana, cuantos) => {
+      boton("+ Agregar").click(); await espera(300);
+      boton(pestana).click(); await espera(200);
+      const ops = Array.from(document.querySelectorAll(".comuna-checklist > *")).slice(0, cuantos);
+      for (const o of ops) { o.click(); await espera(50); }
+      leer();
+      document.querySelector(".modal-footer .is-primary").click(); await espera(400);
+    };
+    await agregar("Comuna", 2);
+    await agregar("Región", 1);
+    ui.columnas = document.querySelectorAll(".cmp-th-kind").length;
+    leer();
     boton("Por territorio").click(); await espera(300);
+    document.querySelector(".ee-row").click(); await espera(200);
+    ui.detalle = document.querySelectorAll(".ee-detail-list li").length;
     leer();
     ui.terr0 = panel();
     const ch = Array.from(document.querySelectorAll(".chip-filter .filter-chip"));
@@ -479,9 +501,10 @@ local({
   textos <- unique(c(comp$p1, comp$p2, terr$p1, terr$p2, terr$p3, unlist(p$otros), p$ui$estado0, p$ui$estado1))
   textos <- textos[nzchar(textos)]
   fijos <- unlist(p$fijos)
-  VETADO <- c(`porcentaje con espacio` = "[0-9] %", `expresion vetada` = "peor situaci|malos resultados|elimina el contexto")
+  VETADO <- c(`porcentaje con espacio` = "[0-9] %", `punto medio` = "\u{00B7}", raya = "\u{2014}",
+              `expresion vetada` = "peor situaci|malos resultados|elimina el contexto")
   MALO <- c(VETADO, hueco = "undefined|NaN|null|\\[object|\\(\\)", puntuacion = "  | [,.;]|[,;]\\.|,,|\\.\\.",
-            `punto medio` = "\u{00B7}", raya = "\u{2014}", ranking = "ranking",
+            ranking = "ranking",
             mayusculas = "(?<![A-Z\u{00C0}-\u{00DC}])(?!SLEP)[A-Z\u{00C0}-\u{00DC}]{4,}")
   revisar <- function(textos, reglas, que) for (m in names(reglas)) {
     mal <- grep(reglas[[m]], textos, value = TRUE, perl = TRUE)
@@ -507,6 +530,7 @@ local({
     "en una comuna lo dicen el estado y la cifra principal" =
       grepl("La lista y la comparaci\u{00F3}n", u$com_estado, fixed = TRUE) &&
       grepl(paste0("En ", anio, ", sin contar los particulares pagados, "), u$com_p1, fixed = TRUE),
+    "se leyeron la comparacion con tres territorios y una tarjeta abierta" = u$columnas == 3L && u$detalle > 0,
     "Por territorio avisa que hay un filtro" =
       startsWith(u$terr0, "La comuna de") && startsWith(u$terr1, "Con los filtros elegidos, la comuna de")
   )

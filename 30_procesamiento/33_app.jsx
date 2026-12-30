@@ -532,11 +532,11 @@ const CatData = (function () {
 // Utilidades de formato chileno
 // ============================================================
 function fmtPct1(v) {
-  if (v == null) return "—";
+  if (v == null) return "Sin dato";
   return (v * 100).toFixed(1).replace(".", ",") + "%";
 }
 function fmtInt(v) {
-  if (v == null) return "—";
+  if (v == null) return "Sin dato";
   return v.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
 }
 // Años como tramos: [2016, 2017, 2018, 2019, 2026] -> "2016–2019 y 2026".
@@ -695,18 +695,17 @@ function Header() {
       <div className="app-header-inner">
         <div className="app-header-left">
           <div className="brand-eyebrow-row">
-            <span className="brand-eyebrow">SLEP Costa Central</span>
-            <span className="brand-divider">·</span>
-            <span className="brand-eyebrow brand-eyebrow-muted">Motor de comparación</span>
+            <span className="brand-eyebrow">SLEP Costa Central,</span>
+            <span className="brand-eyebrow brand-eyebrow-muted">motor de comparación</span>
           </div>
           <h1 className="app-title">
-            Categoría de Desempeño
-            <span className="app-title-sub"> — distribución de establecimientos</span>
+            Categoría de Desempeño:
+            <span className="app-title-sub"> distribución de establecimientos</span>
           </h1>
           <p className="app-subtitle">
             {"Datos " +
               fmtRangoAnios(CatData.YEARS) +
-              " · Sistema de Aseguramiento de la Calidad de la Educación"}
+              " del Sistema de Aseguramiento de la Calidad de la Educación"}
           </p>
           <p className="app-objective">
             Herramienta de análisis interno del SLEP Costa Central para visualizar cómo se
@@ -916,7 +915,7 @@ function EntityModal({
             kind: "establecimiento",
             cod: e.rbd,
             nom: e.nom,
-            sub: (e.nom_com || "") + " · RBD " + e.rbd,
+            sub: (e.nom_com ? e.nom_com + ", " : "") + "RBD " + e.rbd,
           }))
       : [];
   }
@@ -991,8 +990,9 @@ function EntityModal({
                     restante +
                     " " +
                     (restante === 1 ? "territorio más" : "territorios más") +
-                    " · marcados: " +
-                    sel.length}
+                    " (marcados: " +
+                    sel.length +
+                    ")"}
             </div>
           )}
           <div
@@ -1151,7 +1151,7 @@ function TrayectoriaAnio({ p, anioVigente, nivel }) {
                 height: alturaTrayectoria(p.categoria),
               }
         }
-        title={nivel ? undefined : p.anio + ": " + nombre + (motivo ? " — " + motivo : "") + (nuevo ? ", " + nuevo : "") + (esVigente ? " (vigente)" : "")}
+        title={nivel ? undefined : p.anio + ": " + nombre + (motivo ? " (" + motivo.toLowerCase() + ")" : "") + (nuevo ? ", " + nuevo : "") + (esVigente ? ", año vigente" : "")}
       />
     </span>
   );
@@ -1226,26 +1226,21 @@ function EeRow({ ee }) {
             </span>
           )}
           <span className="ee-row-meta">
-            {ee.nom_com && <span>{ee.nom_com}</span>}
-            {ee.nom_com && <span className="ee-row-sep">·</span>}
-            <span>{CatData.DEPE_LABELS[ee.cod_depe2] || "Dependencia s/i"}</span>
-            <span className="ee-row-sep">·</span>
+            {ee.nom_com && <span>{ee.nom_com + ","}</span>}
+            <span>{(CatData.DEPE_LABELS[ee.cod_depe2] || "Dependencia sin información") + ","}</span>
             <span className="ee-row-rbd">RBD {ee.rbd}</span>
             {ee.mat_nivel_vig != null && (
-              <React.Fragment>
-                <span className="ee-row-sep">·</span>
-                <span className="ee-row-matricula">
-                  {"Matrícula " +
-                    CatData.ANIO_MAT_VIGENTE +
-                    ": " +
-                    fmtInt(ee.mat_nivel_vig) +
-                    " en " +
-                    (CatData.NIVELES[ee.nivel] || ee.nivel)}
-                  {ee.mat_total_vig != null &&
-                    ee.mat_total_vig !== ee.mat_nivel_vig &&
-                    " · " + fmtInt(ee.mat_total_vig) + " en total"}
-                </span>
-              </React.Fragment>
+              <span className="ee-row-matricula">
+                {"Matrícula " +
+                  CatData.ANIO_MAT_VIGENTE +
+                  ": " +
+                  fmtInt(ee.mat_nivel_vig) +
+                  " en " +
+                  (CatData.NIVELES[ee.nivel] || ee.nivel)}
+                {ee.mat_total_vig != null &&
+                  ee.mat_total_vig !== ee.mat_nivel_vig &&
+                  " (" + fmtInt(ee.mat_total_vig) + " en total)"}
+              </span>
             )}
           </span>
         </span>
@@ -1265,7 +1260,7 @@ function EeRow({ ee }) {
               else if (p.categoria === "s/i")
                 txt =
                   "Sin categoría" +
-                  (p.motivo ? " · " + (CatData.MOTIVOS[p.motivo] || p.motivo) : "");
+                  (p.motivo ? " (" + (CatData.MOTIVOS[p.motivo] || p.motivo).toLowerCase() + ")" : "");
               else txt = CatData.nombreCategoria(p);
               const matNivel = CatData.matriculaNivel(ee.rbd, ee.nivel, p.anio);
               const desglose = CatData.matriculaDesglose(ee.rbd, p.anio);
@@ -1304,7 +1299,7 @@ function EeRow({ ee }) {
                     <React.Fragment>
                       <div className="ee-detail-ense-head">
                         <span className="ee-detail-ense-col-nivel">Nivel</span>
-                        <span className="ee-detail-ense-col-mat">N° de estudiantes</span>
+                        <span className="ee-detail-ense-col-mat">Estudiantes</span>
                       </div>
                       <ul className="ee-detail-ense-list">
                         {desglose.map((d) => (
@@ -1344,7 +1339,7 @@ function EeRow({ ee }) {
                   {serieMat.map((s) => (
                     <li key={s.anio} className="ee-evol-item">
                       <span className="ee-evol-year">{s.anio}</span>
-                      <span className="ee-evol-val">{s.mat != null ? fmtInt(s.mat) : "—"}</span>
+                      <span className="ee-evol-val">{fmtInt(s.mat)}</span>
                     </li>
                   ))}
                 </ul>
@@ -1463,7 +1458,7 @@ function SinVigente({ sv, listaEE, listaSinMedicion, anio }) {
       {lista.length > 0 && (
         <div className="sin-vigente-lista">
           <span className="sin-vigente-lista-head">
-            Establecimientos identificados ({fmtInt(lista.length)}) · click para ver su trayectoria
+            Establecimientos identificados ({fmtInt(lista.length)}): elige uno para ver su trayectoria
           </span>
           <ul className="cat-col-list sin-vigente-ul">
             {lista.map((ee) => (
@@ -1475,7 +1470,7 @@ function SinVigente({ sv, listaEE, listaSinMedicion, anio }) {
       {listaSM.length > 0 && (
         <div className="sin-vigente-lista">
           <span className="sin-vigente-lista-head">
-            Sin categoría de desempeño en {anio} ({fmtInt(listaSM.length)}) · click
+            Sin categoría de desempeño en {anio} ({fmtInt(listaSM.length)}): elige uno
             para ver su trayectoria
           </span>
           <ul className="cat-col-list sin-vigente-ul">
@@ -1642,7 +1637,7 @@ function ComparativaSheet({ nivel, depActiva, onDepChange }) {
     comuna: "Comuna",
     slep: "SLEP",
     region: "Región",
-    establecimiento: "Estab.",
+    establecimiento: "Establecimiento",
   };
 
   // Distribución por columna (memoizada por entidades, nivel y filtro).
@@ -1730,7 +1725,7 @@ function ComparativaSheet({ nivel, depActiva, onDepChange }) {
         <span className="cmp-hint">
           {entidades.length >= LIMITE
             ? "Máximo " + LIMITE + " territorios (favorece la comparabilidad)"
-            : "Hasta " + LIMITE + " · mezcla comuna, SLEP y región"}
+            : "Hasta " + LIMITE + " territorios: puedes mezclar comunas, SLEP y regiones"}
         </span>
       </div>
       <CmpDepFilter depActiva={depActiva} onChange={onDepChange} />
@@ -1758,7 +1753,7 @@ function ComparativaSheet({ nivel, depActiva, onDepChange }) {
                   >
                     {col.entity.nom}
                     <span className="cmp-th-kind">
-                      {(KIND_LBL[col.entity.kind] || col.entity.kind) + " · " + col.dist.anio}
+                      {(KIND_LBL[col.entity.kind] || col.entity.kind) + ", " + col.dist.anio}
                     </span>
                   </th>
                 ))}
@@ -1793,12 +1788,13 @@ function ComparativaSheet({ nivel, depActiva, onDepChange }) {
                           " estudiantes en " +
                           fmtInt(v.n_ee) +
                           (v.n_ee === 1 ? " establecimiento" : " establecimientos") +
-                          " · " +
-                          fmtPct1(
-                            col.dist.matTotalNivel > 0 ? v.mat / col.dist.matTotalNivel : null,
-                          ) +
-                          " de la matrícula de " +
-                          CatData.NIVELES[nivel]
+                          (col.dist.matTotalNivel > 0
+                            ? " (" +
+                              fmtPct1(v.mat / col.dist.matTotalNivel) +
+                              " de la matrícula de " +
+                              CatData.NIVELES[nivel] +
+                              ")"
+                            : "")
                         }
                         onMouseEnter={() =>
                           setHl({
@@ -1808,7 +1804,7 @@ function ComparativaSheet({ nivel, depActiva, onDepChange }) {
                         }
                       >
                         <span className="cmp-cell-pct">{fmtPct1(v.pct)}</span>
-                        <span className="cmp-cell-n">· {fmtInt(v.n_ee)} EE</span>
+                        <span className="cmp-cell-n">{"(" + fmtInt(v.n_ee) + ")"}</span>
                       </td>
                     );
                   })}
@@ -2686,7 +2682,7 @@ function AlertasSheet({ entity, nivel, porNivel: porNivelTodo, anio, onVerEstabl
                     )}
                     <span className="alertas-sub">{"RBD " + f.ee.rbd}</span>
                   </th>
-                  <td className="is-com">{f.ee.nom_com || "—"}</td>
+                  <td className="is-com">{f.ee.nom_com || "Sin dato"}</td>
                   <td className="is-niv">{NIVEL_CORTO[f.nivel]}</td>
                   <td className="is-prio">
                     <span className={"alertas-tag " + f.vis.prioClase}>{f.vis.prio}</span>
@@ -3267,8 +3263,8 @@ function App() {
           <div className="terr-summary">
             <span className="terr-summary-name">Comparación entre territorios</span>
             <span className="terr-summary-meta">
-              Distribución de establecimientos por categoría · conteo de EE ·{" "}
-              {CatData.NIVELES[nivel]} · año vigente de cada territorio (bajo su nombre)
+              {CatData.NIVELES[nivel]}: porcentaje de establecimientos en cada categoría y, entre
+              paréntesis, cuántos son. El año vigente de cada territorio va bajo su nombre.
             </span>
           </div>
           <ComparativaSheet nivel={nivel} depActiva={cmpDep} onDepChange={setCmpDep} />
