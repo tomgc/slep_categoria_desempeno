@@ -1,0 +1,17 @@
+404546b890abf43c1efb5bd0c8a58cc9  00_run_all.R
+c814abe6444bab918e3aef158e79e74a  10_utils/10_alertas.R
+9f23823193ee60fa1ad921c12c23b0e3  10_utils/10_nombres_canonico.R
+4dc5bca7e074e98e7606cd8aaf4526e8  10_utils/10_reglas_nombres.yml
+615eb44b35fe23b6856b8bdfac68b7c7  30_procesamiento/30_construir_auxiliares.R
+6ec4b4f137729d4cd41ebbd0ee1ff4dd  30_procesamiento/33_app.jsx
+8fb2d00848b969003bdabab6c2850205  30_procesamiento/33_generar_html.R
+ad7f3dd527088a238eac12d1e78c25a8  30_procesamiento/33_motor_template.html
+2f174764e1dca84d1979adcf99eda5e1  50_documentacion/suite/documentacion_proyecto_slep_categoria_desempeno_standalone.html
+fc582a3e9d8109e1c5a0891e20b996a7  50_documentacion/suite/documentar.R
+532343cb062d6bc60e97fddef379a7bf  README.md
+643cbff34fac6d431d205f4dfc2e0f13  renv.lock
+d6bf38108805be0f5b910724bd056e5c  tests/test_alertas.R
+73ce8f3ba1465bb919ba719d5cefdbe0  tests/test_nombres.R
+f9e3ed0fd0eca97a40d140eb1fd64d28  tests/test_postergaciones.R
+9b57aa402a58c6016e2551602f7cdd5f  tests/test_provisorios.R
+c468141afe773d971b99a85c9afeb9fe  tests/test_resumenes.R

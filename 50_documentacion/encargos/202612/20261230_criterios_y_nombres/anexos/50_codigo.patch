@@ -1,0 +1,1678 @@
+diff --git a/00_run_all.R b/00_run_all.R
+index b633aaf..21f770b 100644
+--- a/00_run_all.R
++++ b/00_run_all.R
+@@ -36,7 +36,7 @@ source(file.path(raiz, "10_utils", "10_utils.R"))
+ # ---- Precondiciones: paquetes del pipeline ---------------------------------
+ instalar_si_falta(c(
+   "here", "fs", "readr", "readxl", "janitor",
+-  "dplyr", "tidyr", "purrr", "tibble", "stringr", "arrow"
++  "dplyr", "tidyr", "purrr", "tibble", "stringr", "arrow", "yaml"
+ ))
+ 
+ # ---- Configuracion: guarda de locale UTF-8 (POLITICA 5.2bis) ---------------
+diff --git a/10_utils/10_alertas.R b/10_utils/10_alertas.R
+index 3dde48c..6d23327 100644
+--- a/10_utils/10_alertas.R
++++ b/10_utils/10_alertas.R
+@@ -39,14 +39,20 @@
+ #       sin_categoria       s/i en el corte tras 2 o mas Insuficiente seguidas
+ #       descenso_sostenido  categoria distinta de Insuficiente en el corte,
+ #                           con dos bajas seguidas o una de dos peldanos
+-#   - Prioridad de la alerta (decision del titular, sesion 36):
+-#       critica      seguidas o sin_categoria con 4 o mas seguidas
+-#       alta         seguidas o sin_categoria con 2 o 3 seguidas, y recaida
+-#       seguimiento  primer_descenso y descenso_sostenido
++#       medio_bajo_sostenido  Medio-Bajo en el corte y en todas las evaluaciones
++#                           anteriores, con 3 anteriores o mas
++#   - Prioridad de la alerta (decision del titular, 2026-12-30): nadie en
++#     Insuficiente en el corte queda fuera de la critica.
++#       critica      Insuficiente en el corte (seguidas, recaida o
++#                    primer_descenso), y sin_categoria con 4 o mas seguidas
++#       alta         sin_categoria con 2 o 3 seguidas
++#       seguimiento  descenso_sostenido y medio_bajo_sostenido
+ #   - Un avance por establecimiento y nivel, solo sin alerta, excluyentes y en
+-#     este orden (decision del titular, sesion 36):
++#     este orden (decisiones del titular, sesion 36 y 2026-12-30):
+ #       salio_insuficiente  Insuficiente en la evaluacion anterior y una
+ #                           categoria superior en el corte
++#       mejor_categoria     una categoria mas alta que todas las anteriores,
++#                           con 3 anteriores o mas
+ #       ascenso_sostenido   dos subidas seguidas, o una de dos peldanos,
+ #                           hasta el corte
+ #       alto_sostenido      Alto en el corte y en la evaluacion anterior
+@@ -56,6 +62,10 @@
+ #     avance); peldanos sigue siendo solo de las alertas.
+ # =============================================================================
+ 
++# Evaluaciones anteriores que piden las reglas que miran toda la serie
++# (medio_bajo_sostenido y mejor_categoria): son las que tiene la media.
++ALERTAS_MIN_ANTERIORES <- 3L
++
+ ALERTAS_RANGO <- c("INSUFICIENTE" = 1L, "MEDIO-BAJO" = 2L, "MEDIO" = 3L, "ALTO" = 4L)
+ 
+ # Clasifica la serie de un establecimiento en un nivel. `cats` es el vector
+@@ -123,12 +133,20 @@ clasificar_serie_alerta <- function(cats) {
+       out$peldanos <- as.integer(caida)
+       return(out)
+     }
++    toda_la_serie <- k - 1L >= ALERTAS_MIN_ANTERIORES
++    if (toda_la_serie && all(ev_r == 2L)) {
++      out$alerta <- "medio_bajo_sostenido"
++      return(out)
++    }
+     # Avances: el corte es una categoria evaluada y no hay alerta.
+     subida <- -caida
+     dos_subidas <- k >= 3L && ev_r[k - 1L] > ev_r[k - 2L] && subida > 0L
+     if (ev_r[k - 1L] == 1L && subida > 0L) {
+       out$avance <- "salio_insuficiente"
+       out$subida <- as.integer(subida)
++    } else if (toda_la_serie && ev_r[k] > max(ev_r[-k])) {
++      out$avance <- "mejor_categoria"
++      out$subida <- as.integer(subida)
+     } else if (subida >= 2L || dos_subidas) {
+       out$avance <- "ascenso_sostenido"
+       out$subida <- as.integer(subida)
+@@ -143,9 +161,10 @@ clasificar_serie_alerta <- function(cats) {
+ # Prioridad de una alerta (vectorizada): NA si no hay alerta.
+ prioridad_alerta <- function(alerta, seg) {
+   dplyr::case_when(
+-    alerta %in% c("seguidas", "sin_categoria") & seg >= 4L ~ "critica",
+-    alerta %in% c("seguidas", "sin_categoria", "recaida")  ~ "alta",
+-    alerta %in% c("primer_descenso", "descenso_sostenido") ~ "seguimiento",
++    alerta %in% c("seguidas", "recaida", "primer_descenso")     ~ "critica",
++    alerta == "sin_categoria" & seg >= 4L                       ~ "critica",
++    alerta == "sin_categoria"                                   ~ "alta",
++    alerta %in% c("descenso_sostenido", "medio_bajo_sostenido") ~ "seguimiento",
+     .default = NA_character_
+   )
+ }
+diff --git a/10_utils/10_nombres_canonico.R b/10_utils/10_nombres_canonico.R
+new file mode 100644
+index 0000000..1edea8d
+--- /dev/null
++++ b/10_utils/10_nombres_canonico.R
+@@ -0,0 +1,320 @@
++# =============================================================================
++# 10_nombres_canonico.R
++# -----------------------------------------------------------------------------
++# Propósito: escribir bien los nombres de establecimiento que el Mineduc publica
++#            en mayúsculas, sin tildes o con letras rotas: «ESC. BASICA NI@OS»
++#            queda «Escuela Básica Niños». Las siglas siguen en mayúsculas.
++# Contrato : la fuente vive en herramientas_dev/compartido/datos/, con sus listas
++#            en 10_reglas_nombres.yml. Las dos se copian IDÉNTICAS a 10_utils/ de
++#            cada proyecto y nunca se editan por proyecto.
++# Origen   : 10_utils/10_funciones_nombres.R de slep_ficha_establecimiento, en
++#            77c3350. Las reglas R1 a R15 las aprobó el titular entre el
++#            2026-11-03 y el 2026-12-29, y están en
++#            20261103_decision_reglas_nombres.md de ese proyecto.
++#
++# Uso:
++#   reglas <- leer_reglas_nombres(here::here("10_utils", "10_reglas_nombres.yml"))
++#   normalizar_nombre_establecimiento(x, reglas = reglas)$nombre
++#
++# El nombre de la fuente se conserva aparte: esta función es para lo que se
++# muestra. Los lugares se cruzan por código, nunca por nombre.
++#
++# Sin efectos al cargarse. Desde aquí, todo carácter fuera de ASCII va como
++# escape con llaves, igual que en el original.
++# =============================================================================
++
++# Letras con tilde o dieresis y su forma sin tilde (para comparar).
++LETRAS_CON_TILDE <- paste0("\u{00C1}\u{00C9}\u{00CD}\u{00D3}\u{00DA}\u{00DC}\u{00D1}",
++                           "\u{00E1}\u{00E9}\u{00ED}\u{00F3}\u{00FA}\u{00FC}\u{00F1}")
++LETRAS_SIN_TILDE <- "AEIOUUNaeiouun"
++# Vocales con acento grave, que el espanol no usa: solo se comparan (D1 y R13
++# escriben la forma correcta de las palabras que conocen).
++VOCALES_GRAVES <- "\u{00C0}\u{00C8}\u{00CC}\u{00D2}\u{00D9}\u{00E0}\u{00E8}\u{00EC}\u{00F2}\u{00F9}"
++
++# R12: todo caracter fuera de este conjunto marca el nombre para revision
++# (tambien un numero impar de comillas dobles).
++RX_NOMBRE_REVISAR <- paste0("[^A-Za-z0-9 ", LETRAS_CON_TILDE, ".,;:()/'\"\u{00B0}&!-]")
++
++# R2: caracteres de Windows-1252 que no estan en Latin-1, con su byte.
++CODIGO_1252 <- c(0x20AC, 0x201A, 0x0192, 0x201E, 0x2026, 0x2020, 0x2021, 0x02C6, 0x2030, 0x0160, 0x2039, 0x0152, 0x017D,
++                 0x2018, 0x2019, 0x201C, 0x201D, 0x2022, 0x2013, 0x2014, 0x02DC, 0x2122, 0x0161, 0x203A, 0x0153, 0x017E,
++                 0x0178)
++BYTE_1252 <- c(0x80, 0x82:0x8C, 0x8E, 0x91:0x9C, 0x9E, 0x9F)
++
++# R8: signos con que la fuente guardo el de numero (grados, ordinales y sus
++# formas en otra pagina de codigos).
++SIGNO_NUMERO <- "\u{00B0}\u{00BA}\u{00AA}\u{00A6}\u{2551}\u{00AC}\u{00A7}\u{2591}\u{00BC}\u{00F8}\u{00D5}+_"
++
++# R15: variantes de O'Higgins en el nombre ya normalizado (o Higgins,
++# Ohiggins, O^higgins, O+higgins y O con U+00A6, U+00BF o U+2510); el
++# apostrofo no esta en la clase, asi que O'Higgins no calza.
++RX_O_HIGGINS <- "(?i)(?<!\\p{L})o[ \u{00A6}^+\u{00BF}\u{2510}]?higgins(?!\\p{L})"
++
++#' Lee las listas cerradas de las reglas de nombres
++#'
++#' @param ruta Ruta de 10_reglas_nombres.yml.
++#' @return Lista con preposiciones, preposiciones_articulo, articulos,
++#'   abreviaturas (vector con nombre: abreviatura -> expansion), siglas,
++#'   tildes, signos (vector con nombre: letra -> signos que la reemplazan,
++#'   juntos), palabras (vector con nombre: forma danada -> forma correcta) y
++#'   comunas, en ese orden.
++leer_reglas_nombres <- function(ruta) {
++  r <- yaml::read_yaml(ruta)
++  claves <- c("preposiciones", "preposiciones_articulo", "articulos", "abreviaturas", "siglas", "tildes", "signos_ajenos",
++              "palabras_danadas", "comunas")
++  if (!all(claves %in% names(r))) {
++    stop("El YAML de reglas de nombres no trae todas sus listas.", call. = FALSE)
++  }
++  reglas <- list(
++    preposiciones = as.character(unlist(r$preposiciones)),
++    preposiciones_articulo = as.character(unlist(r$preposiciones_articulo)),
++    articulos = as.character(unlist(r$articulos)),
++    abreviaturas = unlist(r$abreviaturas),
++    siglas = as.character(unlist(r$siglas)),
++    tildes = as.character(unlist(r$tildes)),
++    signos = vapply(r$signos_ajenos, function(x) paste(unlist(x), collapse = ""), character(1)),
++    palabras = unlist(r$palabras_danadas),
++    comunas = as.character(unlist(r$comunas))
++  )
++  if (anyDuplicated(unlist(strsplit(reglas$signos, "")))) stop("Un signo ajeno reemplaza a dos letras.", call. = FALSE)
++  if (!is.character(reglas$abreviaturas) || is.null(names(reglas$abreviaturas)) ||
++      any(!nzchar(names(reglas$abreviaturas)))) {
++    stop("Las abreviaturas del YAML no son pares abreviatura -> expansion.", call. = FALSE)
++  }
++  if (!all(reglas$preposiciones_articulo %in% reglas$preposiciones)) {
++    stop("preposiciones_articulo no es subconjunto de preposiciones.", call. = FALSE)
++  }
++  reglas
++}
++
++# Mayusculas sin tilde, misma cantidad de caracteres (para comparar).
++.clave_nombre <- function(x) {
++  toupper(chartr(paste0(LETRAS_CON_TILDE, VOCALES_GRAVES), paste0(LETRAS_SIN_TILDE, "AEIOUaeiou"), x))
++}
++
++# R1.
++.colapsar_espacios <- function(x) gsub("\\s+", " ", trimws(x))
++
++# Pasa a mayusculas cada coincidencia de un patron.
++.mayus_coincidencias <- function(x, patron) {
++  m <- gregexpr(patron, x, perl = TRUE)
++  regmatches(x, m) <- lapply(regmatches(x, m), toupper)
++  x
++}
++
++# R2: deshace la doble codificacion (UTF-8 leido como Latin-1 o Windows-1252),
++# secuencia por secuencia y las veces que haga falta: en 2013 viene hasta tres
++# veces. Una secuencia parte con A circunfleja o A tilde; desde la segunda
++# vuelta tambien con la primera letra de un caracter de Windows-1252, si lo que
++# sigue es un caracter de control (una comilla de verdad no lo es).
++.deshacer_doble <- function(s) {
++  p <- utf8ToInt(s)
++  repeat {
++    b <- p
++    k <- match(p, CODIGO_1252)
++    b[!is.na(k)] <- BYTE_1252[k[!is.na(k)]]
++    n <- length(p)
++    sigue <- function(i) i <= n && b[i] >= 0x80 && b[i] <= 0xBF
++    control <- function(i) i <= n && p[i] >= 0x80 && p[i] <= 0x9F
++    sale <- integer(0)
++    i <- 1L
++    cambio <- FALSE
++    while (i <= n) {
++      if (sigue(i + 1L) && (p[i] %in% c(0xC2, 0xC3) || (p[i] %in% c(0xC5, 0xC6, 0xCB) && control(i + 1L)))) {
++        sale <- c(sale, (p[i] - 0xC0) * 64 + b[i + 1L] - 0x80)
++        i <- i + 2L
++        cambio <- TRUE
++      } else if (p[i] == 0xE2 && control(i + 1L) && sigue(i + 2L)) {
++        sale <- c(sale, 0x2000 + (b[i + 1L] - 0x80) * 64 + b[i + 2L] - 0x80)
++        i <- i + 3L
++        cambio <- TRUE
++      } else {
++        sale <- c(sale, p[i])
++        i <- i + 1L
++      }
++    }
++    if (!cambio) return(intToUtf8(p))
++    p <- sale
++  }
++}
++
++# R2b: letras que la fuente guardo con otra pagina de codigos. Primero las
++# palabras danadas de la lista cerrada (las que un signo solo no resuelve) y
++# despues los signos ajenos que estan junto a una letra. Al comienzo de una
++# palabra no cuentan U+00A1, que ahi abre una exclamacion, ni un signo que
++# sigue a un numero.
++.reparar_letras <- function(v, reglas) {
++  for (k in names(reglas$palabras)) {
++    v <- gsub(paste0("(?i)(?<![\\p{L}@_])\\Q", k, "\\E(?![\\p{L}@_])"), reglas$palabras[[k]], v, perl = TRUE)
++  }
++  for (k in names(reglas$signos)) {
++    clase <- paste0("[", reglas$signos[[k]], "]")
++    v <- gsub(paste0("(?<=\\p{L})", clase, "|(?<![0-9])(?!\u{00A1})", clase, "(?=\\p{L})"), k, v, perl = TRUE)
++  }
++  v
++}
++
++# D2 bis: expansion de la lista cerrada, la mas larga primero.
++.expandir_abreviaturas <- function(x, abreviaturas) {
++  a <- names(abreviaturas)
++  for (k in order(-nchar(a), a, method = "radix")) {
++    x <- gsub(paste0("(?<![^ .(])\\Q", a[k], "\\E"), paste0(abreviaturas[[k]], " "), x, perl = TRUE)
++  }
++  x
++}
++
++# R4 y R5 sobre las palabras de un nombre.
++.minusculas_funcion <- function(p, reglas) {
++  if (length(p) == 0L) return("")
++  low <- tolower(p)
++  for (i in seq_along(p)) {
++    if (i > 1L && low[i] %in% reglas$preposiciones) p[i] <- low[i]
++  }
++  for (i in which(low %in% reglas$articulos)) {
++    despues_de_preposicion <- i > 1L && low[i - 1L] %in% reglas$preposiciones_articulo
++    p[i] <- if (despues_de_preposicion) low[i] else paste0(toupper(substr(low[i], 1L, 1L)), substring(low[i], 2L))
++  }
++  paste(p, collapse = " ")
++}
++
++# D1: forma acentuada de las palabras del diccionario.
++.aplicar_tildes <- function(x, tildes) {
++  claves <- .clave_nombre(tildes)
++  m <- gregexpr("\\p{L}+", x, perl = TRUE)
++  regmatches(x, m) <- lapply(regmatches(x, m), function(w) {
++    k <- match(.clave_nombre(w), claves)
++    for (i in which(!is.na(k))) {
++      d <- tildes[k[i]]
++      w[i] <- if (nchar(w[i]) > 1L && w[i] == toupper(w[i])) toupper(d)
++              else if (substr(w[i], 1L, 1L) == toupper(substr(w[i], 1L, 1L))) d
++              else tolower(d)
++    }
++    w
++  })
++  x
++}
++
++# R13: nombres de comuna escritos como en el listado.
++.escribir_comunas <- function(x, comunas) {
++  comunas <- unique(comunas[!is.na(comunas)])
++  if (length(comunas) == 0L) return(x)
++  comunas <- comunas[order(-nchar(comunas), comunas, method = "radix")]
++  claves <- .clave_nombre(comunas)
++  if (anyDuplicated(claves)) stop("Dos comunas del listado comparten su forma sin tildes.", call. = FALSE)
++  patron <- paste0("(?<!\\p{L})(?:", paste0("\\Q", claves, "\\E", collapse = "|"), ")(?!\\p{L})")
++  k <- .clave_nombre(x)
++  m <- gregexpr(patron, k, perl = TRUE)
++  for (i in which(vapply(m, function(z) z[1] > 0L, logical(1)))) {
++    ini <- as.integer(m[[i]])
++    fin <- ini + attr(m[[i]], "match.length") - 1L
++    for (j in rev(seq_along(ini))) {
++      comuna <- comunas[match(substr(k[i], ini[j], fin[j]), claves)]
++      x[i] <- paste0(substr(x[i], 1L, ini[j] - 1L), comuna, substring(x[i], fin[j] + 1L))
++    }
++  }
++  x
++}
++
++# R13b: el articulo de una comuna del listado que va tras una preposicion de
++# preposiciones_articulo queda en minuscula si esa comuna no es la del propio
++# establecimiento (comparadas sin tildes ni mayusculas); alusion por alusion.
++.articulo_comuna_ajena <- function(x, comunas, reglas, comuna_propia) {
++  comunas <- unique(comunas[!is.na(comunas)])
++  art <- comunas[tolower(sub(" .*$", "", comunas)) %in% reglas$articulos]
++  if (length(art) == 0L) return(x)
++  art <- art[order(-nchar(art), art, method = "radix")]
++  patron <- paste0("(?<!\\p{L})(?:", paste0(reglas$preposiciones_articulo, collapse = "|"), ") (",
++                   paste0("\\Q", art, "\\E", collapse = "|"), ")(?!\\p{L})")
++  m <- gregexpr(patron, x, perl = TRUE)
++  for (i in which(!is.na(comuna_propia) & vapply(m, function(z) z[1] > 0L, logical(1)))) {
++    ini <- attr(m[[i]], "capture.start")[, 1L]
++    lar <- attr(m[[i]], "capture.length")[, 1L]
++    for (j in seq_along(ini)) {
++      if (.clave_nombre(substr(x[i], ini[j], ini[j] + lar[j] - 1L)) != .clave_nombre(comuna_propia[i])) {
++        substr(x[i], ini[j], ini[j]) <- tolower(substr(x[i], ini[j], ini[j]))
++      }
++    }
++  }
++  x
++}
++
++#' Normaliza nombres de establecimiento (reglas R1 a R15, con R2b)
++#'
++#' @param x Vector character con los nombres de la fuente.
++#' @param comunas Vector character con los nombres de comuna bien escritos. Si no
++#'   se indica, las 346 de la lista de reglas.
++#' @param reglas Lista de leer_reglas_nombres().
++#' @param comuna_propia NULL (sin R13b) o vector character del largo de x con la
++#'   comuna de cada establecimiento, escrita como en esa lista; NA en un elemento omite R13b en ese elemento.
++#' @return data.frame con nombre, nombre_reparado y nombre_revisar, una fila
++#'   por elemento de x (NA da nombre NA y ambas marcas FALSE).
++normalizar_nombre_establecimiento <- function(x, comunas = reglas$comunas, reglas, comuna_propia = NULL) {
++  x <- as.character(x)
++  n <- length(x)
++  if (!is.null(comuna_propia)) {
++    comuna_propia <- as.character(comuna_propia)
++    if (length(comuna_propia) != n) stop("comuna_propia no tiene el largo de x.", call. = FALSE)
++  }
++  salida <- data.frame(nombre = rep(NA_character_, n), nombre_reparado = rep(FALSE, n),
++                       nombre_revisar = rep(FALSE, n), stringsAsFactors = FALSE)
++  ok <- !is.na(x)
++  if (!any(ok)) return(salida)
++  v <- enc2utf8(x[ok])
++
++  # R2: doble codificacion; R2b: letras de otra pagina de codigos.
++  antes <- v
++  marca <- grepl("[\u{00C2}\u{00C3}]", v, perl = TRUE)
++  v[marca] <- vapply(v[marca], .deshacer_doble, character(1), USE.NAMES = FALSE)
++  v <- .reparar_letras(v, reglas)
++  reparado <- v != antes
++  # R7: acento grave o agudo, y sus formas en otra pagina de codigos (U+2524,
++  # y U+00A6 o U+00AA entre dos letras, salvo en las abreviaturas de Maria y de
++  # Nuestra, que quedan por revisar).
++  v <- gsub("(?<=\\p{L})[\u{0060}\u{00B4}\u{2524}](?=\\p{L})", "'", v, perl = TRUE)
++  v <- gsub("(?<=\\p{L})(?<!(?<!\\p{L})[MN])[\u{00A6}\u{00AA}](?=\\p{L})", "'", v, perl = TRUE)
++  v <- gsub("[\u{0060}\u{00B4}\u{201C}\u{201D}]", "\"", v, perl = TRUE)
++  # R1 y D2 bis (con R1 otra vez).
++  v <- .colapsar_espacios(v)
++  v <- .colapsar_espacios(.expandir_abreviaturas(v, reglas$abreviaturas))
++  # R8: signo de numero, tambien repetido, separado de la N o con el numero
++  # escrito en letras (N y signo, UNO; no la abreviatura de Nuestra Senora);
++  # despues, el signo tras un numero.
++  v <- gsub(paste0("(?<![\\p{L}\\p{N}])(?:NRO|NUM|NO|N\\.|N ?[", SIGNO_NUMERO, "]{1,2}\\.?|#|N) ?(?=[0-9])"),
++            "N\u{00B0} ", v, perl = TRUE)
++  v <- gsub("(?<![\\p{L}\\p{N}])N[\u{00BA}\u{00AA}\u{2551}\u{00AC}](?!\\p{L})(?! ?(?:SRA|SE\u{00D1}ORA|S\\.))",
++            "N\u{00B0}", v, perl = TRUE)
++  v <- gsub("(?<=[0-9])[\u{00BA}\u{2551}](?!\\p{L})", "\u{00B0}", v, perl = TRUE)
++  # R3 y R6: tipo titulo (tras apostrofo, mayuscula solo si sigue otra letra).
++  v <- .mayus_coincidencias(tolower(v), "(?<![^ \"(/-])\\p{L}|(?<=')\\p{L}(?=\\p{L})")
++  # R4 y R5.
++  v <- vapply(strsplit(v, " ", fixed = TRUE), .minusculas_funcion, character(1), reglas = reglas)
++  # R10: numeros romanos.
++  v <- .mayus_coincidencias(v, "(?<!\\p{L})[ivxIVX]+(?!\\p{L})")
++  # R9: letra de la A a la G de un codigo.
++  v <- .mayus_coincidencias(v, "(?<!\\p{L})[a-gA-G](?=[- ](?:[0-9]|N\u{00B0}))")
++  v <- .mayus_coincidencias(v, "(?<=[0-9]-)[a-gA-G](?!\\p{L})")
++  # R11: letras sueltas con punto y siglas sin punto.
++  v <- .mayus_coincidencias(v, "(?<!\\p{L})(?:\\p{L}\\.)+\\p{L}?(?!\\p{L})")
++  if (length(reglas$siglas) > 0L) {
++    v <- .mayus_coincidencias(v, paste0("(?<!\\p{L})(?i:", paste0("\\Q", reglas$siglas, "\\E", collapse = "|"),
++                                        ")(?!\\p{L})"))
++  }
++  # D1: tildes.
++  v <- .aplicar_tildes(v, reglas$tildes)
++  # R14: -cion y -sion en singular.
++  v <- gsub("(?<=\\p{L})ci[o\u{00F2}\u{00EB}]n(?!\\p{L})", "ci\u{00F3}n", v, perl = TRUE)
++  v <- gsub("(?<=\\p{L})(?<![sS])sion(?!\\p{L})", "si\u{00F3}n", v, perl = TRUE)
++  # R13: comunas.
++  v <- .escribir_comunas(v, comunas)
++  # R13b: articulo de una comuna ajena tras preposicion, en minuscula.
++  if (!is.null(comuna_propia)) v <- .articulo_comuna_ajena(v, comunas, reglas, comuna_propia[ok])
++  # R15: O'Higgins.
++  v <- gsub(RX_O_HIGGINS, "O'Higgins", v, perl = TRUE)
++  # R1 y R12.
++  v <- .colapsar_espacios(v)
++  salida$nombre[ok] <- v
++  salida$nombre_reparado[ok] <- reparado
++  salida$nombre_revisar[ok] <- grepl(RX_NOMBRE_REVISAR, v, perl = TRUE) |
++    nchar(gsub("[^\"]", "", v)) %% 2L == 1L
++  salida
++}
+diff --git a/10_utils/10_reglas_nombres.yml b/10_utils/10_reglas_nombres.yml
+new file mode 100644
+index 0000000..6b1b2de
+--- /dev/null
++++ b/10_utils/10_reglas_nombres.yml
+@@ -0,0 +1,365 @@
++# Listas cerradas de las reglas de nombres (R1 a R15) que usa
++# 10_nombres_canonico.R. La fuente vive en herramientas_dev/compartido/datos/ y se
++# copia IDÉNTICA a 10_utils/ de cada proyecto.
++# Origen: 30_procesamiento/32_reglas_nombres.yml de slep_ficha_establecimiento, en
++# 77c3350. Aprobadas por el titular entre el 2026-11-03 y el 2026-12-29:
++# 20261103_decision_reglas_nombres.md, 20261216_decision_d1_palabras_con_enie.md y
++# 20261223_decision_d1_tildes.md, en ese proyecto. Una palabra nueva se agrega aquí,
++# con la aprobación del titular, y se vuelve a copiar.
++# Algunas palabras de tildes coinciden con una comuna o con parte de su nombre: están
++# como palabras, no como comunas. Todo valor va entre comillas: YAML 1.1 leería y, n u
++# otras palabras cortas como valores lógicos.
++
++# R4: preposiciones y conjunciones en minuscula, salvo como primera palabra.
++# "of" (ingles, E1c): en minuscula salvo como primera palabra; no entra a
++# preposiciones_articulo. "The" y "And" no se tocan.
++preposiciones: ["de", "del", "a", "al", "en", "con", "para", "por", "sin", "y", "e", "o", "u", "su", "sus", "of"]
++
++# R5: un articulo va en minuscula solo si la palabra anterior es una de estas.
++preposiciones_articulo: ["de", "del", "a", "al", "en", "con", "para", "por", "sin"]
++
++# R5: articulos.
++articulos: ["el", "la", "los", "las", "lo"]
++
++# D2 bis: abreviaturas institucionales que se expanden (lista cerrada, sin
++# tildes: las pone el diccionario de abajo). Los titulos de persona (DR.,
++# PROF., SRA., STA., FCO.) y toda abreviatura no listada quedan como estan.
++abreviaturas:
++  "ESC.": "ESCUELA"
++  "PART.": "PARTICULAR"
++  "PARTIC.": "PARTICULAR"
++  "PARV.": "PARVULOS"
++  "BAS.": "BASICA"
++  "EDUC.": "EDUCACION"
++  "ESPEC.": "ESPECIAL"
++  "ESP.": "ESPECIAL"
++  "POLIV.": "POLIVALENTE"
++  "LENG.": "LENGUAJE"
++  "COL.": "COLEGIO"
++  "CTRO.": "CENTRO"
++  "INST.": "INSTITUTO"
++  "TEC.": "TECNICO"
++  "POLITEC.": "POLITECNICO"
++  "GRAL.": "GENERAL"
++
++# R11: siglas sin punto que se escriben en mayúsculas. Las cuatro primeras vienen del
++# proyecto de origen; las otras 24, del directorio público, y las aprobó el titular el 2026-12-30: son
++# instituciones conocidas, o el mismo nombre dice qué abrevian. La dudosa no entra
++# (CREP, CEDEL, CEDIN, CANEC), y tampoco la que también es un apellido (CEA).
++siglas: ["CEIA", "JUNJI", "CEIC", "CEDI", "AIEP", "ASPAUT", "CECAP", "CEDEA", "COANIL",
++         "CODEDUC", "CORFO", "DUOC", "EEUU", "EIRL", "ENAC", "HC", "INACAP", "INAD", "INFOCAP",
++         "INSEA", "INSUCO", "RBD", "SEK", "SSCC", "TP", "UMAG", "UNAP", "UNESCO"]
++
++# D1: diccionario cerrado de tildes, en su forma acentuada; se compara sin
++# tildes y sin distinguir mayusculas, palabra completa. En este orden: 24
++# palabras de vocabulario generico; 44 nombres de pila; 28 apellidos y
++# nombres historicos; 7 lugares (ampliacion de nombres propios con tilde
++# inequivoca aprobada por el titular en la sesion 3; 103 palabras); 7
++# palabras agregadas en E1c (D-S04-4, sesion 4); 31 palabras con enie
++# (decision del titular del 2026-12-16,
++# 20261216_decision_d1_palabras_con_enie.md); 427 palabras con tilde o enie
++# (decision del titular del 2026-12-23, 20261223_decision_d1_tildes.md), en
++# orden alfabetico. 568 en total.
++tildes: ["Básica", "Jardín", "Párvulos", "Técnico", "Politécnico", "Educación",
++           "República", "Agrícola", "Corazón", "Inglés", "Alemán", "Héroes", "Señora",
++           "Monseñor", "Comunicación", "Tecnológico", "Unión", "Artístico", "Estación",
++           "Niño", "Niños", "Rincón", "Río", "Ríos",
++           "María", "José", "Jesús", "Belén", "Asís", "Andrés", "Ramón", "Joaquín",
++           "Agustín", "Sebastián", "Inés", "Martín", "Simón", "Benjamín", "Valentín",
++           "Tomás", "Nicolás", "Cristóbal", "Matías", "Elías", "Lucía", "Sofía",
++           "Mónica", "Rocío", "Ángel", "Ángeles", "Raúl", "Héctor", "Félix", "Víctor",
++           "Germán", "Hernán", "Julián", "Fabián", "Adrián", "Damián", "Iván", "Gastón",
++           "Rubén", "Darío", "Efraín", "Moisés", "Pío", "Américo",
++           "Pérez", "González", "Rodríguez", "Fernández", "Martínez", "Sánchez",
++           "López", "Gómez", "Díaz", "Hernández", "Ramírez", "Jiménez", "Gutiérrez",
++           "Álvarez", "Núñez", "Vásquez", "Vázquez", "Benítez", "Méndez", "Domínguez",
++           "Márquez", "Suárez", "Velásquez", "Ibáñez", "Valdés", "Bolívar",
++           "Caupolicán", "Colón",
++           "América", "México", "Perú", "Panamá", "Japón", "Haití", "Potosí",
++           "Tecnológica", "Fátima", "César", "Cárdenas", "Marín", "Fermín", "Águilas",
++           "Arusiña", "Avendaño", "Camiña", "Cariñositos", "Castaños", "Chañar", "Compañía",
++           "Cousiño", "España", "Español", "Mamiña", "Mañana", "Montaña", "Muñoz", "Niñas",
++           "Pequeñas", "Pequeño", "Peña", "Peñaflor", "Peñalolén", "Peñas", "Peñuelas", "Señor",
++           "Vicuña", "Viña", "Yáñez", "Zañartu", "Zúñiga", "Ñielol", "Ñuble", "Ñuñoa",
++           "Abadía", "Abdón", "Abejón", "Acrópolis", "Acuícola", "Acuña", "Ágora",
++           "Agroecológica", "Águeda", "Águila", "Aisén", "Álamo", "Álamos", "Alarcón",
++           "Alcaíno", "Alcalá", "Alcántara", "Alcázar", "Aldebarán", "Alegría", "Américas",
++           "Amunátegui", "Andalué", "Andarín", "Angélica", "Angelmó", "Aníbal", "Antártico",
++           "Antolín", "Antúnez", "Apóstol", "Árabe", "Aragón", "Aránguiz", "Araucanía",
++           "Árbol", "Arcángel", "Archipiélago", "Arcoíris", "Arévalo", "Ariztía", "Arlequín",
++           "Armonía", "Arrayán", "Artística", "Aserrín", "Ávalos", "Ávila", "Avilés", "Azócar",
++           "Azúcar", "Bahía", "Balbontín", "Bambú", "Baños", "Bárbara", "Barón", "Barquín",
++           "Barría", "Bartolomé", "Bascuñán", "Básico", "Bastías", "Baúl", "Bazán", "Bebé",
++           "Bélgica", "Beltrán", "Bermúdez", "Bernabé", "Besoaín", "Bíblico", "Bilingüe",
++           "Bío", "Bolsón", "Borgoño", "Bórquez", "Brígida", "Británica", "Británico",
++           "Caamaño", "Cabañas", "Cabezón", "Cabrería", "Cáceres", "Cádiz", "Cajón",
++           "Calderón", "Callejón", "Cañas", "Capellán", "Capellanía", "Capitán", "Carbón",
++           "Cárcamo", "Cárcel", "Carreño", "Caserío", "Castañal", "Catalán", "Cataluña",
++           "Católica", "Católico", "Católicos", "Cautín", "Cepillín", "Cesáreo", "Chacón",
++           "Chañares", "Charrúa", "Chávez", "Chequén", "Chiloé", "Cholguán", "Chufquén",
++           "Ciénago", "Científico", "Científicos", "Ciprés", "Clínica", "Clínico", "Coirón",
++           "Colibrí", "Colín", "Colorín", "Compañías", "Comunícame", "Comunícate",
++           "Condemarín", "Cóndor", "Cóndores", "Conguillío", "Contraloría", "Corcolén",
++           "Córdova", "Cortés", "Corvalán", "Crisólito", "Crispín", "Cuculí", "Cuéllar",
++           "Cuncumén", "Curamávida", "Curimón", "Dálmatas", "Danés", "Dávila", "Delfín",
++           "Desagüe", "Diácono", "Diagnóstico", "Didáctica", "Diguillín", "Doña", "Dublé",
++           "Durán", "Echavarría", "Echeverría", "Ecológica", "Ecológico", "Edén", "Egaña",
++           "Ejército", "Eloísa", "Enríquez", "Errázuriz", "Escrivá", "Escuadrón",
++           "Específicos", "Espiñeira", "Espínola", "Espíritu", "Espolón", "Estímulos",
++           "Evangélica", "Evangélico", "Exupéry", "Fábrica", "Fantasía", "Fantasías",
++           "Faúndez", "Fénix", "Filólogo", "Fortín", "Francés", "Fría", "Frías", "Frío",
++           "Froilán", "Gacitúa", "Galán", "Galdámez", "Gálvez", "García", "Gastronomía",
++           "Génesis", "Gerónimo", "Getsemaní", "Gráfica", "Guía", "Guíñez", "Guzmán",
++           "Helénico", "Helvética", "Henríquez", "Héroe", "Hidroeléctrica", "Hípico",
++           "Hipólito", "Histórico", "Horcón", "Hormazábal", "Hornopirén", "Hotelería",
++           "Hungría", "Húsares", "Índigo", "Íñiguez", "Irarrázabal", "Irarrázaval", "Irlandés",
++           "Ítalo", "Jabonería", "Jazmín", "Jerónimo", "Jerusalén", "Jóvenes", "Juguetón",
++           "Kilómetro", "Labbé", "Labouré", "Larraín", "Latinoamérica", "Lavín", "Lázaro",
++           "León", "Líbano", "Líderes", "Limarí", "Límite", "Línea", "Lirquén", "Llifén",
++           "Logroño", "Lonquén", "Luciérnaga", "Luján", "Mágica", "Mágicas", "Mágico",
++           "Mágicos", "Maimónides", "Maitén", "Maíz", "Malaquías", "Manatí", "Mañío",
++           "Manríquez", "Marchán", "Marías", "Marítima", "Marítimo", "Mártir", "Máximo",
++           "Mazapán", "Mehuín", "Mejías", "Meléndez", "Melocotón", "Melodía", "Melodías",
++           "Melón", "Menchú", "Menéndez", "Mesías", "Michoacán", "Millán", "Minería", "Mío",
++           "Monteleón", "Murúa", "Música", "Músicos", "Nahuelquín", "Napoleón", "Nápoles",
++           "Narváez", "Náutica", "Náutico", "Neftalí", "Noé", "Noemí", "Nonguén",
++           "Norteamérica", "Núcleo", "Número", "Ñusta", "Ochagavía", "Olavarría", "Olguín",
++           "Olímpico", "Oncológica", "Orión", "Ormazábal", "Ormeño", "Ortúzar", "Oyarzún",
++           "Pabellón", "Pacífico", "Paicaví", "Países", "Palmería", "Paraíso", "Parálisis",
++           "París", "Parlanchín", "Parráguez", "Párroco", "Parrón", "Párvulo", "Patacón",
++           "Pedagógico", "Pehuén", "Pekín", "Pelequén", "Pelú", "Peñablanca", "Peñafiel",
++           "Península", "Peñón", "Pequeñino", "Pequeños", "Perquilauquén", "Pétalos", "Pidén",
++           "Pillín", "Pilmaiquén", "Pingüinitos", "Piolín", "Pirámide", "Pitágoras", "Plácido",
++           "Platón", "Pléyades", "Politécnica", "Pólux", "Pólvora", "Pontífice", "Presbítero",
++           "Príncipe", "Príncipes", "Próspero", "Psicopedagogía", "Psicopedagógico", "Pública",
++           "Público", "Pucará", "Pudú", "Purísima", "Putú", "Querubín", "Quinchamalí",
++           "Raíces", "Raíz", "Raulíes", "Reloncaví", "René", "Risopatrón", "Roldán", "Román",
++           "Rómulo", "Rosalía", "Rucapequén", "Sabiduría", "Sáez", "Saldías", "Salomón",
++           "Samoré", "Sandía", "Santibáñez", "Santísima", "Satélite", "Satélites", "Sepúlveda",
++           "Serafín", "Serón", "Sésamo", "Sílabas", "Sinaí", "Síndrome", "Soberanía",
++           "Socavón", "Sudáfrica", "Sueños", "Tabón", "Tamborín", "Tarapacá", "Tártaro",
++           "Técnica", "Técnicas", "Tecnología", "Tenaún", "Tía", "Tío", "Tiramisú", "Torreón",
++           "Trampolín", "Tránsito", "Trébol", "Tulahuén", "Tulipán", "Túnel", "Turquía",
++           "Última", "Urízar", "Urzúa", "Vaquería", "Velázquez", "Vílchez", "Villalón",
++           "Vínculo", "Vínculos", "Volantín", "Volcán", "Yáquil", "Zenón", "Zerón"]
++
++# R2b: letras que la fuente guardo con otra pagina de codigos (la tabla que dice
++# que letra corresponde a cada numero). Decision del titular del 2026-12-29
++# (adicion a 20261103_decision_reglas_nombres.md). Los dos bloques se revisaron
++# palabra por palabra contra el nombre del mismo lugar en otro año.
++# Cada letra con los signos que la reemplazan cuando van junto a otra letra. Son
++# la misma letra leida una o mas veces con la tabla 850 en vez de la 1252, o al
++# reves: Ñ pasa a Ð, despues a ð, a un guion invisible (U+00AD) y a ¡. Ninguno
++# de estos signos se usa dentro de una palabra en español. Solo estan los que
++# aparecen en alguna fuente: uno nuevo queda por revisar hasta que se compruebe.
++signos_ajenos:
++  "Ñ": ["Ð", "ð", "\u00AD", "¡", "¥", "±", "▒"]
++  "Á": ["┴", "µ", "\u039C"]
++  "É": ["\u0090"]
++  "Í": ["═", "Ý"]
++  "Ó": ["¾", "¢"]
++  "Ú": ["┌"]
++  "Ü": ["▄", "Š"]
++
++# Palabras dañadas que un signo solo no resuelve, porque ese signo tambien es una
++# letra de otro nombre. Lista cerrada; se compara la palabra completa, sin
++# distinguir mayusculas, antes que los signos.
++palabras_danadas:
++  # La ñ escrita como @. CARACOLIT@S no entra: ahí la @ es del nombre.
++  "@UBLE": "ÑUBLE"
++  "A@A@UCAS": "AÑAÑUCAS"
++  "ALTAWE@I": "ALTAWEÑI"
++  "BASCU@AN": "BASCUÑÁN"
++  "CAI@ICU": "CAIÑICU"
++  "CARI@OS": "CARIÑOS"
++  "CARI@OSITOS": "CARIÑOSITOS"
++  "CASTA@AR": "CASTAÑAR"
++  "CASTA@OS": "CASTAÑOS"
++  "CATALU@A": "CATALUÑA"
++  "CAU@ICU": "CAUÑICU"
++  "CHA@AR": "CHAÑAR"
++  "CHA@ARAL": "CHAÑARAL"
++  "CHUCHI@I": "CHUCHIÑI"
++  "CO@UE": "COÑUE"
++  "COUSI@O": "COUSIÑO"
++  "DO@A": "DOÑA"
++  "ENSE@A": "ENSEÑA"
++  "ENTRESUE@OS": "ENTRESUEÑOS"
++  "IMARA@A": "IMARAÑA"
++  "ISLE@ITOS": "ISLEÑITOS"
++  "ISLE@O": "ISLEÑO"
++  "MA@ANA": "MAÑANA"
++  "MONSE@OR": "MONSEÑOR"
++  "MONTA@A": "MONTAÑA"
++  "MONTA@ITAS": "MONTAÑITAS"
++  "MU@OZ": "MUÑOZ"
++  "NI@AS": "NIÑAS"
++  "NI@EZ": "NIÑEZ"
++  "NI@O": "NIÑO"
++  "NI@OS": "NIÑOS"
++  "PA@UD": "PAÑUD"
++  "PE@A": "PEÑA"
++  "PE@ABLANCA": "PEÑABLANCA"
++  "PE@AFLOR": "PEÑAFLOR"
++  "PE@ALOLEN": "PEÑALOLÉN"
++  "PEIKI@@": "PEIKIÑÑ"
++  "PEQUE@A": "PEQUEÑA"
++  "PEQUE@AS": "PEQUEÑAS"
++  "PEQUE@ITOS": "PEQUEÑITOS"
++  "PEQUE@O": "PEQUEÑO"
++  "PEQUE@OS": "PEQUEÑOS"
++  "PORTE@ITOS": "PORTEÑITOS"
++  "PU@UY": "PUÑUY"
++  "PUPE@I": "PUPEÑI"
++  "QUI@IPATO": "QUIÑIPATO"
++  "RETO@OS": "RETOÑOS"
++  "RISUE@AS": "RISUEÑAS"
++  "RUCA@ANCO": "RUCAÑANCO"
++  "RUISE@OR": "RUISEÑOR"
++  "SE@ORA": "SEÑORA"
++  "SUE@AN": "SUEÑAN"
++  "SUE@ITOS": "SUEÑITOS"
++  "SUE@O": "SUEÑO"
++  "SUE@OS": "SUEÑOS"
++  "TA@I": "TAÑI"
++  "TAI@FOLIL": "TAIÑFOLIL"
++  "VALPARANI@OS": "VALPARANIÑOS"
++  "VI@ITAS": "VIÑITAS"
++  "VICU@A": "VICUÑA"
++  # La í guardada como Ö (parvularia de 2023). KÖNIG y KÖERNER no entran.
++  "ALEGRÖA": "ALEGRÍA"
++  "ARCOÖRIS": "ARCOÍRIS"
++  "ARMONÖA": "ARMONÍA"
++  "ASÖS": "ASÍS"
++  "COLIBRÖ": "COLIBRÍ"
++  "CONEJÖN": "CONEJÍN"
++  "CÖVICO": "CÍVICO"
++  "DOMÖNGUEZ": "DOMÍNGUEZ"
++  "DÖAZ": "DÍAZ"
++  "ELOÖSA": "ELOÍSA"
++  "FORESTÖN": "FORESTÍN"
++  "GASPARÖN": "GASPARÍN"
++  "HENRÖQUEZ": "HENRÍQUEZ"
++  "JARDÖN": "JARDÍN"
++  "LIMARÖ": "LIMARÍ"
++  "MALLÖN": "MALLÍN"
++  "MARTÖN": "MARTÍN"
++  "MARTÖNEZ": "MARTÍNEZ"
++  "MARÖA": "MARÍA"
++  "MEDIODÖA": "MEDIODÍA"
++  "MELODÖA": "MELODÍA"
++  "NAVÖOS": "NAVÍOS"
++  "PARAÖSO": "PARAÍSO"
++  "PELLÖN": "PELLÍN"
++  "PETETÖN": "PETETÍN"
++  "PILLÖN": "PILLÍN"
++  "RAULÖES": "RAULÍES"
++  "RAÖCES": "RAÍCES"
++  "RÖO": "RÍO"
++  "RÖOS": "RÍOS"
++  "SOFÖA": "SOFÍA"
++  "TÖA": "TÍA"
++  "TÖAS": "TÍAS"
++  "VILLALEGRÖA": "VILLALEGRÍA"
++  "ZANCUDÖN": "ZANCUDÍN"
++  "ZAPALLÖN": "ZAPALLÍN"
++  # La ó guardada como À (parvularia de 2023). En otros nombres À es una á.
++  "ALGODÀN": "ALGODÓN"
++  "ANGELMÀ": "ANGELMÓ"
++  "BARCELÀ": "BARCELÓ"
++  "CHACÀN": "CHACÓN"
++  "CHANCÀN": "CHANCÓN"
++  "ESTACIÀN": "ESTACIÓN"
++  "ILUSIÀN": "ILUSIÓN"
++  "MISIÀN": "MISIÓN"
++  "OSTIÀN": "OSTIÓN"
++  "PATAGÀNICOS": "PATAGÓNICOS"
++  "RINCÀN": "RINCÓN"
++  # La ú guardada como É (parvularia de 2023). RAYÉN no entra: también es un nombre.
++  "AWKANTÉN": "AWKANTÚN"
++  "JESÉS": "JESÚS"
++  "LÉCUMOS": "LÚCUMOS"
++  "MAIPÉ": "MAIPÚ"
++  "MILLANTÉ": "MILLANTÚ"
++  "RAYENTÉ": "RAYENTÚ"
++  "REPÉBLICA": "REPÚBLICA"
++  "TIRAMISÉ": "TIRAMISÚ"
++  "TUBÉL": "TUBÚL"
++  # Una letra perdida, escrita como guion bajo, o un guion bajo por un espacio.
++  "BRETA_A": "BRETAÑA"
++  "DESAG_E": "DESAGÜE"
++  "DOMINGO_PADRES": "DOMINGO PADRES"
++  "M_LLER": "MÜLLER"
++  "P_SCHEL": "PÜSCHEL"
++  "SCH_LER": "SCHÜLER"
++  # Otros casos, cada uno con su forma en otro año del mismo establecimiento.
++  "BULNES®": "BULNES"
++  "FRANÃAIS": "FRANÇAIS"
++  "GARÃON": "GARÇON"
++  "KÍERNER": "KÖERNER"
++  "KÍNIG": "KÖNIG"
++  "K═ERNER": "KÖERNER"
++  "K═NIG": "KÖNIG"
++  "LIPINGÅ¡E": "LIPINGÜE"
++  "MELIP¦": "MELIPILLA"
++  "M¬": "MARÍA"
++  "M·LTIPLES": "MÚLTIPLES"
++  "M¼": "MARÍA"
++  "MÅ¡LLER": "MÜLLER"
++  "MŽIL\u0090N": "MÄILÉN"
++  "M╝": "MARÍA"
++  "PAÊL": "PAÚL"
++  "PILOTO 1ª": "PILOTO 1°"
++  "·PUNTILLA": "PUNTILLA"
++  "¾UÏOA": "ÑUÑOA"
++
++# R13: las 346 comunas de Chile, como las escribe el listado oficial de Servicios Locales
++# (edición del 2026-11-26). Salen de 30_procesamiento/catalogo/dim_slep_comunas.csv de
++# slep_central_datos.
++comunas: ["Algarrobo", "Alhué", "Alto Biobío", "Alto del Carmen", "Alto Hospicio", "Ancud", "Andacollo",
++          "Angol", "Antofagasta", "Antuco", "Antártica", "Arauco", "Arica", "Aysén", "Buin", "Bulnes",
++          "Cabildo", "Cabo de Hornos", "Cabrero", "Calama", "Calbuco", "Caldera", "Calera", "Calera de Tango",
++          "Calle Larga", "Camarones", "Camiña", "Canela", "Carahue", "Cartagena", "Casablanca", "Castro",
++          "Catemu", "Cauquenes", "Cañete", "Cerrillos", "Cerro Navia", "Chaitén", "Chanco", "Chañaral",
++          "Chiguayante", "Chile Chico", "Chillán", "Chillán Viejo", "Chimbarongo", "Cholchol", "Chonchi",
++          "Chépica", "Cisnes", "Cobquecura", "Cochamó", "Cochrane", "Codegua", "Coelemu", "Coihueco",
++          "Coinco", "Colbún", "Colchane", "Colina", "Collipulli", "Coltauco", "Combarbalá", "Concepción",
++          "Conchalí", "Concón", "Constitución", "Contulmo", "Copiapó", "Coquimbo", "Coronel", "Corral",
++          "Coyhaique", "Cunco", "Curacautín", "Curacaví", "Curaco de Vélez", "Curanilahue", "Curarrehue",
++          "Curepto", "Curicó", "Dalcahue", "Diego de Almagro", "Doñihue", "El Bosque", "El Carmen",
++          "El Monte", "El Quisco", "El Tabo", "Empedrado", "Ercilla", "Estación Central", "Florida", "Freire",
++          "Freirina", "Fresia", "Frutillar", "Futaleufú", "Futrono", "Galvarino", "General Lagos", "Gorbea",
++          "Graneros", "Guaitecas", "Hijuelas", "Hualaihué", "Hualañé", "Hualpén", "Hualqui", "Huara",
++          "Huasco", "Huechuraba", "Illapel", "Independencia", "Iquique", "Isla de Maipo", "Isla de Pascua",
++          "Juan Fernández", "La Cisterna", "La Cruz", "La Estrella", "La Florida", "La Granja", "La Higuera",
++          "La Ligua", "La Pintana", "La Reina", "La Serena", "La Unión", "Lago Ranco", "Lago Verde",
++          "Laguna Blanca", "Laja", "Lampa", "Lanco", "Las Cabras", "Las Condes", "Lautaro", "Lebu",
++          "Licantén", "Limache", "Linares", "Litueche", "Llaillay", "Llanquihue", "Lo Barnechea", "Lo Espejo",
++          "Lo Prado", "Lolol", "Loncoche", "Longaví", "Lonquimay", "Los Andes", "Los Lagos", "Los Muermos",
++          "Los Sauces", "Los Vilos", "Los Álamos", "Los Ángeles", "Lota", "Lumaco", "Machalí", "Macul",
++          "Maipú", "Malloa", "Marchigüe", "María Elena", "María Pinto", "Maule", "Maullín", "Mejillones",
++          "Melipeuco", "Melipilla", "Molina", "Monte Patria", "Mostazal", "Mulchén", "Máfil", "Nacimiento",
++          "Nancagua", "Natales", "Navidad", "Negrete", "Ninhue", "Nogales", "Nueva Imperial", "O'Higgins",
++          "Olivar", "Ollagüe", "Olmué", "Osorno", "Ovalle", "Padre Hurtado", "Padre Las Casas", "Paihuano",
++          "Paillaco", "Paine", "Palena", "Palmilla", "Panguipulli", "Panquehue", "Papudo", "Paredones",
++          "Parral", "Pedro Aguirre Cerda", "Pelarco", "Pelluhue", "Pemuco", "Pencahue", "Penco", "Peralillo",
++          "Perquenco", "Petorca", "Peumo", "Peñaflor", "Peñalolén", "Pica", "Pichidegua", "Pichilemu",
++          "Pinto", "Pirque", "Pitrufquén", "Placilla", "Portezuelo", "Porvenir", "Pozo Almonte", "Primavera",
++          "Providencia", "Puchuncaví", "Pucón", "Pudahuel", "Puente Alto", "Puerto Montt", "Puerto Octay",
++          "Puerto Varas", "Pumanque", "Punitaqui", "Punta Arenas", "Puqueldón", "Purranque", "Purén",
++          "Putaendo", "Putre", "Puyehue", "Queilén", "Quellón", "Quemchi", "Quilaco", "Quilicura", "Quilleco",
++          "Quillota", "Quillón", "Quilpué", "Quinchao", "Quinta de Tilcoco", "Quinta Normal", "Quintero",
++          "Quirihue", "Rancagua", "Ranquil", "Rauco", "Recoleta", "Renaico", "Renca", "Rengo", "Requínoa",
++          "Retiro", "Rinconada", "Romeral", "Río Bueno", "Río Claro", "Río Hurtado", "Río Ibáñez",
++          "Río Negro", "Río Verde", "Saavedra", "Sagrada Familia", "Salamanca", "San Antonio", "San Bernardo",
++          "San Carlos", "San Clemente", "San Esteban", "San Fabián", "San Felipe", "San Fernando",
++          "San Gregorio", "San Ignacio", "San Javier", "San Joaquín", "San José de la Mariquina",
++          "San José de Maipo", "San Juan de la Costa", "San Miguel", "San Nicolás", "San Pablo", "San Pedro",
++          "San Pedro de Atacama", "San Pedro de la Paz", "San Rafael", "San Ramón", "San Rosendo",
++          "San Vicente de Tagua Tagua", "Santa Bárbara", "Santa Cruz", "Santa Juana", "Santa María",
++          "Santiago", "Santo Domingo", "Sierra Gorda", "Talagante", "Talca", "Talcahuano", "Taltal", "Temuco",
++          "Teno", "Teodoro Schmidt", "Tierra Amarilla", "Tiltil", "Timaukel", "Tirúa", "Tocopilla", "Toltén",
++          "Tomé", "Torres del Paine", "Tortel", "Traiguén", "Treguaco", "Tucapel", "Valdivia", "Vallenar",
++          "Valparaíso", "Vichuquén", "Victoria", "Vicuña", "Vilcún", "Villa Alegre", "Villa Alemana",
++          "Villarrica", "Vitacura", "Viña del Mar", "Yerbas Buenas", "Yumbel", "Yungay", "Zapallar", "Ñiquén",
++          "Ñuñoa"]
+diff --git a/30_procesamiento/30_construir_auxiliares.R b/30_procesamiento/30_construir_auxiliares.R
+index f289bc7..3fafa5a 100644
+--- a/30_procesamiento/30_construir_auxiliares.R
++++ b/30_procesamiento/30_construir_auxiliares.R
+@@ -23,7 +23,8 @@
+ # regiones nombre_region de
+ # 20261126_directorio_slep_total_comuna.xlsx, y los establecimientos del SLEP
+ # Costa Central, el nombre de caracterizacion_establecimientos.xlsx; el resto
+-# de los establecimientos del pais conserva NOM_RBD del directorio oficial.
++# del pais, NOM_RBD del directorio oficial. Los dos pasan por la funcion comun
++# de nombres (10_utils/10_nombres_canonico.R), que los deja bien escritos.
+ #
+ # A diferencia del proyecto madre (slep_simce_adecuado), este pipeline NO
+ # construye slep_cc_establecimientos.parquet (caracterizacion + flag SIMCE):
+@@ -134,8 +135,13 @@ message(sprintf(
+ #     (decision de la sesion 35, 2026-12-11).
+ #   - Establecimientos del SLEP Costa Central: columna "Nombre del
+ #     establecimiento" de caracterizacion_establecimientos.xlsx (hoja "Datos
+-#     oficiales SLEP CC"). El resto del pais no tiene fuente canonica y
+-#     conserva NOM_RBD del directorio oficial.
++#     oficiales SLEP CC").
++#   - Resto del pais: NOM_RBD del directorio oficial.
++# El nombre de todo establecimiento pasa por normalizar_nombre_establecimiento(),
++# la funcion que nacio en slep_ficha_establecimiento y que el kit mantiene igual
++# para todos los proyectos: sin mayusculas sostenidas, con tildes y con las
++# siglas intactas (decision del titular, 2026-12-30). 10_nombres_canonico.R y
++# 10_reglas_nombres.yml son copias identicas de las del kit: no se editan aqui.
+ 
+ message("[1b] Leyendo nombres canonicos...")
+ 
+@@ -200,15 +206,36 @@ nom_rbd_canon <- stats::setNames(df_nom_cc$nom_canon, df_nom_cc$rbd)
+ # bloque 2).
+ nombre_comuna <- function(cod) unname(nom_com_canon[as.character(cod)])
+ nombre_region <- function(cod) unname(nom_reg_canon[as.character(cod)])
+-# Establecimiento: el canonico si el RBD esta en la caracterizacion; si no,
+-# el nombre del directorio oficial.
+-nombre_establecimiento <- function(rbd, nom) {
+-  dplyr::coalesce(unname(nom_rbd_canon[as.character(rbd)]), nom)
+-}
++# Establecimiento: el canonico si el RBD esta en la caracterizacion; si no, el
++# nombre del directorio oficial. Se escribe una sola vez, con la comuna propia
++# (una regla decide con ella si el articulo de una comuna va en mayuscula).
++source(here::here("10_utils", "10_nombres_canonico.R"))
++df_nom_rbd <- df_dir_raw |>
++  dplyr::transmute(
++    rbd    = as.character(RBD),
++    fuente = dplyr::coalesce(unname(nom_rbd_canon[as.character(RBD)]), NOM_RBD),
++    comuna = nombre_comuna(COD_COM_RBD)
++  )
++stopifnot(
++  "RBD repetido en el directorio oficial" = !anyDuplicated(df_nom_rbd$rbd),
++  "Establecimiento sin nombre en el directorio oficial" = !anyNA(df_nom_rbd$fuente)
++)
++nombres_escritos <- normalizar_nombre_establecimiento(
++  df_nom_rbd$fuente,
++  reglas = leer_reglas_nombres(here::here("10_utils", "10_reglas_nombres.yml")),
++  comuna_propia = df_nom_rbd$comuna
++)
++stopifnot(
++  "Establecimiento que queda sin nombre al escribirlo" =
++    !anyNA(nombres_escritos$nombre) && all(nzchar(nombres_escritos$nombre))
++)
++nom_rbd_escrito <- stats::setNames(nombres_escritos$nombre, df_nom_rbd$rbd)
++nombre_establecimiento <- function(rbd) unname(nom_rbd_escrito[as.character(rbd)])
+ 
+ message(sprintf(
+-  "    OK: %d comunas, %d regiones y %d establecimientos de Costa Central con nombre canonico.",
+-  length(nom_com_canon), length(nom_reg_canon), length(nom_rbd_canon)
++  "    OK: %d comunas, %d regiones y %d establecimientos de Costa Central con nombre canonico; %d nombres escritos, %d por revisar.",
++  length(nom_com_canon), length(nom_reg_canon), length(nom_rbd_canon),
++  length(nom_rbd_escrito), sum(nombres_escritos$nombre_revisar)
+ ))
+ 
+ 
+@@ -423,7 +450,7 @@ df_dir_slep <- df_dir_raw |>
+   dplyr::transmute(
+     cod_com_rbd = cod_com_rbd,
+     rbd         = as.character(RBD),
+-    nom_rbd     = nombre_establecimiento(RBD, NOM_RBD)
++    nom_rbd     = nombre_establecimiento(RBD)
+   )
+ 
+ # Expandir SLEP x comuna a SLEP x RBD mediante inner_join. El inner_join
+@@ -510,7 +537,7 @@ df_establecimientos <- df_dir_raw |>
+   dplyr::filter(.data$ESTADO_ESTAB == 1, .data$MATRICULA == 1) |>
+   dplyr::transmute(
+     rbd         = as.character(RBD),
+-    nom_rbd     = nombre_establecimiento(RBD, NOM_RBD),
++    nom_rbd     = nombre_establecimiento(RBD),
+     cod_com_rbd = as.character(COD_COM_RBD),
+     nom_com_rbd = nombre_comuna(COD_COM_RBD),
+     cod_reg_rbd = as.character(COD_REG_RBD),
+diff --git a/30_procesamiento/33_app.jsx b/30_procesamiento/33_app.jsx
+index a4f5455..0ee6b12 100644
+--- a/30_procesamiento/33_app.jsx
++++ b/30_procesamiento/33_app.jsx
+@@ -1900,11 +1900,13 @@ const ALERTA_TIPOS = {
+   recaida: { etiqueta: "Recaída en Insuficiente", orden: 3 },
+   primer_descenso: { etiqueta: "Primer descenso a Insuficiente", orden: 4 },
+   descenso_sostenido: { etiqueta: "Descenso sostenido", orden: 5 },
++  medio_bajo_sostenido: { etiqueta: "Siempre en Medio-Bajo", orden: 6 },
+ };
+ const AVANCE_TIPOS = {
+   salio_insuficiente: { etiqueta: "Salió de Insuficiente", plural: "Salieron de Insuficiente", orden: 1 },
+-  ascenso_sostenido: { etiqueta: "Ascenso sostenido", plural: "Ascensos sostenidos", orden: 2 },
+-  alto_sostenido: { etiqueta: "Alto sostenido", plural: "Altos sostenidos", orden: 3 },
++  mejor_categoria: { etiqueta: "Alcanzó su mejor categoría", plural: "Alcanzaron su mejor categoría", orden: 2 },
++  ascenso_sostenido: { etiqueta: "Ascenso sostenido", plural: "Ascensos sostenidos", orden: 3 },
++  alto_sostenido: { etiqueta: "Alto sostenido", plural: "Altos sostenidos", orden: 4 },
+ };
+ const PRIORIDADES = {
+   critica: { etiqueta: "Crítica", titulo: "Prioridad crítica", orden: 1 },
+@@ -1918,6 +1920,11 @@ function tarjetasAvance(anio) {
+       desc: "Insuficiente en la evaluación anterior y una categoría superior en " + anio,
+       ok: (f) => f.al.avance === "salio_insuficiente",
+     },
++    {
++      id: "mejor_categoria",
++      desc: "En " + anio + ", una categoría más alta que en todas sus evaluaciones anteriores, si tiene 3 o más",
++      ok: (f) => f.al.avance === "mejor_categoria",
++    },
+     {
+       id: "ascenso_sostenido",
+       desc: "Dos subidas seguidas, o una de dos peldaños, hasta " + anio,
+@@ -1934,18 +1941,18 @@ function tarjetasAlerta(anio) {
+   return [
+     {
+       id: "critica",
+-      desc: "4 o más evaluaciones seguidas en Insuficiente, o sin categoría en " + anio + " después de esa racha",
++      desc: "Insuficiente en " + anio + ", o sin categoría después de 4 o más evaluaciones seguidas en Insuficiente",
+       ok: (f) => f.al.prioridad === "critica",
+       grave: true,
+     },
+     {
+       id: "alta",
+-      desc: "2 o 3 evaluaciones seguidas en Insuficiente (o sin categoría después), o recaída tras haber salido",
++      desc: "Sin categoría en " + anio + " después de 2 o 3 evaluaciones seguidas en Insuficiente",
+       ok: (f) => f.al.prioridad === "alta",
+     },
+     {
+       id: "seguimiento",
+-      desc: "Primer descenso a Insuficiente, o descenso sostenido sin llegar a Insuficiente",
++      desc: "Descenso sostenido sin llegar a Insuficiente, o siempre en Medio-Bajo, si tiene 3 o más evaluaciones anteriores",
+       ok: (f) => f.al.prioridad === "seguimiento",
+     },
+   ];
+@@ -1967,11 +1974,14 @@ function alertaDetalle(al, anio) {
+     return al.peldanos >= 2
+       ? "baja " + PELDANOS_TXT[al.peldanos] + " en " + anio
+       : "segunda baja seguida en " + anio;
++  if (al.alerta === "medio_bajo_sostenido") return "Medio-Bajo en sus " + al.ev + " evaluaciones";
+   return "";
+ }
+ function avanceDetalle(al, vigente, anio) {
+   if (al.avance === "salio_insuficiente")
+     return "sube a " + (CatData.CAT_LABELS[vigente] || vigente) + " en " + anio;
++  if (al.avance === "mejor_categoria")
++    return "sube a " + (CatData.CAT_LABELS[vigente] || vigente) + ", la más alta de sus " + al.ev + " evaluaciones";
+   if (al.avance === "ascenso_sostenido")
+     return al.subida >= 2 ? "sube " + PELDANOS_TXT[al.subida] + " en " + anio : "segunda subida seguida en " + anio;
+   if (al.avance === "alto_sostenido") return "Alto en " + anio + " y en la evaluación anterior";
+@@ -2506,6 +2516,7 @@ function AlertasSheet({ entity, nivel, porNivel: porNivelTodo, anio, onVerEstabl
+       a.vis.orden[1] - b.vis.orden[1] ||
+       a.vis.orden[2] - b.vis.orden[2] ||
+       b.al.seg - a.al.seg ||
++      b.al.tot - a.al.tot ||
+       a.ee.nom.localeCompare(b.ee.nom, "es") ||
+       a.nivel.localeCompare(b.nivel),
+   );
+@@ -2578,7 +2589,7 @@ function AlertasSheet({ entity, nivel, porNivel: porNivelTodo, anio, onVerEstabl
+       </div>
+       <div className="alertas-grupo">
+         <h3 className="alertas-grupo-tit is-avance">Avances</h3>
+-        <div className="alertas-cards" role="group" aria-label="Filtrar la tabla por avance">
++        <div className="alertas-cards is-cuatro" role="group" aria-label="Filtrar la tabla por avance">
+           {tAv.map((x) => tarjeta(x, true))}
+         </div>
+         <p className="alertas-cautela">
+@@ -2590,6 +2601,9 @@ function AlertasSheet({ entity, nivel, porNivel: porNivelTodo, anio, onVerEstabl
+         <div className="alertas-cards" role="group" aria-label="Filtrar la tabla por alerta">
+           {tAl.map((x) => tarjeta(x, false))}
+         </div>
++        <p className="alertas-cautela">
++          {"Una baja que se apoya en una sola evaluación también puede ser una variación puntual: la prioridad indica dónde mirar primero."}
++        </p>
+       </div>
+       <section className="alertas-lista" aria-label="Lista de establecimientos">
+       <div className="alertas-fijo" ref={fijoRef}>
+@@ -2927,15 +2941,23 @@ function NotasMetodologicas() {
+               <h4>Avances y alertas</h4>
+               <p>
+                 La pestaña <b>Avances y alertas</b> muestra primero a los establecimientos que
+-                mejoraron y luego a los que están en las situaciones más críticas, según su
+-                trayectoria. Los <b>avances</b> son tres: salió de Insuficiente, ascenso sostenido
+-                (dos subidas seguidas, o una de dos peldaños) y Alto sostenido. Las <b>alertas</b>{" "}
+-                se agrupan por prioridad: <b>crítica</b> (Insuficiente en 4 o más evaluaciones
+-                seguidas, o sin categoría en el año vigente después de esa racha), <b>alta</b> (2 o
+-                3 seguidas, también sin categoría después, o recaída en Insuficiente) y{" "}
+-                <b>seguimiento</b> (primer descenso a Insuficiente, o descenso sostenido sin llegar
+-                a Insuficiente). Cada establecimiento tiene a lo más un avance o una alerta por
+-                nivel.
++                mejoraron y luego a los que necesitan más atención, según su trayectoria. Los{" "}
++                <b>avances</b> son cuatro: salió de Insuficiente; alcanzó su mejor categoría (más
++                alta que en todas sus evaluaciones anteriores, si tiene 3 o más); ascenso sostenido
++                (dos subidas seguidas, o una de dos peldaños); y Alto sostenido (Alto en el año
++                vigente y en la evaluación anterior). Si cumple más de uno, se muestra el primero en
++                ese orden.
++              </p>
++              <p>
++                Las <b>alertas</b> se agrupan por prioridad. <b>Crítica:</b> todo establecimiento en
++                Insuficiente en el año vigente, o sin categoría después de 4 o más evaluaciones
++                seguidas en Insuficiente. <b>Alta:</b> sin categoría después de 2 o 3 seguidas.{" "}
++                <b>Seguimiento:</b> descenso sostenido sin llegar a Insuficiente (dos bajas seguidas,
++                o una de dos peldaños), o siempre en Medio-Bajo (en el año vigente y en todas sus
++                evaluaciones anteriores, si tiene 3 o más). Esta última se incluye porque, en
++                2026, quienes siempre habían estado en Medio-Bajo pasaron a Insuficiente con más
++                frecuencia que quienes venían de Medio-Bajo, pero antes habían llegado a Medio o a
++                Alto. Cada establecimiento tiene a lo más un avance o una alerta por nivel.
+               </p>
+               <p>
+                 Las evaluaciones se cuentan sobre la serie del establecimiento. Como entre 2020 y
+diff --git a/30_procesamiento/33_generar_html.R b/30_procesamiento/33_generar_html.R
+index 5adc498..e7891c7 100644
+--- a/30_procesamiento/33_generar_html.R
++++ b/30_procesamiento/33_generar_html.R
+@@ -410,7 +410,8 @@ stopifnot("matricula_total_ee no es constante dentro de rbd×anio" = nrow(chk_to
+ stopifnot(
+   "alertas: alerta fuera del dominio" =
+     all(is.na(df_alertas$alerta) | df_alertas$alerta %in%
+-          c("seguidas", "sin_categoria", "recaida", "primer_descenso", "descenso_sostenido")),
++          c("seguidas", "sin_categoria", "recaida", "primer_descenso", "descenso_sostenido",
++            "medio_bajo_sostenido")),
+   "alertas: anio antes de ANIO_ALERTAS_DESDE" = all(df_alertas$anio >= ANIO_ALERTAS_DESDE),
+   "alertas: filas duplicadas" =
+     !anyDuplicated(df_alertas[, c("rbd", "nivel", "anio")]),
+@@ -419,7 +420,7 @@ stopifnot(
+   "alertas: filas no calzan con el bloque" = alertas_lst$rows == nrow(df_alertas),
+   "alertas: avance fuera del dominio" =
+     all(is.na(df_alertas$avance) | df_alertas$avance %in%
+-          c("salio_insuficiente", "ascenso_sostenido", "alto_sostenido")),
++          c("salio_insuficiente", "mejor_categoria", "ascenso_sostenido", "alto_sostenido")),
+   "alertas: alerta y avance en la misma fila" =
+     !any(!is.na(df_alertas$alerta) & !is.na(df_alertas$avance)),
+   "alertas: prioridad sin alerta o alerta sin prioridad" =
+diff --git a/30_procesamiento/33_motor_template.html b/30_procesamiento/33_motor_template.html
+index 2741f3e..b6d1259 100644
+--- a/30_procesamiento/33_motor_template.html
++++ b/30_procesamiento/33_motor_template.html
+@@ -989,8 +989,9 @@ code {
+   border-radius: var(--radius-3);
+ }
+ .alertas-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+-@media (max-width: 980px) { .alertas-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+-@media (max-width: 560px) { .alertas-cards { grid-template-columns: 1fr; } }
++.alertas-cards.is-cuatro { grid-template-columns: repeat(4, minmax(0, 1fr)); }
++@media (max-width: 980px) { .alertas-cards, .alertas-cards.is-cuatro { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
++@media (max-width: 560px) { .alertas-cards, .alertas-cards.is-cuatro { grid-template-columns: 1fr; } }
+ .alertas-card {
+   font: inherit; text-align: left; cursor: pointer;
+   display: flex; flex-direction: column; gap: 6px; padding: 16px;
+@@ -2758,6 +2759,10 @@ const ALERTA_TIPOS = {
+   descenso_sostenido: {
+     etiqueta: "Descenso sostenido",
+     orden: 5
++  },
++  medio_bajo_sostenido: {
++    etiqueta: "Siempre en Medio-Bajo",
++    orden: 6
+   }
+ };
+ const AVANCE_TIPOS = {
+@@ -2766,15 +2771,20 @@ const AVANCE_TIPOS = {
+     plural: "Salieron de Insuficiente",
+     orden: 1
+   },
++  mejor_categoria: {
++    etiqueta: "Alcanzó su mejor categoría",
++    plural: "Alcanzaron su mejor categoría",
++    orden: 2
++  },
+   ascenso_sostenido: {
+     etiqueta: "Ascenso sostenido",
+     plural: "Ascensos sostenidos",
+-    orden: 2
++    orden: 3
+   },
+   alto_sostenido: {
+     etiqueta: "Alto sostenido",
+     plural: "Altos sostenidos",
+-    orden: 3
++    orden: 4
+   }
+ };
+ const PRIORIDADES = {
+@@ -2799,6 +2809,10 @@ function tarjetasAvance(anio) {
+     id: "salio_insuficiente",
+     desc: "Insuficiente en la evaluación anterior y una categoría superior en " + anio,
+     ok: f => f.al.avance === "salio_insuficiente"
++  }, {
++    id: "mejor_categoria",
++    desc: "En " + anio + ", una categoría más alta que en todas sus evaluaciones anteriores, si tiene 3 o más",
++    ok: f => f.al.avance === "mejor_categoria"
+   }, {
+     id: "ascenso_sostenido",
+     desc: "Dos subidas seguidas, o una de dos peldaños, hasta " + anio,
+@@ -2812,16 +2826,16 @@ function tarjetasAvance(anio) {
+ function tarjetasAlerta(anio) {
+   return [{
+     id: "critica",
+-    desc: "4 o más evaluaciones seguidas en Insuficiente, o sin categoría en " + anio + " después de esa racha",
++    desc: "Insuficiente en " + anio + ", o sin categoría después de 4 o más evaluaciones seguidas en Insuficiente",
+     ok: f => f.al.prioridad === "critica",
+     grave: true
+   }, {
+     id: "alta",
+-    desc: "2 o 3 evaluaciones seguidas en Insuficiente (o sin categoría después), o recaída tras haber salido",
++    desc: "Sin categoría en " + anio + " después de 2 o 3 evaluaciones seguidas en Insuficiente",
+     ok: f => f.al.prioridad === "alta"
+   }, {
+     id: "seguimiento",
+-    desc: "Primer descenso a Insuficiente, o descenso sostenido sin llegar a Insuficiente",
++    desc: "Descenso sostenido sin llegar a Insuficiente, o siempre en Medio-Bajo, si tiene 3 o más evaluaciones anteriores",
+     ok: f => f.al.prioridad === "seguimiento"
+   }];
+ }
+@@ -2837,10 +2851,12 @@ function alertaDetalle(al, anio) {
+   if (al.alerta === "recaida") return al.peldanos >= 2 ? "baja " + PELDANOS_TXT[al.peldanos] + " en " + anio : "vuelve a Insuficiente";
+   if (al.alerta === "primer_descenso") return al.peldanos == null ? "Insuficiente en su primera evaluación" : "baja " + PELDANOS_TXT[al.peldanos] + " en " + anio;
+   if (al.alerta === "descenso_sostenido") return al.peldanos >= 2 ? "baja " + PELDANOS_TXT[al.peldanos] + " en " + anio : "segunda baja seguida en " + anio;
++  if (al.alerta === "medio_bajo_sostenido") return "Medio-Bajo en sus " + al.ev + " evaluaciones";
+   return "";
+ }
+ function avanceDetalle(al, vigente, anio) {
+   if (al.avance === "salio_insuficiente") return "sube a " + (CatData.CAT_LABELS[vigente] || vigente) + " en " + anio;
++  if (al.avance === "mejor_categoria") return "sube a " + (CatData.CAT_LABELS[vigente] || vigente) + ", la más alta de sus " + al.ev + " evaluaciones";
+   if (al.avance === "ascenso_sostenido") return al.subida >= 2 ? "sube " + PELDANOS_TXT[al.subida] + " en " + anio : "segunda subida seguida en " + anio;
+   if (al.avance === "alto_sostenido") return "Alto en " + anio + " y en la evaluación anterior";
+   return "";
+@@ -3332,7 +3348,7 @@ function AlertasSheet({
+   filas0.forEach(f => {
+     f.vis = filaAvanceAlerta(f, anio);
+   });
+-  filas0.sort((a, b) => a.vis.orden[0] - b.vis.orden[0] || a.vis.orden[1] - b.vis.orden[1] || a.vis.orden[2] - b.vis.orden[2] || b.al.seg - a.al.seg || a.ee.nom.localeCompare(b.ee.nom, "es") || a.nivel.localeCompare(b.nivel));
++  filas0.sort((a, b) => a.vis.orden[0] - b.vis.orden[0] || a.vis.orden[1] - b.vis.orden[1] || a.vis.orden[2] - b.vis.orden[2] || b.al.seg - a.al.seg || b.al.tot - a.al.tot || a.ee.nom.localeCompare(b.ee.nom, "es") || a.nivel.localeCompare(b.nivel));
+   const nivelTxt = niveles.length === 1 ? " en " + CatData.NIVELES[niveles[0]] : "";
+   const resumen = resumenAlertas({
+     entity,
+@@ -3407,7 +3423,7 @@ function AlertasSheet({
+   }, /*#__PURE__*/React.createElement("h3", {
+     className: "alertas-grupo-tit is-avance"
+   }, "Avances"), /*#__PURE__*/React.createElement("div", {
+-    className: "alertas-cards",
++    className: "alertas-cards is-cuatro",
+     role: "group",
+     "aria-label": "Filtrar la tabla por avance"
+   }, tAv.map(x => tarjeta(x, true))), /*#__PURE__*/React.createElement("p", {
+@@ -3420,7 +3436,9 @@ function AlertasSheet({
+     className: "alertas-cards",
+     role: "group",
+     "aria-label": "Filtrar la tabla por alerta"
+-  }, tAl.map(x => tarjeta(x, false)))), /*#__PURE__*/React.createElement("section", {
++  }, tAl.map(x => tarjeta(x, false))), /*#__PURE__*/React.createElement("p", {
++    className: "alertas-cautela"
++  }, "Una baja que se apoya en una sola evaluación también puede ser una variación puntual: la prioridad indica dónde mirar primero.")), /*#__PURE__*/React.createElement("section", {
+     className: "alertas-lista",
+     "aria-label": "Lista de establecimientos"
+   }, /*#__PURE__*/React.createElement("div", {
+@@ -3613,7 +3631,7 @@ function NotasMetodologicas() {
+     className: "note"
+   }, /*#__PURE__*/React.createElement("h4", null, "Medio-Bajo provisorio"), /*#__PURE__*/React.createElement("p", null, "La ley considera ", /*#__PURE__*/React.createElement("b", null, "Medio-Bajo provisorio"), " a un establecimiento nuevo mientras no tenga las mediciones necesarias. La Agencia usa la misma etiqueta para uno que ya existía y abrió hace poco educación básica o media. No es un resultado de desempeño. Se cuenta dentro de Medio-Bajo y la herramienta lo señala en cada establecimiento. Los avances y las alertas no usan esa etiqueta como evaluación.")), /*#__PURE__*/React.createElement("div", {
+     className: "note"
+-  }, /*#__PURE__*/React.createElement("h4", null, "Avances y alertas"), /*#__PURE__*/React.createElement("p", null, "La pestaña ", /*#__PURE__*/React.createElement("b", null, "Avances y alertas"), " muestra primero a los establecimientos que mejoraron y luego a los que están en las situaciones más críticas, según su trayectoria. Los ", /*#__PURE__*/React.createElement("b", null, "avances"), " son tres: salió de Insuficiente, ascenso sostenido (dos subidas seguidas, o una de dos peldaños) y Alto sostenido. Las ", /*#__PURE__*/React.createElement("b", null, "alertas"), " ", "se agrupan por prioridad: ", /*#__PURE__*/React.createElement("b", null, "crítica"), " (Insuficiente en 4 o más evaluaciones seguidas, o sin categoría en el año vigente después de esa racha), ", /*#__PURE__*/React.createElement("b", null, "alta"), " (2 o 3 seguidas, también sin categoría después, o recaída en Insuficiente) y", " ", /*#__PURE__*/React.createElement("b", null, "seguimiento"), " (primer descenso a Insuficiente, o descenso sostenido sin llegar a Insuficiente). Cada establecimiento tiene a lo más un avance o una alerta por nivel."), /*#__PURE__*/React.createElement("p", null, "Las evaluaciones se cuentan sobre la serie del establecimiento. Como entre 2020 y 2025 no hubo categorización, ", /*#__PURE__*/React.createElement("b", null, "2019 y 2026 son evaluaciones seguidas"), ". Un año sin categoría dentro de una racha de Insuficiente no la corta: la marca", " ", /*#__PURE__*/React.createElement("b", null, "con interrupción"), " y conserva su gravedad. Las alertas se calculan desde la Categoría de Desempeño ", CatData.ANIO_ALERTAS_DESDE, "."), /*#__PURE__*/React.createElement("p", null, "El resumen compara el porcentaje de establecimientos en Insuficiente con el de la región y el del país. La metodología de la Agencia es la misma para todas las dependencias, así que la comparación parte con ", /*#__PURE__*/React.createElement("b", null, "todos los establecimientos"), "; el filtro por dependencia permite quitar las que elijas, y el texto dice cuáles faltan. En una comuna o una región, el filtro cambia también la lista. Con menos de 10 establecimientos categorizados, el territorio va en número y no en porcentaje."), /*#__PURE__*/React.createElement("p", null, "La opción ", /*#__PURE__*/React.createElement("b", null, "Todos"), " del nivel existe solo en esta pestaña. Suma básica y media solo en conteos de establecimientos, nunca en una distribución, un porcentaje ni la matrícula; la comparación con la región y el país va por separado para cada nivel. Su total en Insuficiente cuenta establecimientos distintos y va siempre con su desglose por nivel.")), /*#__PURE__*/React.createElement("div", {
++  }, /*#__PURE__*/React.createElement("h4", null, "Avances y alertas"), /*#__PURE__*/React.createElement("p", null, "La pestaña ", /*#__PURE__*/React.createElement("b", null, "Avances y alertas"), " muestra primero a los establecimientos que mejoraron y luego a los que necesitan más atención, según su trayectoria. Los", " ", /*#__PURE__*/React.createElement("b", null, "avances"), " son cuatro: salió de Insuficiente; alcanzó su mejor categoría (más alta que en todas sus evaluaciones anteriores, si tiene 3 o más); ascenso sostenido (dos subidas seguidas, o una de dos peldaños); y Alto sostenido (Alto en el año vigente y en la evaluación anterior). Si cumple más de uno, se muestra el primero en ese orden."), /*#__PURE__*/React.createElement("p", null, "Las ", /*#__PURE__*/React.createElement("b", null, "alertas"), " se agrupan por prioridad. ", /*#__PURE__*/React.createElement("b", null, "Crítica:"), " todo establecimiento en Insuficiente en el año vigente, o sin categoría después de 4 o más evaluaciones seguidas en Insuficiente. ", /*#__PURE__*/React.createElement("b", null, "Alta:"), " sin categoría después de 2 o 3 seguidas.", " ", /*#__PURE__*/React.createElement("b", null, "Seguimiento:"), " descenso sostenido sin llegar a Insuficiente (dos bajas seguidas, o una de dos peldaños), o siempre en Medio-Bajo (en el año vigente y en todas sus evaluaciones anteriores, si tiene 3 o más). Esta última se incluye porque, en 2026, quienes siempre habían estado en Medio-Bajo pasaron a Insuficiente con más frecuencia que quienes venían de Medio-Bajo, pero antes habían llegado a Medio o a Alto. Cada establecimiento tiene a lo más un avance o una alerta por nivel."), /*#__PURE__*/React.createElement("p", null, "Las evaluaciones se cuentan sobre la serie del establecimiento. Como entre 2020 y 2025 no hubo categorización, ", /*#__PURE__*/React.createElement("b", null, "2019 y 2026 son evaluaciones seguidas"), ". Un año sin categoría dentro de una racha de Insuficiente no la corta: la marca", " ", /*#__PURE__*/React.createElement("b", null, "con interrupción"), " y conserva su gravedad. Las alertas se calculan desde la Categoría de Desempeño ", CatData.ANIO_ALERTAS_DESDE, "."), /*#__PURE__*/React.createElement("p", null, "El resumen compara el porcentaje de establecimientos en Insuficiente con el de la región y el del país. La metodología de la Agencia es la misma para todas las dependencias, así que la comparación parte con ", /*#__PURE__*/React.createElement("b", null, "todos los establecimientos"), "; el filtro por dependencia permite quitar las que elijas, y el texto dice cuáles faltan. En una comuna o una región, el filtro cambia también la lista. Con menos de 10 establecimientos categorizados, el territorio va en número y no en porcentaje."), /*#__PURE__*/React.createElement("p", null, "La opción ", /*#__PURE__*/React.createElement("b", null, "Todos"), " del nivel existe solo en esta pestaña. Suma básica y media solo en conteos de establecimientos, nunca en una distribución, un porcentaje ni la matrícula; la comparación con la región y el país va por separado para cada nivel. Su total en Insuficiente cuenta establecimientos distintos y va siempre con su desglose por nivel.")), /*#__PURE__*/React.createElement("div", {
+     className: "note"
+   }, /*#__PURE__*/React.createElement("h4", null, "Cobertura temporal"), /*#__PURE__*/React.createElement("p", null, "La serie cubre ", /*#__PURE__*/React.createElement("b", null, fmtRangoAnios(CatData.YEARS)), ". La Categoría de Desempeño en enseñanza básica está disponible desde 2016 y en enseñanza media desde 2017. La enseñanza básica y la media ", /*#__PURE__*/React.createElement("b", null, "nunca se combinan"), " en una distribución ni en un porcentaje: el selector de nivel gobierna toda la vista. La excepción son los conteos de establecimientos de la opción «Todos» de Avances y alertas; su total en Insuficiente va siempre con su desglose por nivel."), parciales.map(c => /*#__PURE__*/React.createElement("p", {
+     key: c.anio
+diff --git a/50_documentacion/suite/documentacion_proyecto_slep_categoria_desempeno_standalone.html b/50_documentacion/suite/documentacion_proyecto_slep_categoria_desempeno_standalone.html
+index da988db..04fc473 100644
+--- a/50_documentacion/suite/documentacion_proyecto_slep_categoria_desempeno_standalone.html
++++ b/50_documentacion/suite/documentacion_proyecto_slep_categoria_desempeno_standalone.html
+@@ -362,7 +362,8 @@ h4{ font-family:var(--body); font-weight:700; font-size:13.5px; color:var(--ink)
+ <div class="dec"><h3> Paleta de categorías con contraste WCAG 2.1 AA</h3><p>Cada categoría tiene un color fijo en todas las vistas, en orden de Insuficiente a Alto: Insuficiente <span class="inl">#D0112D</span>, Medio-Bajo <span class="inl">#E05D2F</span>, Medio <span class="inl">#2A8FD9</span> y Alto <span class="inl">#0062A0</span>. Las cabeceras de columna usan tonos más oscuros de la misma familia, con texto blanco.</p><div class="why"><strong>Por qué.</strong> Una auditoría figura-fondo del motor en 19 estados (septiembre de 2026) encontró textos, marcas y controles bajo los umbrales de WCAG 2.1 AA (4,5:1 para texto; 3:1 para gráficos y controles). Se recalibraron Insuficiente y Medio-Bajo, los grises de texto secundario y los bordes de los controles, y las cabeceras pasaron a tonos oscuros con texto blanco; tras el cambio no queda ninguna falla activa. Es un cambio de color: ninguna cifra cambia. Ver <span class="code-sm">50_documentacion/activa/decisiones/20260925_decision_paleta_categorias_v2.md</span>.</div></div>
+ <div class="dec"><h3> Orden temporal según la forma de la vista</h3><p>La trayectoria de cada establecimiento se lee de izquierda a derecha, de 2016 a 2026, con el año vigente a la derecha. El detalle por año, que es una lista vertical, empieza por el año vigente. La evolución de la matrícula va de lo más antiguo a lo más reciente.</p><div class="why"><strong>Por qué.</strong> Una línea de tiempo horizontal y corta se lee como un texto, de izquierda a derecha. Una lista vertical larga pone lo vigente arriba para no obligar a desplazarse hasta el final. Decisión de la sesión 30, registrada en el traspaso v30 y en el backlog del proyecto.</div></div>
+ <div class="dec"><h3> Comunas que postergaron su traspaso</h3><p>El año de traspaso de cada comuna sale de la planilla de Servicios Locales de la Dirección de Educación Pública, que no se modifica. Las postergaciones que esa planilla todavía no recoge van en un archivo aparte, con su norma y su fuente, y esas comunas no se cuentan en ningún Servicio Local.</p><div class="why"><strong>Por qué.</strong> Un Servicio Local que muestra establecimientos que no va a recibir lleva a conclusiones equivocadas. Cuando la planilla recoge la postergación, el pipeline se detiene y avisa que la fila sobra. Decisión de la sesión 37, 2026-12-29.</div></div>
+-<div class="dec"><h3> Avances y alertas por reglas escritas</h3><p>La pestaña <strong>Avances y alertas</strong> clasifica la trayectoria de cada establecimiento con reglas fijas (<span class="inl">10_utils/10_alertas.R</span>): primero lo que mejoró y luego las alertas, por prioridad. La opción «Todos» muestra solo conteos de establecimientos, nunca distribuciones ni porcentajes de los dos niveles juntos.</p><div class="why"><strong>Por qué.</strong> La lista sirve para orientar el apoyo, y una regla escrita se puede revisar y repetir. Decisiones de las sesiones 34 y 36.</div></div>
++<div class="dec"><h3> Nombres de establecimientos bien escritos</h3><p>El directorio oficial trae los nombres en mayúsculas y muchas veces sin tildes. El pipeline los escribe con una función común a los proyectos del equipo (<span class="inl">10_utils/10_nombres_canonico.R</span>): «ESCUELA BASICA JOSE JOAQUIN PRIETO» queda «Escuela Básica José Joaquín Prieto», y las siglas siguen en mayúsculas. En Costa Central parte del nombre que usa el equipo.</p><div class="why"><strong>Por qué.</strong> Un nombre bien escrito se lee mejor y se puede copiar a un documento sin corregirlo. La función y sus listas se mantienen en un solo lugar para todos los proyectos. Decisión de la sesión 37, 2026-12-30.</div></div>
++<div class="dec"><h3> Avances y alertas por reglas escritas</h3><p>La pestaña <strong>Avances y alertas</strong> clasifica la trayectoria de cada establecimiento con reglas fijas (<span class="inl">10_utils/10_alertas.R</span>): primero lo que mejoró y luego las alertas, por prioridad. Todo establecimiento en Insuficiente está en prioridad crítica. La opción «Todos» muestra solo conteos de establecimientos, nunca distribuciones ni porcentajes de los dos niveles juntos.</p><div class="why"><strong>Por qué.</strong> La lista sirve para orientar el apoyo, y una regla escrita se puede revisar y repetir. Decisiones de las sesiones 34, 36 y 37.</div></div>
+ <div class="dec"><h3> Comparación con la región y el país</h3><p>El resumen de <strong>Avances y alertas</strong> compara el porcentaje de establecimientos en Insuficiente con el de la región y el del país. Parte con todos los establecimientos, sin importar su dependencia. Un filtro siempre a la vista permite quitar una o más dependencias, y el texto dice cuáles faltan.</p><div class="why"><strong>Por qué.</strong> La metodología de la Agencia es la misma para todas las dependencias y ya considera el contexto de los estudiantes, así que comparar entre ellas es válido. Quien necesite otra comparación la arma con un clic. Decisión de la sesión 37, 2026-12-30.</div></div>
+ <div class="dec"><h3> Vista de trayectorias de los Servicios Locales</h3><p>Una segunda página (<span class="inl">docs/trayectorias.html</span>, paso 35) muestra, para cada Servicio Local y año, qué parte de sus establecimientos está en cada categoría, junto a un referente municipal.</p><div class="why"><strong>Por qué.</strong> Permite ver el recorrido de un Servicio Local completo y no solo su último año. Decisión de la sesión 35, 2026-12-11.</div></div></section>
+   <section><h2><span class="snum">5</span> De dónde salen los datos</h2>
+diff --git a/50_documentacion/suite/documentar.R b/50_documentacion/suite/documentar.R
+index 345f515..7e6275f 100644
+--- a/50_documentacion/suite/documentar.R
++++ b/50_documentacion/suite/documentar.R
+@@ -189,9 +189,12 @@ cfg <- list(
+     list(id='', titulo='Comunas que postergaron su traspaso',
+          cuerpo='<p>El año de traspaso de cada comuna sale de la planilla de Servicios Locales de la Dirección de Educación Pública, que no se modifica. Las postergaciones que esa planilla todavía no recoge van en un archivo aparte, con su norma y su fuente, y esas comunas no se cuentan en ningún Servicio Local.</p>',
+          por_que='<strong>Por qué.</strong> Un Servicio Local que muestra establecimientos que no va a recibir lleva a conclusiones equivocadas. Cuando la planilla recoge la postergación, el pipeline se detiene y avisa que la fila sobra. Decisión de la sesión 37, 2026-12-29.'),
++    list(id='', titulo='Nombres de establecimientos bien escritos',
++         cuerpo='<p>El directorio oficial trae los nombres en mayúsculas y muchas veces sin tildes. El pipeline los escribe con una función común a los proyectos del equipo (<span class="inl">10_utils/10_nombres_canonico.R</span>): «ESCUELA BASICA JOSE JOAQUIN PRIETO» queda «Escuela Básica José Joaquín Prieto», y las siglas siguen en mayúsculas. En Costa Central parte del nombre que usa el equipo.</p>',
++         por_que='<strong>Por qué.</strong> Un nombre bien escrito se lee mejor y se puede copiar a un documento sin corregirlo. La función y sus listas se mantienen en un solo lugar para todos los proyectos. Decisión de la sesión 37, 2026-12-30.'),
+     list(id='', titulo='Avances y alertas por reglas escritas',
+-         cuerpo='<p>La pestaña <strong>Avances y alertas</strong> clasifica la trayectoria de cada establecimiento con reglas fijas (<span class="inl">10_utils/10_alertas.R</span>): primero lo que mejoró y luego las alertas, por prioridad. La opción «Todos» muestra solo conteos de establecimientos, nunca distribuciones ni porcentajes de los dos niveles juntos.</p>',
+-         por_que='<strong>Por qué.</strong> La lista sirve para orientar el apoyo, y una regla escrita se puede revisar y repetir. Decisiones de las sesiones 34 y 36.'),
++         cuerpo='<p>La pestaña <strong>Avances y alertas</strong> clasifica la trayectoria de cada establecimiento con reglas fijas (<span class="inl">10_utils/10_alertas.R</span>): primero lo que mejoró y luego las alertas, por prioridad. Todo establecimiento en Insuficiente está en prioridad crítica. La opción «Todos» muestra solo conteos de establecimientos, nunca distribuciones ni porcentajes de los dos niveles juntos.</p>',
++         por_que='<strong>Por qué.</strong> La lista sirve para orientar el apoyo, y una regla escrita se puede revisar y repetir. Decisiones de las sesiones 34, 36 y 37.'),
+     list(id='', titulo='Comparación con la región y el país',
+          cuerpo='<p>El resumen de <strong>Avances y alertas</strong> compara el porcentaje de establecimientos en Insuficiente con el de la región y el del país. Parte con todos los establecimientos, sin importar su dependencia. Un filtro siempre a la vista permite quitar una o más dependencias, y el texto dice cuáles faltan.</p>',
+          por_que='<strong>Por qué.</strong> La metodología de la Agencia es la misma para todas las dependencias y ya considera el contexto de los estudiantes, así que comparar entre ellas es válido. Quien necesite otra comparación la arma con un clic. Decisión de la sesión 37, 2026-12-30.'),
+diff --git a/README.md b/README.md
+index ece2d0f..4ae11f4 100644
+--- a/README.md
++++ b/README.md
+@@ -86,11 +86,13 @@ source(here::here("tests", "test_auditoria_f3.R"))
+ source(here::here("tests", "test_cobertura_parcial.R"))
+ source(here::here("tests", "test_resumenes.R"))
+ source(here::here("tests", "test_provisorios.R"))
++source(here::here("tests", "test_nombres.R"))
+ ```
+ 
+ `test_alertas.R` prueba las reglas de la pestaña Avances y alertas (alertas,
+ prioridades y avances) con casos fijos y contrasta el bloque de alertas del HTML
+-publicado con su recálculo desde el parquet intermedio `categoria_rbd`.
++publicado con su recálculo desde el parquet intermedio `categoria_rbd`. También
++comprueba que todo establecimiento en Insuficiente esté en prioridad crítica.
+ `test_trayectorias.R` contrasta las cifras de la vista de trayectorias publicada
+ con su recálculo desde los parquet intermedios. `test_base_nacional_2026.R`
+ compara, establecimiento por establecimiento, la Categoría 2026 que viaja en el
+@@ -103,10 +105,12 @@ la familia F3 de la auditoría. `test_cobertura_parcial.R` corre los pasos 32 y
+ en una copia con un año cubierto solo para un SLEP, la configuración que hará
+ falta si la Agencia vuelve a publicar un año por partes. `test_resumenes.R` abre
+ la página en un navegador sin ventana (Chrome o Edge) y contrasta con un conteo
+-hecho en R las cifras de los dos resúmenes, la comparación con la región y el país
+-y el filtro por dependencia. `test_provisorios.R` comprueba que «Medio-Bajo
++hecho en R las cifras de los dos resúmenes, la comparación con la región y el país,
++el filtro por dependencia y las tarjetas, la tabla y el CSV de Avances y alertas. `test_provisorios.R` comprueba que «Medio-Bajo
+ provisorio» viaje marcado donde lo traen las bases y que ningún avance ni alerta
+-se apoye en esa etiqueta.
++se apoye en esa etiqueta. `test_nombres.R` comprueba que el nombre de cada
++establecimiento publicado sea el que escribe la función común de nombres y que
++ninguno quede en mayúsculas sostenidas.
+ 
+ Conviene que los corras tras cada regeneración del motor (`run_all()` o
+ `regenerar_motor()`) y antes de `git push`. Estos scripts **no** son parte de
+diff --git a/renv.lock b/renv.lock
+index 0f74243..35da6a1 100644
+--- a/renv.lock
++++ b/renv.lock
+@@ -1771,6 +1771,25 @@
+       "Author": "Jim Hester [aut], Lionel Henry [aut, cre], Kirill Müller [aut], Kevin Ushey [aut], Hadley Wickham [aut], Winston Chang [aut], Jennifer Bryan [ctb], Richard Cotton [ctb], Posit Software, PBC [cph, fnd]",
+       "Maintainer": "Lionel Henry <lionel@posit.co>",
+       "Repository": "CRAN"
++    },
++    "yaml": {
++      "Package": "yaml",
++      "Version": "2.3.10",
++      "Source": "Repository",
++      "Type": "Package",
++      "Title": "Methods to Convert R Data to YAML and Back",
++      "Date": "2024-07-22",
++      "Suggests": [
++        "RUnit"
++      ],
++      "Author": "Shawn P Garbett [aut], Jeremy Stephens [aut, cre], Kirill Simonov [aut], Yihui Xie [ctb], Zhuoer Dong [ctb], Hadley Wickham [ctb], Jeffrey Horner [ctb], reikoch [ctb], Will Beasley [ctb], Brendan O'Connor [ctb], Gregory R. Warnes [ctb], Michael Quinn [ctb], Zhian N. Kamvar [ctb], Charlie Gao [ctb]",
++      "Maintainer": "Shawn Garbett <shawn.garbett@vumc.org>",
++      "License": "BSD_3_clause + file LICENSE",
++      "Description": "Implements the 'libyaml' 'YAML' 1.1 parser and emitter (<https://pyyaml.org/wiki/LibYAML>) for R.",
++      "URL": "https://github.com/vubiostat/r-yaml/",
++      "BugReports": "https://github.com/vubiostat/r-yaml/issues",
++      "NeedsCompilation": "yes",
++      "Repository": "CRAN"
+     }
+   }
+ }
+diff --git a/tests/test_alertas.R b/tests/test_alertas.R
+index 7f70b0d..028f62c 100644
+--- a/tests/test_alertas.R
++++ b/tests/test_alertas.R
+@@ -1,7 +1,7 @@
+ # tests/test_alertas.R
+ # ----------------------------------------------------------------------------
+ # Prueba de las alertas y los avances del motor (#20, sesion 34; avances y
+-# prioridad, sesion 36), en dos partes:
++# prioridad, sesion 36; criterios de #38, sesion 37), en tres partes:
+ #   1. Reglas: casos fijos de clasificar_serie_alerta() (10_utils/10_alertas.R)
+ #      con su resultado escrito a mano, uno por regla y por borde (racha con
+ #      interrupcion, ausencias al inicio, media con cuatro anios, sin fila en
+@@ -11,6 +11,10 @@
+ #      identico a alertas_de_cortes() sobre el parquet intermedio
+ #      categoria_rbd (40_salidas/intermedios/), y sus anios son los cortes
+ #      declarados en 10_utils/10_configuracion.R.
++#   3. Criterio del titular (2026-12-30), sobre lo publicado y sin usar las
++#      reglas: todo establecimiento en Insuficiente esta en prioridad critica, y
++#      lo que la nota metodologica dice de quienes siempre estuvieron en
++#      Medio-Bajo es cierto en los dos niveles.
+ # Termina con stop() ante la primera discrepancia; si todo pasa imprime
+ # "=== ALERTAS OK: <n> casos + transporte de <filas> filas ===". Corre dentro
+ # de local(): con source() no deja objetos en el entorno global.
+@@ -60,7 +64,15 @@ CASOS <- list(
+   caso("una baja de un peldano",             c(M, M, M, M, MB),    NA_character_, 0, 0, 5),
+   caso("baja tras empate",                   c(M, SI, M, SI, MB),  NA_character_, 0, 0, 3),
+   caso("mejora",                             c(I, I, MB, M, A),    NA_character_, 0, 2, 5,
+-       avance = "ascenso_sostenido", subida = 1),
++       avance = "mejor_categoria", subida = 1),
++  # Siempre en Medio-Bajo (2026-12-30): el corte y 3 anteriores o mas.
++  caso("siempre Medio-Bajo, basica",         c(MB, MB, MB, MB, MB), "medio_bajo_sostenido", 0, 0, 5),
++  caso("siempre Medio-Bajo, media",          c(MB, MB, MB, MB),    "medio_bajo_sostenido", 0, 0, 4),
++  caso("siempre Medio-Bajo con s/i",         c(MB, SI, MB, MB, MB), "medio_bajo_sostenido", 0, 0, 4),
++  caso("Medio-Bajo con solo dos anteriores", c(NA, NA, MB, MB, MB), NA_character_, 0, 0, 3),
++  caso("Medio-Bajo con un Medio antes",      c(MB, MB, M, MB, MB), NA_character_, 0, 0, 5),
++  caso("Medio-Bajo con un Insuficiente",     c(I, MB, MB, MB, MB), NA_character_, 0, 1, 5),
++  caso("cae desde siempre Medio-Bajo",       c(MB, MB, MB, MB, I), "primer_descenso", 1, 1, 5, FALSE, 1),
+   caso("sin fila en el corte",               c(I, I, I, I, NA),    NA_character_, 0, 4, 4),
+   # Avances (sesion 36): solo sin alerta, excluyentes y en orden.
+   caso("sale de Insuficiente por dos",       c(I, I, I, I, M),     NA_character_, 0, 4, 5,
+@@ -69,9 +81,20 @@ CASOS <- list(
+        avance = "salio_insuficiente", subida = 1),
+   caso("sale de Insuficiente tras s/i",      c(M, I, SI, NA, MB),  NA_character_, 0, 1, 3,
+        avance = "salio_insuficiente", subida = 1),
+-  caso("dos subidas seguidas",               c(I, I, I, MB, M),    NA_character_, 0, 3, 5,
++  caso("dos subidas hasta su mejor categoria", c(I, I, I, MB, M),  NA_character_, 0, 3, 5,
++       avance = "mejor_categoria", subida = 1),
++  caso("Medio por primera vez",              c(MB, MB, MB, MB, M), NA_character_, 0, 0, 5,
++       avance = "mejor_categoria", subida = 1),
++  caso("Medio por primera vez, media",       c(MB, MB, MB, M),     NA_character_, 0, 0, 4,
++       avance = "mejor_categoria", subida = 1),
++  caso("Alto por primera vez, con s/i",      c(M, SI, MB, M, A),   NA_character_, 0, 0, 4,
++       avance = "mejor_categoria", subida = 1),
++  caso("mejor categoria por dos peldanos",   c(MB, MB, MB, MB, A), NA_character_, 0, 0, 5,
++       avance = "mejor_categoria", subida = 2),
++  caso("subida con solo dos anteriores",     c(NA, NA, M, M, A),   NA_character_, 0, 0, 3),
++  caso("dos subidas sin superar su mejor",   c(M, M, I, MB, M),    NA_character_, 0, 1, 5,
+        avance = "ascenso_sostenido", subida = 1),
+-  caso("subida de dos peldanos",             c(MB, MB, MB, MB, A), NA_character_, 0, 0, 5,
++  caso("dos peldanos sin superar su mejor",  c(A, M, MB, MB, A),   NA_character_, 0, 0, 5,
+        avance = "ascenso_sostenido", subida = 2),
+   caso("dos subidas con ausencias",          c(MB, SI, M, NA, A),  NA_character_, 0, 0, 3,
+        avance = "ascenso_sostenido", subida = 1),
+@@ -94,13 +117,15 @@ for (k in CASOS) {
+     }
+   }
+ }
+-# Prioridad de cada alerta (sesion 36).
++# Prioridad de cada alerta (2026-12-30).
+ PRIORIDAD <- list(
+   list("seguidas", 5L, "critica"), list("seguidas", 4L, "critica"),
+-  list("seguidas", 3L, "alta"), list("seguidas", 2L, "alta"),
+-  list("sin_categoria", 4L, "critica"), list("sin_categoria", 2L, "alta"),
+-  list("recaida", 1L, "alta"), list("primer_descenso", 1L, "seguimiento"),
+-  list("descenso_sostenido", 0L, "seguimiento"), list(NA_character_, 0L, NA_character_)
++  list("seguidas", 3L, "critica"), list("seguidas", 2L, "critica"),
++  list("sin_categoria", 4L, "critica"), list("sin_categoria", 3L, "alta"),
++  list("sin_categoria", 2L, "alta"),
++  list("recaida", 1L, "critica"), list("primer_descenso", 1L, "critica"),
++  list("descenso_sostenido", 0L, "seguimiento"), list("medio_bajo_sostenido", 0L, "seguimiento"),
++  list(NA_character_, 0L, NA_character_)
+ )
+ for (k in PRIORIDAD) {
+   obt <- prioridad_alerta(k[[1]], k[[2]])
+@@ -153,6 +178,38 @@ if (!isTRUE(all.equal(ordenar(publicado), ordenar(recalculo), check.attributes =
+ message(sprintf("OK: transporte de %d filas (%d en alerta, %d con avance).",
+                 nrow(publicado), sum(!is.na(publicado$alerta)), sum(!is.na(publicado$avance))))
+ 
+-cat(sprintf("=== ALERTAS OK: %d casos + %d de prioridad + transporte de %d filas ===\n",
+-            length(CASOS), length(PRIORIDAD), nrow(publicado)))
++# --- 3. Criterio del titular, sobre lo publicado ---------------------------------
++# Las llaves salen de la categoria del parquet, no de la alerta.
++vig <- df_rbd[df_rbd$anio == ANIO_VIGENTE_NACIONAL, ]
++insuf <- paste(vig$rbd, vig$nivel)[vig$categoria == I]
++pub_vig <- publicado[publicado$anio == ANIO_VIGENTE_NACIONAL, ]
++critica <- pub_vig[pub_vig$prioridad %in% "critica", ]
++fuera <- setdiff(insuf, paste(critica$rbd, critica$nivel))
++if (length(insuf) == 0 || length(fuera) > 0) {
++  stop(sprintf("Criterio: %d de %d en Insuficiente fuera de la prioridad critica; el primero: %s.",
++               length(fuera), length(insuf), fuera[1]))
++}
++otras <- critica[!paste(critica$rbd, critica$nivel) %in% insuf, ]
++if (!all(otras$alerta == "sin_categoria" & otras$seg >= 4L)) {
++  stop("Criterio: hay una prioridad critica que no es Insuficiente ni sin categoria tras 4 o mas seguidas.")
++}
++# La nota metodologica: quienes siempre estuvieron en Medio-Bajo (3 evaluaciones
++# anteriores o mas) cayeron a Insuficiente con mas frecuencia que quienes venian
++# de Medio-Bajo, sin un Insuficiente antes, y habian llegado a Medio o a Alto.
++util <- df_rbd[df_rbd$categoria %in% names(ALERTAS_RANGO) & !df_rbd$provisorio, ]
++prev <- util[util$anio < ANIO_VIGENTE_NACIONAL, ] |>
++  dplyr::summarise(n = dplyr::n(), viene_mb = categoria[which.max(anio)] == MB,
++                   siempre = all(categoria == MB), con_insuf = any(categoria == I), .by = c(rbd, nivel)) |>
++  dplyr::filter(n >= 3L) |>
++  dplyr::inner_join(util[util$anio == ANIO_VIGENTE_NACIONAL, c("rbd", "nivel", "categoria")], by = c("rbd", "nivel"))
++for (niv in c("basica", "media")) {
++  b <- prev[prev$nivel == niv & prev$viene_mb & !prev$con_insuf, ]
++  t_siempre <- mean(b$categoria[b$siempre] == I); t_antes_mejor <- mean(b$categoria[!b$siempre] == I)
++  message(sprintf("OK: %s, a Insuficiente desde siempre Medio-Bajo %.1f%%; desde Medio-Bajo con Medio o Alto antes, %.1f%%.",
++                  niv, 100 * t_siempre, 100 * t_antes_mejor))
++  if (!isTRUE(t_siempre > t_antes_mejor)) stop(sprintf("Criterio: la nota sobre Medio-Bajo no se cumple en %s.", niv))
++}
++
++cat(sprintf("=== ALERTAS OK: %d casos + %d de prioridad + transporte de %d filas; %d en Insuficiente, todos en prioridad critica ===\n",
++            length(CASOS), length(PRIORIDAD), nrow(publicado), length(insuf)))
+ })
+diff --git a/tests/test_nombres.R b/tests/test_nombres.R
+new file mode 100644
+index 0000000..e065bc9
+--- /dev/null
++++ b/tests/test_nombres.R
+@@ -0,0 +1,94 @@
++# =============================================================================
++# test_nombres.R - Nombres de establecimientos bien escritos
++# -----------------------------------------------------------------------------
++# El motor muestra los nombres con la funcion comun del equipo, que nacio en
++# slep_ficha_establecimiento (decision del titular, 2026-12-30, pendiente #39).
++# Comprueba, sobre docs/index.html:
++#   1. Casos fijos, escritos a mano, con el nombre que se tiene que leer.
++#   2. Todo nombre publicado es el que escribe la funcion desde su fuente: el
++#      nombre del equipo en Costa Central, el directorio oficial en el resto. El
++#      mismo nombre va en todos los bloques.
++#   3. Ninguna palabra queda en mayusculas sostenidas si no es una sigla de la
++#      lista o un numero romano, y solo cambian letras: sin tildes, mayusculas ni
++#      signos, el nombre conserva el largo o crece (abreviaturas que se abren).
++#   4. En Costa Central, el nombre del equipo se conserva letra por letra, salvo
++#      mayusculas.
++# Insumos : docs/index.html, 20_insumos/auxiliares/ y 10_utils/.
++# Salidas : ninguna.
++# Uso     : Rscript --no-init-file tests/test_nombres.R [<html>]
++#           (desde la raiz; codigo 0 y "=== NOMBRES OK" si pasa). Con <html>,
++#           revisa ese archivo en vez de docs/index.html (calibracion).
++# =============================================================================
++
++library(here)
++local({
++source(here::here("10_utils", "10_locale.R"), local = TRUE)
++asegurar_locale_utf8("test_nombres")
++source(here::here("10_utils", "10_nombres_canonico.R"), local = TRUE)
++reglas <- leer_reglas_nombres(here::here("10_utils", "10_reglas_nombres.yml"))
++falla <- function(...) stop(sprintf(...), call. = FALSE)
++
++arg <- commandArgs(TRUE)
++ruta_html <- if (length(arg) >= 1) arg[1] else here::here("docs", "index.html")
++html <- readLines(ruta_html, warn = FALSE, encoding = "UTF-8")
++linea <- grep('Uint8Array.from(atob("', html, fixed = TRUE, value = TRUE)
++if (length(linea) != 1) falla("No se encontro el JSON embebido en el HTML.")
++js <- rawToChar(memDecompress(jsonlite::base64_dec(sub('.*atob\\("([^"]*)"\\).*', "\\1", linea)), type = "gzip"))
++Encoding(js) <- "UTF-8"
++j <- jsonlite::fromJSON(js, simplifyVector = TRUE)
++pub <- unique(rbind(
++  data.frame(rbd = j$establecimientos$rbd, nombre = j$establecimientos$nom_rbd),
++  data.frame(rbd = j$sleps$rbd, nombre = j$sleps$nom_rbd),
++  data.frame(rbd = j$rbd$rbd, nombre = j$rbd$nom_rbd)
++))
++pub <- pub[!is.na(pub$nombre), ]
++if (anyDuplicated(pub$rbd)) falla("Un establecimiento va con dos nombres: RBD %s.", pub$rbd[anyDuplicated(pub$rbd)])
++nombre <- stats::setNames(pub$nombre, pub$rbd)
++
++# --- 1. Casos fijos -----------------------------------------------------------
++FIJOS <- c("2749" = "Colegio Los Conquistadores", "2801" = "Escuela Monterilla",
++           "1678" = "Escuela UNESCO", "1696" = "Escuela B\u{00E1}sica Chorrillos",
++           "1728" = "Escuela B\u{00E1}sica Luisa Nieto de Hamel",
++           "12332" = "Liceo Polit\u{00E9}cnico de Conc\u{00F3}n")
++for (k in names(FIJOS)) if (!identical(unname(nombre[k]), FIJOS[[k]])) {
++  falla("RBD %s: se esperaba «%s» y dice «%s».", k, FIJOS[[k]], nombre[k])
++}
++
++# --- 2. Todos, desde su fuente ------------------------------------------------
++aux <- here::here("20_insumos", "auxiliares")
++dir <- utils::read.csv2(file.path(aux, "directorio_oficial_ee_publico.csv"), colClasses = "character",
++                        fileEncoding = "UTF-8-BOM", quote = "\"", check.names = FALSE)
++com <- readxl::read_excel(file.path(aux, "20261126_directorio_slep_total_comuna.xlsx"), sheet = "Sheet 1", col_types = "text")
++cc <- readxl::read_excel(file.path(aux, "caracterizacion_establecimientos.xlsx"), sheet = "Datos oficiales SLEP CC", col_types = "text")
++i <- match(pub$rbd, dir$RBD)
++if (anyNA(i)) falla("%d publicados no estan en el directorio oficial.", sum(is.na(i)))
++fuente <- dir$NOM_RBD[i]
++propia <- com$nom_comuna_formato[match(dir$COD_COM_RBD[i], com$cod_com_rbd)]
++k <- match(pub$rbd, cc$RBD)
++fuente[!is.na(k)] <- cc[["Nombre del establecimiento"]][k[!is.na(k)]]
++esperado <- normalizar_nombre_establecimiento(fuente, reglas = reglas, comuna_propia = propia)
++mal <- which(pub$nombre != esperado$nombre)
++if (length(mal) > 0) falla("%d nombres no son los de la funcion; el primero, RBD %s: «%s» y no «%s».",
++                           length(mal), pub$rbd[mal[1]], pub$nombre[mal[1]], esperado$nombre[mal[1]])
++
++# --- 3. Mayusculas y letras ----------------------------------------------------
++MAY <- "A-Z\u{00C1}\u{00C9}\u{00CD}\u{00D3}\u{00DA}\u{00DC}\u{00D1}"
++palabras <- regmatches(pub$nombre, gregexpr(sprintf("(?<![%sa-z])[%s]{4,}(?![a-z])", MAY, MAY), pub$nombre, perl = TRUE))
++sostenidas <- setdiff(unlist(palabras), reglas$siglas)
++sostenidas <- sostenidas[!grepl("^[IVXLC]+$", sostenidas)]
++if (length(sostenidas) > 0) falla("Palabras en mayusculas que no son sigla: %s.", paste(utils::head(sostenidas, 5), collapse = ", "))
++if (length(unlist(palabras)) == 0) falla("La busqueda de mayusculas no encontro ni las siglas: no sirve de control.")
++llano <- function(x) gsub("[^a-z0-9]", "", tolower(chartr(LETRAS_CON_TILDE, LETRAS_SIN_TILDE, x)))
++sin_num <- gsub("(?i)\\b(NUM|NRO)[. ]*(?=[0-9])", "", fuente, perl = TRUE)  # «NRO 2» pasa a «N° 2»
++corto <- which(nchar(llano(pub$nombre)) < nchar(llano(sin_num)))
++if (length(corto) > 0) falla("%d nombres pierden letras; el primero, RBD %s: «%s» desde «%s».", length(corto),
++                             pub$rbd[corto[1]], pub$nombre[corto[1]], fuente[corto[1]])
++
++# --- 4. Costa Central ----------------------------------------------------------
++del_equipo <- !is.na(k)
++otro <- which(del_equipo & tolower(pub$nombre) != tolower(fuente))
++if (sum(del_equipo) == 0 || length(otro) > 0) falla("Costa Central: %d nombres del equipo cambian mas que las mayusculas.", length(otro))
++
++cat(sprintf("=== NOMBRES OK: %d casos; %d establecimientos, %d con el nombre del equipo; %d por revisar en la funcion comun ===\n",
++            length(FIJOS), nrow(pub), sum(del_equipo), sum(esperado$nombre_revisar)))
++})
+diff --git a/tests/test_postergaciones.R b/tests/test_postergaciones.R
+index 03b5a09..1baef96 100644
+--- a/tests/test_postergaciones.R
++++ b/tests/test_postergaciones.R
+@@ -39,7 +39,7 @@ local({
+   PLAN <- "20261126_directorio_slep_total_comuna.xlsx"
+   aux <- function(f) here::here("20_insumos", "auxiliares", f)
+   stopifnot(
+-    file.copy(here::here("10_utils", c("10_configuracion.R", "10_locale.R")), file.path(tmp, "10_utils")),
++    file.copy(here::here("10_utils", c("10_configuracion.R", "10_locale.R", "10_nombres_canonico.R", "10_reglas_nombres.yml")), file.path(tmp, "10_utils")),
+     file.copy(aux(c(PLAN, POST, DIRE, "caracterizacion_establecimientos.xlsx")),
+               file.path(tmp, "20_insumos", "auxiliares"))
+   )
+diff --git a/tests/test_provisorios.R b/tests/test_provisorios.R
+index 92b814d..cb48ae9 100644
+--- a/tests/test_provisorios.R
++++ b/tests/test_provisorios.R
+@@ -34,7 +34,10 @@ CASOS <- list(
+   list("Insuficiente tras provisorio",             c(NA, NA, NA, P, I),  "primer_descenso", NA),
+   list("provisorio en el corte tras Insuficiente", c(I, I, NA, NA, P),   NA, NA),
+   list("provisorio entre Insuficiente y Medio",    c(NA, NA, I, P, M),   NA, "salio_insuficiente"),
+-  list("Medio-Bajo con resultado, sin cambio",     c(NA, NA, MB, M, A),  NA, "ascenso_sostenido")
++  list("Medio-Bajo con resultado, sin cambio",     c(NA, NA, MB, M, A),  NA, "ascenso_sostenido"),
++  list("siempre Medio-Bajo, y uno provisorio",     c(P, MB, MB, MB, MB), "medio_bajo_sostenido", NA),
++  list("provisorio no completa las tres",          c(NA, P, MB, MB, MB), NA, NA),
++  list("mejor categoria sin contar el provisorio", c(NA, P, MB, MB, M),  NA, NA)
+ )
+ for (k in CASOS) {
+   en <- !is.na(k[[2]])
+diff --git a/tests/test_resumenes.R b/tests/test_resumenes.R
+index 32e1744..0774665 100644
+--- a/tests/test_resumenes.R
++++ b/tests/test_resumenes.R
+@@ -18,6 +18,10 @@
+ #   6. «Medio-Bajo provisorio»: la pagina marca los mismos establecimientos y
+ #      anios que el parquet, lo escribe en la tarjeta y no lo compara como una
+ #      evaluacion anterior.
++#   7. Las tarjetas, la tabla y el CSV de «Avances y alertas», en Costa Central y
++#      en la Region Metropolitana, que tiene todos los tipos: la cifra y el texto
++#      de cada tarjeta, y la prioridad, el tipo, el detalle y el orden de cada
++#      fila. Tambien los umbrales que dice la nota metodologica.
+ # Insumos : docs/index.html, 40_salidas/intermedios/ y 20_insumos/.
+ # Salidas : ninguna (la copia de la pagina y el perfil van al temporal de R).
+ # Uso     : Rscript --no-init-file tests/test_resumenes.R [<html>]
+@@ -135,6 +139,30 @@ SONDA <- r"---(
+     ui.inicio = chips().filter((b) => b.getAttribute("aria-pressed") === "true").length;
+     ui.estado0 = estado();
+     ui.filas0 = document.querySelectorAll(".alertas-lista tbody tr").length;
++    const lista = async () => {
++      for (let i = 0; i < 60; i++) {
++        const mas = document.querySelector(".alertas-mas button");
++        if (!mas) break;
++        mas.click(); await espera(50);
++      }
++      let hoja = null;
++      const crear = URL.createObjectURL;
++      URL.createObjectURL = (b) => { hoja = b; return crear.call(URL, b); };
++      boton("Descargar lista (CSV)").click();
++      URL.createObjectURL = crear;
++      const q = (x, s) => x.querySelector(s).textContent;
++      return {
++        tarjetas: Array.from(document.querySelectorAll(".alertas-card")).map((c) =>
++          [q(c, ".alertas-card-n"), q(c, ".alertas-card-tit"), q(c, ".alertas-card-desc")]),
++        tabla: Array.from(document.querySelectorAll(".alertas-lista tbody tr")).map((f) => {
++          const c = Array.from(f.children).map((x) => x.textContent);
++          return [q(f, "th .alertas-sub").replace("RBD ", ""), c[2], q(f, ".alertas-tag"), q(f, "td .alertas-nom"),
++            q(f, "td .alertas-sub"), c[c.length - 2], c[c.length - 1]];
++        }),
++        csv: (await hoja.text()).split("\r\n"),
++      };
++    };
++    ui.listas = [await lista()];
+     chips().find((b) => b.textContent.trim() === "Particular Pagado").click(); await espera(200);
+     ui.estado1 = estado();
+     ui.panel1 = panel();
+@@ -199,6 +227,13 @@ SONDA <- r"---(
+     ui.region = (document.querySelector(".entity-select-nom") || {}).textContent;
+     ui.marcas = Array.from(document.querySelectorAll(".ee-row-li")).filter((x) => x.querySelector(".ee-row-nuevo"))
+       .map((x) => [x.querySelector(".ee-row-rbd").textContent.replace("RBD ", ""), x.querySelector(".ee-row-nuevo").textContent]);
++    boton("Avances y alertas").click(); await espera(300);
++    document.querySelector(".entity-select-btn").click(); await espera(200);
++    Array.from(document.querySelectorAll(".modal button")).find((b) => b.textContent.trim() === "Región").click(); await espera(200);
++    const metro = DATA.regiones.find((r) => String(r.cod) === "13").nom;
++    Array.from(document.querySelectorAll(".modal *")).filter((x) => x.children.length === 0 && x.textContent.trim() === metro)[0].click(); await espera(400);
++    boton("Incluir todas") && boton("Incluir todas").click(); await espera(300);
++    ui.listas.push(await lista());
+     salir({ anio, ref, comp, terr, otros: Array.from(new Set(otros)), fijos: Array.from(new Set(fijos)), prov, previa, ui });
+   } catch (x) { salir({ error: String(x && x.message ? x.message : x) }); }
+ })();
+@@ -498,8 +533,100 @@ local({
+     falla("Provisorios: las tarjetas de la region marcan %d y se esperaban %d.", nrow(marcas), length(en_region))
+   }
+ 
++  # --- 7. Tarjetas, tabla y CSV -----------------------------------------------
++  source(here::here("10_utils", "10_configuracion.R"), local = TRUE)
++  source(here::here("10_utils", "10_alertas.R"), local = TRUE)
++  al_todo <- alertas_de_cortes(cat_todo, slep)
++  al_todo <- al_todo[!is.na(al_todo$alerta) | !is.na(al_todo$avance), ]
++  vigente <- cat_todo[cat_todo$anio == anio, ]
++  al_todo$cat <- ETIQ[vigente$categoria[match(paste(al_todo$rbd, al_todo$nivel), paste(vigente$rbd, vigente$nivel))]]
++  TIPOS <- list(  # clave: singular, plural y texto de la tarjeta
++    salio_insuficiente = c("Sali\u{00F3} de Insuficiente", "Salieron de Insuficiente",
++                           "Insuficiente en la evaluaci\u{00F3}n anterior y una categor\u{00ED}a superior en %d"),
++    mejor_categoria = c("Alcanz\u{00F3} su mejor categor\u{00ED}a", "Alcanzaron su mejor categor\u{00ED}a",
++                        "En %d, una categor\u{00ED}a m\u{00E1}s alta que en todas sus evaluaciones anteriores, si tiene 3 o m\u{00E1}s"),
++    ascenso_sostenido = c("Ascenso sostenido", "Ascensos sostenidos", "Dos subidas seguidas, o una de dos pelda\u{00F1}os, hasta %d"),
++    alto_sostenido = c("Alto sostenido", "Altos sostenidos", "Alto en %d y en la evaluaci\u{00F3}n anterior"),
++    critica = c("Prioridad cr\u{00ED}tica", "Prioridad cr\u{00ED}tica",
++                "Insuficiente en %d, o sin categor\u{00ED}a despu\u{00E9}s de 4 o m\u{00E1}s evaluaciones seguidas en Insuficiente"),
++    alta = c("Prioridad alta", "Prioridad alta", "Sin categor\u{00ED}a en %d despu\u{00E9}s de 2 o 3 evaluaciones seguidas en Insuficiente"),
++    seguimiento = c("Seguimiento", "Seguimiento", paste("Descenso sostenido sin llegar a Insuficiente, o siempre en Medio-Bajo,",
++                                                        "si tiene 3 o m\u{00E1}s evaluaciones anteriores"))
++  )
++  ALERTA <- c(seguidas = "Insuficiente sostenido", sin_categoria = "Sin categor\u{00ED}a tras Insuficiente sostenido",
++              recaida = "Reca\u{00ED}da en Insuficiente", primer_descenso = "Primer descenso a Insuficiente",
++              descenso_sostenido = "Descenso sostenido", medio_bajo_sostenido = "Siempre en Medio-Bajo")
++  PRIO <- c(critica = "Cr\u{00ED}tica", alta = "Alta", seguimiento = "Seguimiento")
++  PELD <- c("un pelda\u{00F1}o", "dos pelda\u{00F1}os", "tres pelda\u{00F1}os")
++  detalle <- function(z) {
++    inter <- if (z$interrupcion) " con interrupci\u{00F3}n" else ""
++    baja <- function() sprintf("baja %s en %d", PELD[z$peldanos], anio)
++    if (is.na(z$alerta)) switch(z$avance,
++      salio_insuficiente = sprintf("sube a %s en %d", z$cat, anio),
++      mejor_categoria = sprintf("sube a %s, la m\u{00E1}s alta de sus %d evaluaciones", z$cat, z$ev),
++      ascenso_sostenido = if (z$subida >= 2) sprintf("sube %s en %d", PELD[z$subida], anio) else sprintf("segunda subida seguida en %d", anio),
++      alto_sostenido = sprintf("Alto en %d y en la evaluaci\u{00F3}n anterior", anio)
++    ) else switch(z$alerta,
++      seguidas = paste0(z$seg, " evaluaciones seguidas", inter, if (z$seg >= 4) ", m\u{00E1}xima gravedad"),
++      sin_categoria = sprintf("%d evaluaciones seguidas en Insuficiente%s, sin categor\u{00ED}a en %d", z$seg, inter, anio),
++      recaida = if (z$peldanos >= 2) baja() else "vuelve a Insuficiente",
++      primer_descenso = if (is.na(z$peldanos)) "Insuficiente en su primera evaluaci\u{00F3}n" else baja(),
++      descenso_sostenido = if (z$peldanos >= 2) baja() else sprintf("segunda baja seguida en %d", anio),
++      medio_bajo_sostenido = sprintf("Medio-Bajo en sus %d evaluaciones", z$ev)
++    )
++  }
++  LISTAS <- list("Costa Central" = slep$rbd[slep$nombre_slep == "Costa Central"],
++                 "Region Metropolitana" = vigente$rbd[as.character(vigente$cod_reg_rbd) == "13"])
++  filas_vistas <- 0L
++  for (l in seq_along(LISTAS)) {
++    donde <- names(LISTAS)[l]
++    al <- al_todo[al_todo$rbd %in% as.character(LISTAS[[l]]), ]
++    tarjetas <- tabla(u$listas[[l]]$tarjetas, c("n", "titulo", "texto"))
++    if (nrow(tarjetas) != length(TIPOS)) falla("%s: hay %d tarjetas y se esperaban %d.", donde, nrow(tarjetas), length(TIPOS))
++    for (i in seq_along(TIPOS)) {
++      n <- sum(al$avance %in% names(TIPOS)[i] | al$prioridad %in% names(TIPOS)[i])
++      t <- TIPOS[[i]]
++      igual(paste("Tarjeta,", donde), paste(tarjetas$n[i], tarjetas$titulo[i], tarjetas$texto[i], sep = " / "),
++            paste(miles(n), if (n == 1) t[1] else t[2], gsub("%d", anio, t[3], fixed = TRUE), sep = " / "))
++    }
++    ui_l <- tabla(u$listas[[l]]$tabla, c("rbd", "nivel", "prioridad", "tipo", "detalle", "seg", "tot"))
++    al$niv <- c(basica = "B\u{00E1}sica", media = "Media")[al$nivel]
++    al$tipo <- ifelse(is.na(al$alerta), vapply(TIPOS, `[`, "", 1)[al$avance], ALERTA[al$alerta])
++    al$prio <- ifelse(is.na(al$alerta), "Avance", PRIO[al$prioridad])
++    al$det <- vapply(seq_len(nrow(al)), \(i) detalle(al[i, ]), "")
++    debe <- paste(al$rbd, al$niv, al$prio, al$tipo, al$det, al$seg, al$tot, sep = " / ")
++    tiene <- do.call(paste, c(ui_l, sep = " / "))
++    raras <- c(setdiff(tiene, debe), setdiff(debe, tiene))
++    if (length(debe) != length(tiene) || length(raras) > 0) falla("Tabla de %s: %d filas no calzan; la primera: %s.", donde, length(raras), raras[1])
++    # El orden: avances y despues alertas por prioridad; dentro, tipo, seguidas y total.
++    z <- al[match(tiene, debe), ]
++    clave <- cbind(match(z$prio, c("Avance", PRIO)), ifelse(is.na(z$alerta), match(z$avance, names(TIPOS)), match(z$alerta, names(ALERTA))),
++                   -z$seg, -z$tot)
++    if (is.unsorted(do.call(order, as.data.frame(clave)))) falla("Tabla de %s: las filas no siguen el orden de prioridad.", donde)
++    # El CSV trae las mismas filas, en el mismo orden.
++    hoja <- strsplit(sub("^\u{FEFF}", "", unlist(u$listas[[l]]$csv)), ";", fixed = TRUE)
++    CAB <- c("rbd", "establecimiento", "comuna", "nivel", "prioridad", "avance_o_alerta", "detalle",
++             "seguidas_en_insuficiente", "total_en_insuficiente", "evaluaciones", "trayectoria")
++    niv_csv <- unname(NIVEL[z$nivel])
++    csv <- vapply(hoja[-1], \(f) paste(f[c(1, 4:10)], collapse = " / "), "")
++    if (!identical(hoja[[1]], CAB) || !identical(csv, paste(z$rbd, niv_csv, z$prio, z$tipo, z$det, z$seg, z$tot, z$ev, sep = " / "))) {
++      falla("CSV de %s: no trae las mismas filas que la tabla.", donde)
++    }
++    filas_vistas <- filas_vistas + nrow(al)
++  }
++  if (!setequal(unique(al$alerta[!is.na(al$alerta)]), names(ALERTA)) || !any(al$interrupcion)) {
++    falla("La Region Metropolitana ya no tiene todos los tipos de alerta: elige otra region para la prueba.")
++  }
++  nota <- gsub("\\s+", " ", paste(fijos, collapse = " "))
++  for (x in c("Cr\u{00ED}tica: todo establecimiento en Insuficiente en el a\u{00F1}o vigente, o sin categor\u{00ED}a despu\u{00E9}s de 4 o m\u{00E1}s evaluaciones seguidas en Insuficiente.",
++              "Alta: sin categor\u{00ED}a despu\u{00E9}s de 2 o 3 seguidas.",
++              "o siempre en Medio-Bajo (en el a\u{00F1}o vigente y en todas sus evaluaciones anteriores, si tiene 3 o m\u{00E1}s)",
++              "alcanz\u{00F3} su mejor categor\u{00ED}a (m\u{00E1}s alta que en todas sus evaluaciones anteriores, si tiene 3 o m\u{00E1}s)")) {
++    if (!grepl(x, nota, fixed = TRUE)) falla("La nota metodologica no dice: %s", x)
++  }
++
+   if (!all(chequeos)) falla("Filtro: falla «%s».", names(chequeos)[!chequeos][1])
+ 
+-  cat(sprintf("=== RESUMENES OK: %d referencias, %d comparaciones, %d resumenes por territorio y %d textos; %d comprobaciones de uso; %d provisorios marcados ===\n",
+-              nrow(ref), nrow(comp), nrow(terr), length(textos) + length(fijos), length(chequeos), nrow(prov)))
++  cat(sprintf("=== RESUMENES OK: %d referencias, %d comparaciones, %d resumenes por territorio y %d textos; %d comprobaciones de uso; %d provisorios marcados; %d filas de avances y alertas ===\n",
++              nrow(ref), nrow(comp), nrow(terr), length(textos) + length(fijos), length(chequeos), nrow(prov), filas_vistas))
+ })
