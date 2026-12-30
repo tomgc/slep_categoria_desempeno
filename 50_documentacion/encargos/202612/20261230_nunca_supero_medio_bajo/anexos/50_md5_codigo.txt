@@ -1,0 +1,7 @@
+48d0ddc5fb0c09e315f56589baaa13b6  10_utils/10_alertas.R
+e64157d215c56beae629e8c5bbf71af6  30_procesamiento/33_app.jsx
+8e669421ca310b1674fd27cb0485baa4  30_procesamiento/33_generar_html.R
+3eb28a267dc3c114a7743b4efbeb0e0a  30_procesamiento/33_motor_template.html
+6907192dd9e7fe27fd5cc497432a0314  tests/test_alertas.R
+d83d16aea513c58185705275c08afe04  tests/test_provisorios.R
+45ccd960660e1f594cc4bf1d45beccc1  tests/test_resumenes.R

@@ -1,0 +1,2 @@
+579944a4da3fd10dd2a4253ee501f1de  50_documentacion/activa/decisiones/20261230_decision_criterios_avances_y_alertas.md
+7487495e2e5e80eb5a64a04777d4f42d  50_documentacion/andamios/20261229_pendientes_sesion37.md
