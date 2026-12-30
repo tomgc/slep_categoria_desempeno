@@ -146,9 +146,13 @@ SONDA <- r"---(
         mas.click(); await espera(50);
       }
       let hoja = null;
+      // Se lee el CSV sin descargarlo: el enlace no se abre, y nada queda en Descargas.
       const crear = URL.createObjectURL;
+      const abrir = HTMLAnchorElement.prototype.click;
       URL.createObjectURL = (b) => { hoja = b; return crear.call(URL, b); };
+      HTMLAnchorElement.prototype.click = () => {};
       boton("Descargar lista (CSV)").click();
+      HTMLAnchorElement.prototype.click = abrir;
       URL.createObjectURL = crear;
       const q = (x, s) => x.querySelector(s).textContent;
       return {
