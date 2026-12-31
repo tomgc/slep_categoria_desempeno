@@ -206,30 +206,41 @@ El titular recibió comentarios negativos sobre los tamaños y los colores de la
 - **Aprobado por el titular (2026-12-30):** la forma de las franjas. La leyenda en panel lateral se descartó porque quita ancho: va arriba a la derecha, en una línea, a la izquierda de «Descargar lista (CSV)».
 - **Maquetas del código real:** las dos anteriores se reemplazaron y se suman `20261230_franjas_comparar_territorios.png` y `20261230_franjas_trayectorias.png`. La prioridad crítica usa el mismo color vino de Insuficiente. Las columnas de «Por territorio» siguen de Insuficiente a Alto: se propuso invertirlas dos veces y el titular no lo pidió.
 - **Aprobado por el titular (2026-12-30),** las cuatro pantallas, con un ajuste: el texto, la leyenda y la descarga quedan en la misma línea. Para que quepan en una sola, el texto se acortó («Mostrando las 35 filas (34 establecimientos), avances primero»).
-- **Decisión:** `activa/decisiones/20261230_decision_franjas_en_peldanos.md`. Se instala con el encargo `20261230_franjas_en_peldanos`.
+- **Decisión:** `activa/decisiones/20261230_decision_franjas_en_peldanos.md`. Se instaló con el encargo `20261230_franjas_en_peldanos`.
 
 ## #42: instalado y publicado (2026-12-31)
 
 Encargo `20261230_franjas_en_peldanos`, publicado en `8fda1ee`. Las dos páginas servidas por el sitio son iguales a las de `docs/`. Las instrucciones locales del proyecto ya describen la forma nueva.
 
-## #43: en Safari, el año 2026 se sale de su columna (2026-12-31, arreglo autorizado)
+## #43: en Safari, el año 2026 se sale de su columna (2026-12-31, resuelto y publicado)
 
 - **Qué pasa:** en iPhone, iPad y Mac con Safari, en la tabla de «Avances y alertas», la franja de 2026 sobrepasa su columna y la categoría escrita debajo queda unos 22 píxeles a la izquierda. Ocurre en las 35 filas de Costa Central. Las categorías y los colores son los correctos, y «Por territorio» y la vista de trayectorias se ven bien. En Chrome y Edge no ocurre (medido con el motor de Safari, WebKit 26.6, en tres tamaños de pantalla).
 - **Causa:** la celda calcula su ancho con las franjas encogidas y después las franjas no se encogen.
 - **Arreglo:** `20261231_arreglo_safari_franjas.patch`, sobre `8fda1ee`. Cambia los estilos de la franja en `30_procesamiento/33_motor_template.html` y suma a `tests/test_resumenes.R` una comprobación de que la última franja cabe en su columna y su texto queda alineado.
 - **Probado en una copia:** 35 de 35 filas alineadas en Safari y en Chrome, en las tres pantallas; las doce pruebas del proyecto en verde; los diez bloques de datos de la página iguales; y la prueba nueva rechaza el defecto.
 - **Autorizado por el titular (2026-12-31):** instalarlo y publicarlo, junto con lo ordenado en el repaso.
+- **Publicado (2026-12-31):** `3ab5120` (código y prueba), `beafd53` (página) y `d57ef8b` (documentos del repaso). La página servida por el sitio es igual a `docs/index.html` (`fcabbf460ba790a72547cc42d61c6548`), y con el motor de Safari las 35 filas quedan alineadas en las tres pantallas.
+- **Medido en las 16 regiones (2026-12-31):** con el motor de Safari, todas las trayectorias de «Avances y alertas» (los dos niveles) y de «Por territorio» (Básica) quedan en su columna y alineadas: 8.918 medidas en cada pantalla, de 390, 1.000 y 1.440 píxeles.
+- **Productos hermanos:** ninguno tiene este defecto. Las tablas de «Avances y alertas» publicadas por `slep_idps` y `slep_simce_adecuado` miden lo mismo con el motor de Safari que con Chrome, a 390 y 1.440 píxeles.
 
 ## #44: en un teléfono, el selector de año de trayectorias se sale de la pantalla (2026-12-31, abierto)
 
-La página de trayectorias mide 489 píxeles de ancho en una pantalla de 390, y hay que desplazarla hacia el lado para llegar a 2026. En la página principal son 8 píxeles. Es anterior a #42: ya ocurría en las versiones previas. Criterio de éxito: ninguna de las dos páginas se desplaza hacia el lado a 390 píxeles.
+La página de trayectorias mide 489 píxeles de ancho en una pantalla de 390, y hay que desplazarla hacia el lado para llegar a 2026: el botón termina en el píxel 486, igual con el motor de Safari y con Chrome. En la página principal son 8 píxeles. Es anterior a #42: ya ocurría en las versiones previas. Criterio de éxito: ninguna de las dos páginas se desplaza hacia el lado a 390 píxeles.
+
+## #45: en «Comparar territorios», los filtros quedan pegados al recuadro vacío (2026-12-31, abierto)
+
+Mientras no hay territorios elegidos, los botones de dependencia tocan el borde del recuadro que invita a agregarlos: 0 píxeles de separación. Es anterior a #42. Criterio de éxito: la misma separación que tiene el resto de las secciones. Se puede resolver junto con #44.
+
+## #46: traer la versión nueva de la función común de nombres (2026-12-31, abierto)
+
+El kit la cambió el mismo día (PK-81, aprobado por el titular): separa el punto pegado a la palabra siguiente («Liceo Nuestra Sra.de La Paz» pasa a «Liceo Nuestra Sra. de la Paz»). Con la versión nueva cambian 153 de 10.945 nombres, 83 de ellos de establecimientos con categoría y 6 de las cuatro comunas de Costa Central, sin que cambie ninguna cifra; `tests/test_nombres.R` pasa (medido en una copia). Hay que copiar `10_utils/10_nombres_canonico.R` y `10_utils/10_reglas_nombres.yml` desde `compartido/datos/` del kit y regenerar el motor. Criterio de éxito: las dos copias iguales a las del kit y las doce pruebas en verde.
 
 ## Repaso del 2026-12-31: pendientes heredados que se cierran y los que se precisan
 
 | # | Estado | Medición |
 |---|---|---|
 | 12 | Cerrado en este repositorio | `10_utils/10_locale.R` es igual a la plantilla del kit |
-| 30 | Cerrado: los nombres salen de la función común, que incluye las reglas de la ficha (#39) | la copia del repositorio es igual a la del kit; lo que la función no resuelve está en el tablero, a cargo del kit |
+| 30 | Cerrado: los nombres salen de la función común, que incluye las reglas de la ficha (#39) | la copia del repositorio era igual a la del kit al medirla; el kit la cambió después, el mismo día (#46) |
 | 32 | Cerrado: los dos productos hermanos adoptaron «Avances y alertas» y están publicados | tablero común, pregunta 5 y D-C4 |
 | 16 | Se precisa: `CLAUDE.md` está ignorado por git (`.gitignore`, línea 132), aunque D-S33-5 y la POLITICA piden versionarlo. Por eso el encargo de #42 no lo encontró | `git check-ignore -v CLAUDE.md` |
 

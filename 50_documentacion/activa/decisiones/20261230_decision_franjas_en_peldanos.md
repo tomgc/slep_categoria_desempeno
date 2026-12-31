@@ -1,6 +1,6 @@
 # Decisión: franjas en peldaños y colores de las categorías
 
-**Fecha:** 2026-12-30. **Sesión:** 37. **Tipo:** presentación y accesibilidad. **Estado:** vigente; pantallas aprobadas por el titular (pendiente #42). Se instaló con el encargo `20261230_franjas_en_peldanos` y está publicada en `8fda1ee`.
+**Fecha:** 2026-12-30. **Sesión:** 37. **Tipo:** presentación y accesibilidad. **Estado:** vigente; pantallas aprobadas por el titular (pendiente #42). Se instaló con el encargo `20261230_franjas_en_peldanos` y está publicada en `8fda1ee`; el ajuste para Safari (pendiente #43), en `beafd53`.
 
 ## Contexto
 
@@ -37,7 +37,7 @@ En la página de trayectorias la leyenda sigue de Insuficiente a Alto, porque as
 - `30_procesamiento/33_generar_html.R` (`CAT_COLORS`), que viaja al motor en `meta.cat_colors`.
 - `30_procesamiento/33_app.jsx` (`Trayectoria`, `CategoriasLeyenda`) y `30_procesamiento/33_motor_template.html`.
 - `30_procesamiento/35_trayectorias_template.html`, con los mismos cuatro.
-- `tests/test_resumenes.R`, parte 8: compara cada franja con las bases y mide lo que se ve: la posición de los peldaños, el orden de la leyenda, la línea de los textos, los anchos y los contrastes.
+- `tests/test_resumenes.R`, parte 8: compara cada franja con las bases y mide lo que se ve: la posición de los peldaños, el orden de la leyenda, la línea de los textos, los anchos, los contrastes y que la última franja quepa en su columna. Usa Chrome o Edge: un cambio de presentación se mira también con el motor de Safari antes de publicarlo.
 
 Pantallas: `andamios/20261230_franjas_*.png`. Opciones comparadas: `andamios/20261230_opciones_trayectoria.png`.
 
