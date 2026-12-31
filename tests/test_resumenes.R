@@ -28,7 +28,7 @@
 #   8. Las franjas en peldanios (#42), en las mismas dos tablas y en las tarjetas
 #      de la Region de Valparaiso: cada anio llena un solo peldanio, el de su
 #      categoria en el parquet y con su color; el anio vigente es el mas ancho,
-#      sin llegar a una vez y media, y lleva su categoria escrita; un anio sin
+#      (44 y 34 pixeles), y lleva su categoria escrita bajo su franja; un anio sin
 #      categoria no llena ninguno; y caben enteras en una tarjeta angosta. La
 #      leyenda va de Alto a Insuficiente, a la izquierda de la descarga, y el
 #      estado, la leyenda y la descarga comparten linea de texto. Los colores llegan a 3:1 como marca y las cabeceras a
@@ -170,6 +170,15 @@ SONDA <- r"---(
       if (!an.every((y) => { const p = Array.from(y.querySelectorAll(".traj-paso")).map(caja);
         return p.length === 0 || (crece(p.map((x) => x.top)) && parejo(p.map((x) => x.height)) && p[0].height > 4); })) return "los peldanios no van de arriba abajo con el mismo alto";
       if (cat && !(caja(cat).height > 8 && caja(cat).top > caja(vig[0]).bottom - 1 && getComputedStyle(cat).visibility === "visible")) return "no se ve la categoria vigente bajo su franja";
+      const marco = t.closest("td") || t.closest(".ee-row");
+      const fin = caja(an[an.length - 1]).right;
+      if (fin > caja(marco).right - 8) return "la ultima franja se sale de su columna";
+      if (cat) {
+        const texto = document.createRange();
+        texto.selectNodeContents(cat);
+        const x = texto.getBoundingClientRect();
+        if (an.length > 2 && Math.abs(x.right - fin) > 1) return "la categoria vigente no queda alineada con su franja";
+      }
       if (!an.every((y) => (Number(getComputedStyle(y.querySelector(".traj-year-lbl")).fontWeight) >= 700) === y.classList.contains("is-vigente"))) return "la negrita no marca el anio vigente";
       return "";
     };
@@ -807,7 +816,7 @@ local({
         falla("Franjas de %s: el nombre de un anio no dice su categoria (%s).", quien, paste(v[, 6], collapse = " / "))
       }
       ancho <- as.numeric(v[, 5]); es <- e$anio == anio
-      if (any(es) && any(!es) && (any(ancho[!es] >= ancho[es]) || ancho[es] > 1.5 * min(ancho) || length(unique(ancho[!es])) > 1)) {
+      if (!identical(ancho, ifelse(es, 44, 34))) {
         falla("Franjas de %s: los anchos son %s.", quien, paste(ancho, collapse = ", "))
       }
       igual(paste("Categoria vigente de", quien), fr$vigente[i],
