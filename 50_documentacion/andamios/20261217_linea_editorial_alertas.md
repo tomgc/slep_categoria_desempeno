@@ -13,6 +13,8 @@ Aprobada por el titular el 2026-12-17 en la sesión 36 de `slep_categoria_desemp
 6. Cada producto define sus propios criterios de alerta, pero los presenta con la misma estructura y el mismo lenguaje.
 7. Ningún texto de un producto dice «peor situación» (decisión del titular, 2026-12-18, sesión 37 de `slep_simce_adecuado`). La cifra principal describe el criterio («N establecimientos con …») en lenguaje de apoyo. En este documento, «peor situación» queda solo como nombre interno del concepto.
 
+**Nota del 2026-12-30:** los criterios de avances y de prioridad de Categoría cambiaron; rigen los de `activa/decisiones/20261230_decision_criterios_avances_y_alertas.md`. Lo que sigue describe la versión del 2026-12-17.
+
 ## Diseño aprobado en Categoría de Desempeño (2026-12-17)
 Lienzo de referencia: el lienzo aprobado por el titular (propuesta 2, aprobada por el titular).
 - La pestaña se llama «Avances y alertas». Lo positivo se llama «avances» y lo negativo «alertas», para que no se hable de «alertas positivas».

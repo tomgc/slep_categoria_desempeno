@@ -1,6 +1,6 @@
 # Decisión: los nombres de establecimientos usan la función de la ficha
 
-**Fecha:** 2026-12-30. **Sesión:** 37. **Tipo:** datos de referencia. **Estado:** vigente; pedida por el titular (pendiente #39). Se instala con el encargo `20261230_criterios_y_nombres`. Reemplaza el punto 3 de `20261210_decision_nombres_canonicos.md` y precisa el punto 2.
+**Fecha:** 2026-12-30. **Sesión:** 37. **Tipo:** datos de referencia. **Estado:** vigente; pedida por el titular (pendiente #39). Se instaló con el encargo `20261230_criterios_y_nombres` y está publicada en `6c97bff`. Reemplaza el punto 3 de `20261210_decision_nombres_canonicos.md` y precisa el punto 2.
 
 ## Contexto
 

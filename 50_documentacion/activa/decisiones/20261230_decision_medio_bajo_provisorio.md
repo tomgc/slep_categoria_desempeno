@@ -1,6 +1,6 @@
 # Decisión: «Medio-Bajo provisorio» cuenta como Medio-Bajo, pero no como evaluación
 
-**Fecha:** 2026-12-30. **Sesión:** 37. **Tipo:** metodológica. **Estado:** vigente; aprobada por el titular (pendiente #36). Se instala con el encargo `20261230_medio_bajo_provisorio`.
+**Fecha:** 2026-12-30. **Sesión:** 37. **Tipo:** metodológica. **Estado:** vigente; aprobada por el titular (pendiente #36). Se instaló con el encargo `20261230_medio_bajo_provisorio` y está publicada en `c42f106`.
 
 ## Contexto
 

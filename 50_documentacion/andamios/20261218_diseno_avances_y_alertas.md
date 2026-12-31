@@ -4,6 +4,11 @@
 
 Aprobado por el titular el 2026-12-17 y el 2026-12-18 en la sesión 36 de `slep_categoria_desempeno`, que es la implementación de referencia: encargo `20261217_avances_y_alertas`, decisión `50_documentacion/activa/decisiones/20261217_decision_avances_y_alertas.md`, `30_procesamiento/33_app.jsx` (función `AlertasSheet`) y los estilos `.alertas-*` de `30_procesamiento/33_motor_template.html`. Rige para `slep_idps` y `slep_simce_adecuado`, junto con `linea_editorial_alertas.md` (principios) y, en idps, `propuesta_alertas_idps.md` (criterios propios). Cada producto conserva sus criterios de alerta; lo común es la estructura, el lenguaje y la forma.
 
+**Cambios en Categoría (titular, 2026-12-30; no obligan a los otros dos).**
+- Criterios: todo establecimiento en Insuficiente está en prioridad crítica; los avances son cuatro tarjetas en una fila, con «Alcanzó su mejor categoría»; las alertas llevan su propia línea de cautela, y «Nunca ha superado Medio-Bajo» está en seguimiento (`activa/decisiones/20261230_decision_criterios_avances_y_alertas.md`).
+- Forma (publicada en `8fda1ee`): la columna de trayectoria muestra franjas en peldaños, con Alto arriba y los colores `#0B3F6E`, `#4A90C8`, `#CC6B2C` y `#8E1B3F` de Alto a Insuficiente; la prioridad crítica usa ese mismo color vino; la leyenda va de mejor a peor categoría, a la izquierda de «Descargar lista (CSV)» y en la misma línea que el estado, cuyo texto es «Mostrando las N filas (M establecimientos), avances primero» (`activa/decisiones/20261230_decision_franjas_en_peldanos.md`).
+- La cautela de la sección 4 sobre cuatro Insuficiente seguidos ya no rige: la reemplazó la Resolución Exenta 2089 (`activa/50_metodologia_categoria_desempeno.md`, sección 11).
+
 ## 1. Lugar en el motor
 - Pestaña de la vista con el nombre «Avances y alertas» (no «alertas positivas»).
 - Vista, Territorio y Nivel van en una sola franja horizontal. El selector de nivel usa etiquetas cortas en todas las vistas («Básica | Media»), y en esta pestaña suma «Todos», que solo existe aquí y es la opción por defecto.

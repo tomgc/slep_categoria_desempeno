@@ -1,6 +1,6 @@
 # Decisión: criterios de los avances y de las alertas
 
-**Fecha:** 2026-12-30. **Sesión:** 37. **Tipo:** metodológica y de producto. **Estado:** vigente; aprobada por el titular (pendiente #38). Se instaló con el encargo `20261230_criterios_y_nombres`. El mismo día, el titular cambió «siempre en Medio-Bajo» por «nunca ha superado Medio-Bajo» (pendiente #40); se instala con el encargo `20261230_nunca_supero_medio_bajo`. Reemplaza el punto 2 (avances) y el punto 3 (prioridad) de `20261217_decision_avances_y_alertas.md`.
+**Fecha:** 2026-12-30. **Sesión:** 37. **Tipo:** metodológica y de producto. **Estado:** vigente; aprobada por el titular (pendiente #38). Se instaló con el encargo `20261230_criterios_y_nombres` (publicada en `6c97bff`). El mismo día, el titular cambió «siempre en Medio-Bajo» por «nunca ha superado Medio-Bajo» (pendiente #40); se instaló con el encargo `20261230_nunca_supero_medio_bajo` (publicada en `f566d6f`). Reemplaza el punto 2 (avances) y el punto 3 (prioridad) de `20261217_decision_avances_y_alertas.md`.
 
 ## Contexto
 

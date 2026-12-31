@@ -1,0 +1,65 @@
+diff --git a/30_procesamiento/33_motor_template.html b/30_procesamiento/33_motor_template.html
+index a217bfb..621714e 100644
+--- a/30_procesamiento/33_motor_template.html
++++ b/30_procesamiento/33_motor_template.html
+@@ -564,8 +564,8 @@ code {
+ }
+ .traj-caja { display: inline-flex; flex-direction: column; vertical-align: top; max-width: 100%; }
+ .traj-anios { display: flex; gap: 5px; align-items: flex-end; }
+-.traj-year { display: flex; flex-direction: column; align-items: center; gap: 5px; flex: 0 1 34px; min-width: 0; } /* en una tarjeta angosta se achican todos por igual */
+-.traj-year.is-vigente { flex-basis: 44px; }
++.traj-year { display: flex; flex-direction: column; align-items: center; gap: 5px; width: 34px; flex: 0 1 auto; min-width: 0; } /* en una tarjeta angosta se achican todos por igual */
++.traj-year.is-vigente { width: 44px; }
+ .traj-year.is-salto { margin-left: 7px; } /* entre los dos hubo años sin categorización */
+ .traj-year.is-vacio { visibility: hidden; } /* año sin registro: conserva su columna */
+ .traj-year-lbl { font-size: var(--fs-overline); line-height: 1.2; font-weight: var(--fw-regular); color: var(--fg-3); font-variant-numeric: tabular-nums; }
+@@ -1032,7 +1032,10 @@ code {
+ .alertas-tag.is-seguimiento { background: #F4E9CC; color: #2E2230; }
+ .alertas-tag.is-avance { background: var(--paper); color: #00314F; box-shadow: inset 0 0 0 1px var(--ocean); }
+ .alertas-tabla .traj { width: auto; margin-top: 0; padding-top: 0; border-top: none; }
+-.alertas-tabla .traj-year { flex-shrink: 0; } /* la tabla se desplaza: sus franjas no se achican */
++/* La tabla se desplaza: sus franjas no se achican. Sin el tope de ancho, la celda mide
++   lo mismo en Safari, donde el año vigente se salía de su columna. */
++.alertas-tabla .traj-caja { max-width: none; }
++.alertas-tabla .traj-year { flex-shrink: 0; }
+ .alertas-notas { display: flex; flex-direction: column; gap: 10px; font-size: var(--fs-overline); line-height: 1.5; color: var(--fg-3); }
+ .alertas-notas p { margin: 0; }
+ .alertas-sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+diff --git a/tests/test_resumenes.R b/tests/test_resumenes.R
+index b221078..77bc946 100644
+--- a/tests/test_resumenes.R
++++ b/tests/test_resumenes.R
+@@ -28,7 +28,7 @@
+ #   8. Las franjas en peldanios (#42), en las mismas dos tablas y en las tarjetas
+ #      de la Region de Valparaiso: cada anio llena un solo peldanio, el de su
+ #      categoria en el parquet y con su color; el anio vigente es el mas ancho,
+-#      sin llegar a una vez y media, y lleva su categoria escrita; un anio sin
++#      (44 y 34 pixeles), y lleva su categoria escrita bajo su franja; un anio sin
+ #      categoria no llena ninguno; y caben enteras en una tarjeta angosta. La
+ #      leyenda va de Alto a Insuficiente, a la izquierda de la descarga, y el
+ #      estado, la leyenda y la descarga comparten linea de texto. Los colores llegan a 3:1 como marca y las cabeceras a
+@@ -170,6 +170,15 @@ SONDA <- r"---(
+       if (!an.every((y) => { const p = Array.from(y.querySelectorAll(".traj-paso")).map(caja);
+         return p.length === 0 || (crece(p.map((x) => x.top)) && parejo(p.map((x) => x.height)) && p[0].height > 4); })) return "los peldanios no van de arriba abajo con el mismo alto";
+       if (cat && !(caja(cat).height > 8 && caja(cat).top > caja(vig[0]).bottom - 1 && getComputedStyle(cat).visibility === "visible")) return "no se ve la categoria vigente bajo su franja";
++      const marco = t.closest("td") || t.closest(".ee-row");
++      const fin = caja(an[an.length - 1]).right;
++      if (fin > caja(marco).right - 8) return "la ultima franja se sale de su columna";
++      if (cat) {
++        const texto = document.createRange();
++        texto.selectNodeContents(cat);
++        const x = texto.getBoundingClientRect();
++        if (an.length > 2 && Math.abs(x.right - fin) > 1) return "la categoria vigente no queda alineada con su franja";
++      }
+       if (!an.every((y) => (Number(getComputedStyle(y.querySelector(".traj-year-lbl")).fontWeight) >= 700) === y.classList.contains("is-vigente"))) return "la negrita no marca el anio vigente";
+       return "";
+     };
+@@ -807,7 +816,7 @@ local({
+         falla("Franjas de %s: el nombre de un anio no dice su categoria (%s).", quien, paste(v[, 6], collapse = " / "))
+       }
+       ancho <- as.numeric(v[, 5]); es <- e$anio == anio
+-      if (any(es) && any(!es) && (any(ancho[!es] >= ancho[es]) || ancho[es] > 1.5 * min(ancho) || length(unique(ancho[!es])) > 1)) {
++      if (!identical(ancho, ifelse(es, 44, 34))) {
+         falla("Franjas de %s: los anchos son %s.", quien, paste(ancho, collapse = ", "))
+       }
+       igual(paste("Categoria vigente de", quien), fr$vigente[i],

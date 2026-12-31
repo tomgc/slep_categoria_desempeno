@@ -4,8 +4,8 @@ Registrados el 2026-12-29, al abrir la sesión, y actualizados el mismo día con
 
 | # | Descripción | Tipo | Estado en la sesión 37 | Criterio de éxito sugerido |
 |---|---|---|---|---|
-| 34 | **Cinco comunas postergadas que el motor muestra con traspaso 2027.** Mejillones, Sierra Gorda, Rengo, Ñuñoa y Peñaflor siguen municipales en 2027, y el motor asigna sus 65 establecimientos a cuatro SLEP con la etiqueta «Traspaso 2027». | Corrección de datos | Aprobado por el titular; en el encargo | Los 65 establecimientos fuera del catálogo de SLEP y dentro del referente municipal; 9 SLEP con traspaso 2027 y 43 comunas; categoría de cada establecimiento sin cambio; el paso 30 avisa si la planilla ya trae la corrección |
-| 35 | **SLEP con traspaso en julio cuando llegue el directorio 2027.** El paso 30 exige `COD_DEPE` 6 a toda comuna con año hasta el del directorio. Si el directorio 2027 (30 de abril) trae todavía como municipales a los de julio (del Litoral, Los Cerezos y Los Copihues, 285 establecimientos), desaparecerían del motor. Corrección a lo escrito al abrir: no es seguro que los traiga así, porque en el directorio 2025 los de julio de 2025 (Costa Central y Elqui, 150 establecimientos) ya figuran con `COD_DEPE` 6. | Corrección preventiva | En el encargo: una comuna con traspaso posterior al mes de corte, en el año del directorio, entra con la dependencia que el directorio le dé | Los tres SLEP siguen en el motor en los dos casos (`tests/test_postergaciones.R`, caso 5) |
+| 34 | **Cinco comunas postergadas que el motor muestra con traspaso 2027.** Mejillones, Sierra Gorda, Rengo, Ñuñoa y Peñaflor siguen municipales en 2027, y el motor asigna sus 65 establecimientos a cuatro SLEP con la etiqueta «Traspaso 2027». | Corrección de datos | Instalado con `20261229_base_nacional_y_postergaciones` y publicado en `204f062` | Los 65 establecimientos fuera del catálogo de SLEP y dentro del referente municipal; 9 SLEP con traspaso 2027 y 43 comunas; categoría de cada establecimiento sin cambio; el paso 30 avisa si la planilla ya trae la corrección |
+| 35 | **SLEP con traspaso en julio cuando llegue el directorio 2027.** El paso 30 exige `COD_DEPE` 6 a toda comuna con año hasta el del directorio. Si el directorio 2027 (30 de abril) trae todavía como municipales a los de julio (del Litoral, Los Cerezos y Los Copihues, 285 establecimientos), desaparecerían del motor. Corrección a lo escrito al abrir: no es seguro que los traiga así, porque en el directorio 2025 los de julio de 2025 (Costa Central y Elqui, 150 establecimientos) ya figuran con `COD_DEPE` 6. | Corrección preventiva | Instalado con el mismo encargo y publicado en `204f062`: una comuna con traspaso posterior al mes de corte, en el año del directorio, entra con la dependencia que el directorio le dé | Los tres SLEP siguen en el motor en los dos casos (`tests/test_postergaciones.R`, caso 5) |
 | 29 | **`ANIO_EN_CURSO` en enero de 2027.** Resuelto el 2026-12-30 por decisión del titular, común a los tres productos: la constante pasa a 2027 y la ventana llega hasta el año en curso. Los 12 SLEP con año 2028 en la planilla no se muestran hasta que la constante pase a 2028. | Decisión del titular | Resuelto: `50_documentacion/activa/decisiones/20261230_decision_anio_en_curso_2027.md` | El catálogo no cambia (`2992 07719a36f9949145de8631d4b5ddd2dd`) y `tests/test_postergaciones.R` en verde |
 
 ## #34: qué está bien y qué no
@@ -66,7 +66,7 @@ Los tres productos se publican cuando los tres dan la misma lista de SLEP, comun
 | `slep_idps` | la esperada | sí | 2026-12-30, `sleps_chile.parquet` de `016905f`; el archivo común entró en `dcde7c1` |
 | `slep_simce_adecuado` | la anterior (3.057 establecimientos) | no | 2026-12-30, después de su encargo `20261229_directorio_canonico` (`3263107`), que no toca las postergaciones |
 
-Desde el 2026-12-30 el estado de los tres se lleva en el tablero común (`20261230_coordinacion_productos_simce.md`).
+Esta tabla es la foto de ese momento: después los tres dieron la lista esperada y se publicaron. Desde el 2026-12-30 el estado se lleva en el tablero común (`20261230_coordinacion_productos_simce.md`).
 
 **Pendiente nuevo, del kit:** un solo archivo de correcciones de traspaso en el repositorio común de bases, para los tres productos. Criterio de éxito: los tres lo leen de ahí, retiran su copia y dan la misma lista.
 
@@ -125,7 +125,7 @@ Fuentes, leídas el 2026-12-30:
 - Decidido: comparar con todas las dependencias por defecto, con un filtro a la vista (`activa/decisiones/20261230_decision_comparacion_todas_dependencias.md`). Reemplaza las reglas de la maqueta anterior.
 - La metodología quedó en `activa/50_metodologia_categoria_desempeno.md` y la investigación en `activa/50_corpus_evidencia_categoria_desempeno.md`.
 - Maqueta aprobada por el titular el 2026-12-30 (`20261230_maqueta_filtro_dependencias.png`). Se instala con un encargo con el filtro, el párrafo de comparación, el texto legal corregido (MT-11 y MT-12), las pruebas y la publicación.
-- Textos revisados contra MT-01 a MT-14: dos arreglos más en las notas metodológicas, uno en la suite y uno en la reseña (tabla de la sección 11 de la metodología). Queda por decidir la MT-07.
+- Textos revisados contra MT-01 a MT-14: dos arreglos más en las notas metodológicas, uno en la suite y uno en la reseña (tabla de la sección 11 de la metodología). La MT-07 se resolvió con #36.
 
 ### Ajustes pedidos por el titular sobre la maqueta (2026-12-30)
 
@@ -207,3 +207,33 @@ El titular recibió comentarios negativos sobre los tamaños y los colores de la
 - **Maquetas del código real:** las dos anteriores se reemplazaron y se suman `20261230_franjas_comparar_territorios.png` y `20261230_franjas_trayectorias.png`. La prioridad crítica usa el mismo color vino de Insuficiente. Las columnas de «Por territorio» siguen de Insuficiente a Alto: se propuso invertirlas dos veces y el titular no lo pidió.
 - **Aprobado por el titular (2026-12-30),** las cuatro pantallas, con un ajuste: el texto, la leyenda y la descarga quedan en la misma línea. Para que quepan en una sola, el texto se acortó («Mostrando las 35 filas (34 establecimientos), avances primero»).
 - **Decisión:** `activa/decisiones/20261230_decision_franjas_en_peldanos.md`. Se instala con el encargo `20261230_franjas_en_peldanos`.
+
+## #42: instalado y publicado (2026-12-31)
+
+Encargo `20261230_franjas_en_peldanos`, publicado en `8fda1ee`. Las dos páginas servidas por el sitio son iguales a las de `docs/`. Las instrucciones locales del proyecto ya describen la forma nueva.
+
+## #43: en Safari, el año 2026 se sale de su columna (2026-12-31, arreglo autorizado)
+
+- **Qué pasa:** en iPhone, iPad y Mac con Safari, en la tabla de «Avances y alertas», la franja de 2026 sobrepasa su columna y la categoría escrita debajo queda unos 22 píxeles a la izquierda. Ocurre en las 35 filas de Costa Central. Las categorías y los colores son los correctos, y «Por territorio» y la vista de trayectorias se ven bien. En Chrome y Edge no ocurre (medido con el motor de Safari, WebKit 26.6, en tres tamaños de pantalla).
+- **Causa:** la celda calcula su ancho con las franjas encogidas y después las franjas no se encogen.
+- **Arreglo:** `20261231_arreglo_safari_franjas.patch`, sobre `8fda1ee`. Cambia los estilos de la franja en `30_procesamiento/33_motor_template.html` y suma a `tests/test_resumenes.R` una comprobación de que la última franja cabe en su columna y su texto queda alineado.
+- **Probado en una copia:** 35 de 35 filas alineadas en Safari y en Chrome, en las tres pantallas; las doce pruebas del proyecto en verde; los diez bloques de datos de la página iguales; y la prueba nueva rechaza el defecto.
+- **Autorizado por el titular (2026-12-31):** instalarlo y publicarlo, junto con lo ordenado en el repaso.
+
+## #44: en un teléfono, el selector de año de trayectorias se sale de la pantalla (2026-12-31, abierto)
+
+La página de trayectorias mide 489 píxeles de ancho en una pantalla de 390, y hay que desplazarla hacia el lado para llegar a 2026. En la página principal son 8 píxeles. Es anterior a #42: ya ocurría en las versiones previas. Criterio de éxito: ninguna de las dos páginas se desplaza hacia el lado a 390 píxeles.
+
+## Repaso del 2026-12-31: pendientes heredados que se cierran y los que se precisan
+
+| # | Estado | Medición |
+|---|---|---|
+| 12 | Cerrado en este repositorio | `10_utils/10_locale.R` es igual a la plantilla del kit |
+| 30 | Cerrado: los nombres salen de la función común, que incluye las reglas de la ficha (#39) | la copia del repositorio es igual a la del kit; lo que la función no resuelve está en el tablero, a cargo del kit |
+| 32 | Cerrado: los dos productos hermanos adoptaron «Avances y alertas» y están publicados | tablero común, pregunta 5 y D-C4 |
+| 16 | Se precisa: `CLAUDE.md` está ignorado por git (`.gitignore`, línea 132), aunque D-S33-5 y la POLITICA piden versionarlo. Por eso el encargo de #42 no lo encontró | `git check-ignore -v CLAUDE.md` |
+
+- La duda heredada del v36 sobre la segunda señal en Safari queda sin objeto: esa forma ya no existe. La reemplaza #43.
+- **Censo de estructura:** un solo desvío, `50_documentacion/decisiones/50_equivalencia_firma.txt`, que dejó la limpieza de la historia hecha por el kit. Queda en la tabla de excepciones.
+- **Nombre en regla:** la investigación previa pasó a llamarse `20260701_investigacion_previa_categoria.md`. Los escaneos de `estructura/` y tres traspasos archivados conservan el nombre anterior.
+- **Para el kit:** el bloque generado del `README.md` cita `gobernanza/portabilidad_os/protocolo_portabilidad_cross_os.md`, que hoy está en `gobernanza/protocolo_portabilidad_cross_os.md`.

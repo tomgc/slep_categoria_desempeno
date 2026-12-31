@@ -329,7 +329,7 @@ Leídas el 2026-12-30. El md5 permite saber si la Agencia reemplaza un archivo. 
 | Pérdida del reconocimiento | «cuatro años», «quinta» o «sexta» según la fuente | el procedimiento completo de 9.3 |
 | Insuficiente en básica en 2019 | 345 en la investigación previa del proyecto; 343 en la Agencia | 343 |
 
-La investigación previa del proyecto (`andamios/compass_artifact_wf-8008ae65-…_text_markdown.md`) queda reemplazada por este documento. No se usa como fuente: recomendaba segmentar por GSE y ponderar por matrícula, dos cosas que el proyecto descartó.
+La investigación previa del proyecto (`andamios/20260701_investigacion_previa_categoria.md`) queda reemplazada por este documento. No se usa como fuente: recomendaba segmentar por GSE y ponderar por matrícula, dos cosas que el proyecto descartó.
 
 ## 13. Lo que no se sabe
 

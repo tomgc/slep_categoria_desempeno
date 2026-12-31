@@ -1,6 +1,6 @@
 # Decisión: franjas en peldaños y colores de las categorías
 
-**Fecha:** 2026-12-30. **Sesión:** 37. **Tipo:** presentación y accesibilidad. **Estado:** vigente; pantallas aprobadas por el titular (pendiente #42). Se instala con el encargo `20261230_franjas_en_peldanos`.
+**Fecha:** 2026-12-30. **Sesión:** 37. **Tipo:** presentación y accesibilidad. **Estado:** vigente; pantallas aprobadas por el titular (pendiente #42). Se instaló con el encargo `20261230_franjas_en_peldanos` y está publicada en `8fda1ee`.
 
 ## Contexto
 

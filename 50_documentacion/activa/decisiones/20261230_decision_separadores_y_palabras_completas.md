@@ -1,6 +1,6 @@
 # Decisión: separadores y palabras completas en todo el motor
 
-**Fecha:** 2026-12-30. **Sesión:** 37. **Tipo:** presentación. **Estado:** vigente; maqueta aprobada por el titular (pendiente #31). Se instala con el encargo `20261230_separadores`.
+**Fecha:** 2026-12-30. **Sesión:** 37. **Tipo:** presentación. **Estado:** vigente; maqueta aprobada por el titular (pendiente #31). Se instaló con el encargo `20261230_separadores` y está publicada en `f34b9dd`.
 
 ## Contexto
 

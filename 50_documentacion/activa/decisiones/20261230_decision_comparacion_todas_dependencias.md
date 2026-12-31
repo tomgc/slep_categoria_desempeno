@@ -1,6 +1,6 @@
 # Decisión: la comparación parte con todas las dependencias, y quien lee puede quitarlas
 
-**Fecha:** 2026-12-30. **Sesión:** 37. **Tipo:** metodológica y de diseño. **Estado:** vigente; aprobada por el titular, con su maqueta. Se instala con el encargo `20261230_comparacion_y_resumenes`.
+**Fecha:** 2026-12-30. **Sesión:** 37. **Tipo:** metodológica y de diseño. **Estado:** vigente; aprobada por el titular, con su maqueta. Se instaló con el encargo `20261230_comparacion_y_resumenes` y está publicada en `632de6b`.
 
 ## Contexto
 
