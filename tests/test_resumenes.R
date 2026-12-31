@@ -25,6 +25,14 @@
 #      en la Region Metropolitana, que tiene todos los tipos: la cifra y el texto
 #      de cada tarjeta, y la prioridad, el tipo, el detalle y el orden de cada
 #      fila. Tambien los umbrales que dice la nota metodologica.
+#   8. Las franjas en peldanios (#42), en las mismas dos tablas y en las tarjetas
+#      de la Region de Valparaiso: cada anio llena un solo peldanio, el de su
+#      categoria en el parquet y con su color; el anio vigente es el mas ancho,
+#      sin llegar a una vez y media, y lleva su categoria escrita; un anio sin
+#      categoria no llena ninguno; y caben enteras en una tarjeta angosta. La
+#      leyenda va de Alto a Insuficiente, a la izquierda de la descarga, y el
+#      estado, la leyenda y la descarga comparten linea de texto. Los colores llegan a 3:1 como marca y las cabeceras a
+#      4,5:1 con texto blanco; trayectorias.html usa los mismos cuatro.
 # Insumos : docs/index.html, 40_salidas/intermedios/ y 20_insumos/.
 # Salidas : ninguna (la copia de la pagina y el perfil van al temporal de R).
 # Uso     : Rscript --no-init-file tests/test_resumenes.R [<html>]
@@ -71,6 +79,7 @@ SONDA <- r"---(
     for (let i = 0; i < 400 && !document.querySelector(".controls-bar"); i++) await espera(50);
     if (typeof CatData === "undefined" || !CatData.getReferencia || typeof resumenTerritorio === "undefined")
       return salir({ error: "la pagina no trae la comparacion por dependencia" });
+    if (typeof CategoriasLeyenda === "undefined") return salir({ error: "la pagina no trae las franjas en peldanios" });
     const anio = CatData.ANIO_VIGENTE;
     const niveles = ["basica", "media"];
     const deps = ["1", "2", "3", "4", "5"];
@@ -132,6 +141,49 @@ SONDA <- r"---(
       });
     });
 
+    // Las franjas de cada establecimiento tal como se ven: por anio, los peldanios llenos.
+    const VACIO = "rgb(241, 235, 220)";
+    const fondo = (x) => getComputedStyle(x).backgroundColor;
+    const franjas = (filas, clave) => filas.map((f) => {
+      const t = f.querySelector(".traj");
+      return clave(f).concat([
+        Array.from(t.querySelectorAll(".traj-year:not(.is-vacio)")).map((y) => {
+          const b = y.querySelector(".traj-bar");
+          const p = Array.from(b.children);
+          const llenos = p.map((x, i) => [i + 1, fondo(x)]).filter((x) => x[1] !== VACIO);
+          return [y.querySelector(".traj-year-lbl").textContent, b.classList.contains("is-si") ? "si" : String(p.length),
+            llenos.map((x) => x[0]).join("+"), llenos.map((x) => x[1]).join("+"), Math.round(b.getBoundingClientRect().width),
+            y.getAttribute("aria-label") || b.getAttribute("aria-label")].join("|");
+        }).join(";"),
+        (t.querySelector(".traj-cat") || {}).textContent || "", mal(t)]);
+    });
+    // Lo que se ve, y no lo que dice el codigo: la posicion y el tamanio de cada pieza.
+    const caja = (x) => x.getBoundingClientRect();
+    const crece = (v) => v.every((x, i) => i === 0 || x > v[i - 1]);
+    const parejo = (v) => Math.max(...v) - Math.min(...v) < 0.6;
+    const mal = (t) => {
+      const an = Array.from(t.querySelectorAll(".traj-year:not(.is-vacio)"));
+      const cat = t.querySelector(".traj-cat");
+      const vig = an.filter((y) => y.classList.contains("is-vigente"));
+      if (!crece(an.map((y) => caja(y).left))) return "los anios no van de izquierda a derecha";
+      if (!parejo(an.map((y) => caja(y.querySelector(".traj-bar")).height))) return "las franjas no tienen el mismo alto";
+      if (!an.every((y) => { const p = Array.from(y.querySelectorAll(".traj-paso")).map(caja);
+        return p.length === 0 || (crece(p.map((x) => x.top)) && parejo(p.map((x) => x.height)) && p[0].height > 4); })) return "los peldanios no van de arriba abajo con el mismo alto";
+      if (cat && !(caja(cat).height > 8 && caja(cat).top > caja(vig[0]).bottom - 1 && getComputedStyle(cat).visibility === "visible")) return "no se ve la categoria vigente bajo su franja";
+      if (!an.every((y) => (Number(getComputedStyle(y.querySelector(".traj-year-lbl")).fontWeight) >= 700) === y.classList.contains("is-vigente"))) return "la negrita no marca el anio vigente";
+      return "";
+    };
+    const leyenda = (raiz) => Array.from(document.querySelectorAll(raiz + " .cat-leyenda-item")).map((x) =>
+      [x.textContent, fondo(x.querySelector(".cat-leyenda-sw")), caja(x).left]);
+    // La linea de texto de un elemento: la primera, si ocupa mas de una.
+    const linea = (x) => {
+      const m = document.createElement("span");
+      m.style.cssText = "display:inline-block;width:0;height:0";
+      x.insertBefore(m, x.lastChild);
+      const y = m.getBoundingClientRect().bottom;
+      m.remove();
+      return y;
+    };
     const ui = {};
     const boton = (t) => Array.from(document.querySelectorAll("button")).find((b) => b.textContent.trim() === t);
     const chips = () => Array.from(document.querySelectorAll(".alertas-filtro .filter-chip"));
@@ -158,7 +210,14 @@ SONDA <- r"---(
       HTMLAnchorElement.prototype.click = abrir;
       URL.createObjectURL = crear;
       const q = (x, s) => x.querySelector(s).textContent;
+      const barra = [".alertas-estado", ".alertas-acciones .cat-leyenda-item", ".alertas-acciones > button:last-child"]
+        .map((x) => document.querySelector(x));
       return {
+        franjas: franjas(Array.from(document.querySelectorAll(".alertas-lista tbody tr")),
+          (f) => [q(f, "th .alertas-sub").replace("RBD ", ""), f.children[2].textContent]),
+        leyenda: leyenda(".alertas-acciones"),
+        lineas: barra.map(linea),
+        izquierda: barra.map((x) => x.getBoundingClientRect().left),
         tarjetas: Array.from(document.querySelectorAll(".alertas-card")).map((c) =>
           [q(c, ".alertas-card-n"), q(c, ".alertas-card-tit"), q(c, ".alertas-card-desc")]),
         tabla: Array.from(document.querySelectorAll(".alertas-lista tbody tr")).map((f) => {
@@ -236,10 +295,15 @@ SONDA <- r"---(
     await agregar("Comuna", 2);
     await agregar("Región", 1);
     ui.columnas = document.querySelectorAll(".cmp-th-kind").length;
+    ui.puntos = Array.from(document.querySelectorAll(".cmp-cat-cell")).filter((x) => x.querySelector(".cmp-cat-dot"))
+      .map((x) => [x.textContent, fondo(x.querySelector(".cmp-cat-dot"))]);
+    ui.calor = Array.from(document.querySelectorAll(".cmp-cell-heat")).map((x) => [fondo(x), getComputedStyle(x.querySelector(".cmp-cell-n")).color]);
     leer();
     boton("Por territorio").click(); await espera(300);
     document.querySelector(".ee-row").click(); await espera(200);
     ui.detalle = document.querySelectorAll(".ee-detail-list li").length;
+    ui.cuadros = Array.from(document.querySelectorAll(".ee-detail-row")).filter((x) => !x.querySelector(".ee-detail-mark").dataset.si)
+      .map((x) => [x.querySelector(".ee-detail-cat").textContent, fondo(x.querySelector(".ee-detail-mark"))]);
     leer();
     ui.terr0 = panel();
     const ch = Array.from(document.querySelectorAll(".chip-filter .filter-chip"));
@@ -249,10 +313,21 @@ SONDA <- r"---(
     document.querySelector(".entity-select-btn").click(); await espera(200);
     Array.from(document.querySelectorAll(".modal button")).find((b) => b.textContent.trim() === "Región").click(); await espera(200);
     Array.from(document.querySelectorAll(".modal *")).filter((x) => x.children.length === 0 && x.textContent.trim() === "Valparaíso")[0].click(); await espera(400);
+    // Con las cuatro columnas en una pantalla mediana, las franjas caben en la tarjeta.
+    const grilla = document.querySelector(".cat-grid");
+    grilla.style.width = "880px"; await espera(200);
+    ui.cortadas = Array.from(document.querySelectorAll(".cat-grid .ee-row")).filter((x) =>
+      x.querySelector(".traj-anios").lastElementChild.getBoundingClientRect().right > x.getBoundingClientRect().right - 12).length;
+    grilla.style.width = "";
     boton("Media").click(); await espera(400);
     ui.region = (document.querySelector(".entity-select-nom") || {}).textContent;
     ui.marcas = Array.from(document.querySelectorAll(".ee-row-li")).filter((x) => x.querySelector(".ee-row-nuevo"))
       .map((x) => [x.querySelector(".ee-row-rbd").textContent.replace("RBD ", ""), x.querySelector(".ee-row-nuevo").textContent]);
+    ui.franjas = franjas(Array.from(document.querySelectorAll(".ee-row-li")),
+      (x) => [x.querySelector(".ee-row-rbd").textContent.replace("RBD ", ""), "Media"]);
+    ui.leyenda = leyenda(".traj-legend");
+    ui.titulo = [".traj-legend-head", ".traj-legend .cat-leyenda-item"].map((x) => document.querySelector(x)).map((x) => [linea(x), caja(x).left]);
+    ui.cabeceras = Array.from(document.querySelectorAll(".cat-col-head")).map((x) => [x.querySelector(".cat-col-title").textContent, fondo(x)]);
     boton("Avances y alertas").click(); await espera(300);
     document.querySelector(".entity-select-btn").click(); await espera(200);
     Array.from(document.querySelectorAll(".modal button")).find((b) => b.textContent.trim() === "Región").click(); await espera(200);
@@ -282,7 +357,7 @@ consultar_pagina <- function(ruta_html, navegadores) {
     dir.create(perfil)
     salida <- tempfile("salida_", fileext = ".txt")
     args <- c("--headless=new", "--disable-gpu", "--no-first-run", "--no-default-browser-check",
-              "--disable-extensions", "--disable-sync", "--run-all-compositor-stages-before-draw",
+              "--disable-extensions", "--disable-sync", "--window-size=1440,1000", "--run-all-compositor-stages-before-draw",
               if (.Platform$OS.type != "windows" && Sys.info()[["user"]] == "root") "--no-sandbox",
               shQuote(paste0("--user-data-dir=", perfil)),
               "--virtual-time-budget=120000", "--dump-dom", shQuote(url))
@@ -655,8 +730,94 @@ local({
     if (!grepl(x, nota, fixed = TRUE)) falla("La nota metodologica no dice: %s", x)
   }
 
+  # --- 8. Las franjas en peldanios --------------------------------------------
+  ORDEN <- c("ALTO", "MEDIO", "MEDIO-BAJO", "INSUFICIENTE")
+  ley <- tabla(u$leyenda, c("nombre", "color", "x"))
+  for (l in c(list(ley), lapply(u$listas, \(x) tabla(x$leyenda, c("nombre", "color", "x"))))) {
+    l <- l[order(as.numeric(l$x)), ]
+    if (!identical(l$nombre, c(unname(ETIQ[ORDEN]), "Sin categor\u{00ED}a")) || !identical(l$color, ley$color)) {
+      falla("Leyenda: no va de Alto a Insuficiente con los mismos colores (%s).", paste(l$nombre, collapse = ", "))
+    }
+  }
+  canales <- function(x) as.numeric(regmatches(x, gregexpr("[0-9]+", x))[[1]])[1:3]
+  luz <- function(x) {
+    v <- canales(x) / 255
+    sum(c(0.2126, 0.7152, 0.0722) * ifelse(v <= 0.03928, v / 12.92, ((v + 0.055) / 1.055)^2.4))
+  }
+  con_blanco <- function(x) 1.05 / (luz(x) + 0.05)
+  marcas_c <- vapply(ley$color[1:4], con_blanco, 0)
+  cab <- tabla(u$cabeceras, c("nombre", "color"))
+  if (length(unique(ley$color[1:4])) != 4 || any(marcas_c < 3)) falla("Leyenda: un color no llega a 3:1 sobre blanco (minimo %.2f).", min(marcas_c))
+  if (nrow(cab) != 4 || any(vapply(cab$color, con_blanco, 0) < 4.5)) falla("Cabeceras: el texto blanco no llega a 4,5:1.")
+  cercano <- vapply(cab$color, \(x) ley$nombre[which.min(vapply(ley$color[1:4], \(z) sum((canales(x) - canales(z))^2), 0))], "")
+  if (!identical(unname(cercano), cab$nombre)) falla("Cabeceras: una lleva el color de otra categoria (%s).", paste(cercano, collapse = ", "))
+  for (x in list(u$puntos, u$cuadros)) {
+    x <- tabla(x, c("nombre", "color"))
+    if (nrow(x) == 0 || !identical(x$color, ley$color[match(sub(" provisorio", "", x$nombre), ley$nombre)])) {
+      falla("Un cuadro de color no es el de su categoria (%s).", paste(x$nombre, collapse = ", "))
+    }
+  }
+  # El mapa de calor: el numero, que es el texto mas claro, se lee sobre cada celda.
+  calor <- vapply(u$calor, \(x) {
+    v <- as.numeric(regmatches(x[[1]], gregexpr("[0-9.]+", x[[1]]))[[1]])
+    alfa <- if (length(v) == 4) v[4] else 1
+    mezcla <- sprintf("%d %d %d", round(255 + alfa * (v[1] - 255)), round(255 + alfa * (v[2] - 255)), round(255 + alfa * (v[3] - 255)))
+    (luz(mezcla) + 0.05) / (luz(x[[2]]) + 0.05)
+  }, 0)
+  if (length(calor) == 0 || min(calor) < 4.5) falla("Mapa de calor: un texto queda en %.2f:1 sobre su celda.", min(calor))
+  cabe <- tabla(u$titulo, c("linea", "x"))
+  if (abs(diff(as.numeric(cabe$linea))) > 0.5 || is.unsorted(as.numeric(cabe$x), strictly = TRUE)) {
+    falla("Por territorio: la leyenda no va a la derecha del titulo y en su misma linea.")
+  }
+  if (length(arg) == 0) {
+    tray <- paste(readLines(here::here("docs", "trayectorias.html"), warn = FALSE, encoding = "UTF-8"), collapse = "\n")
+    hexa <- vapply(ley$color[1:4], \(x) sprintf("#%02X%02X%02X", canales(x)[1], canales(x)[2], canales(x)[3]), "")
+    for (i in 1:4) if (!grepl(paste0(c("--alto:", "--med:", "--mb:", "--ins:")[i], hexa[i], ";"), tray, fixed = TRUE)) {
+      falla("trayectorias.html no usa el mismo color para %s.", ley$nombre[i])
+    }
+  }
+  for (l in u$listas) {
+    y <- unlist(l$lineas); x <- unlist(l$izquierda)
+    if (diff(range(y)) > 0.5) falla("El estado, la leyenda y la descarga no comparten linea (%.1f px de diferencia).", diff(range(y)))
+    if (is.unsorted(x, strictly = TRUE)) falla("La leyenda no va entre el estado y la descarga.")
+  }
+  if (u$cortadas > 0) falla("Franjas: %d tarjetas las cortan en una pantalla mediana.", u$cortadas)
+  serie_de <- split(cat_todo[, c("anio", "categoria", "provisorio")], paste(cat_todo$rbd, c(basica = "B\u{00E1}sica", media = "Media")[cat_todo$nivel]))
+  franja_vista <- 0L
+  for (g in list(u$listas[[1]]$franjas, u$listas[[2]]$franjas, u$franjas)) {
+    fr <- tabla(g, c("rbd", "nivel", "anios", "vigente", "mal"))
+    if (nrow(fr) == 0) falla("Franjas: no hay establecimientos que revisar.")
+    for (i in seq_len(nrow(fr))) {
+      quien <- paste(fr$rbd[i], fr$nivel[i])
+      e <- serie_de[[quien]]
+      if (nzchar(fr$mal[i])) falla("Franjas de %s: %s.", quien, fr$mal[i])
+      v <- do.call(rbind, strsplit(strsplit(fr$anios[i], ";", fixed = TRUE)[[1]], "|", fixed = TRUE))
+      if (!all(e$anio %in% v[, 1])) falla("Franjas de %s: falta un anio (%s).", quien, fr$anios[i])
+      # Un anio que la pagina muestra y el parquet no trae es un anio sin medicion: sin categoria.
+      e <- e[match(v[, 1], e$anio), ]
+      e$anio <- as.integer(v[, 1])
+      if (is.unsorted(e$anio, strictly = TRUE)) falla("Franjas de %s: los anios no van en orden.", quien)
+      n <- match(e$categoria, ORDEN)
+      debe <- cbind(as.character(e$anio), ifelse(is.na(n), "si", "4"), ifelse(is.na(n), "", n), ifelse(is.na(n), "", ley$color[n]))
+      if (!identical(unname(v[, 1:4, drop = FALSE]), unname(debe))) {
+        falla("Franjas de %s: la pagina muestra %s.", quien, fr$anios[i])
+      }
+      dice <- paste0(e$anio, ": ", ifelse(is.na(n), "Sin categor\u{00ED}a", ETIQ[e$categoria]))
+      if (!all(startsWith(v[, 6], dice) & grepl("^( provisorio)?([.,]| \\(|$)", substring(v[, 6], nchar(dice) + 1)))) {
+        falla("Franjas de %s: el nombre de un anio no dice su categoria (%s).", quien, paste(v[, 6], collapse = " / "))
+      }
+      ancho <- as.numeric(v[, 5]); es <- e$anio == anio
+      if (any(es) && any(!es) && (any(ancho[!es] >= ancho[es]) || ancho[es] > 1.5 * min(ancho) || length(unique(ancho[!es])) > 1)) {
+        falla("Franjas de %s: los anchos son %s.", quien, paste(ancho, collapse = ", "))
+      }
+      igual(paste("Categoria vigente de", quien), fr$vigente[i],
+            if (!any(es)) "" else if (is.na(n[es])) "Sin categor\u{00ED}a" else paste0(ETIQ[[e$categoria[es]]], if (isTRUE(e$provisorio[es])) " provisorio"))
+      franja_vista <- franja_vista + nrow(e)
+    }
+  }
+
   if (!all(chequeos)) falla("Filtro: falla «%s».", names(chequeos)[!chequeos][1])
 
-  cat(sprintf("=== RESUMENES OK: %d referencias, %d comparaciones, %d resumenes por territorio y %d textos; %d comprobaciones de uso; %d provisorios marcados; %d filas de avances y alertas ===\n",
-              nrow(ref), nrow(comp), nrow(terr), length(textos) + length(fijos), length(chequeos), nrow(prov), filas_vistas))
+  cat(sprintf("=== RESUMENES OK: %d referencias, %d comparaciones, %d resumenes por territorio y %d textos; %d comprobaciones de uso; %d provisorios marcados; %d filas de avances y alertas; %d franjas ===\n",
+              nrow(ref), nrow(comp), nrow(terr), length(textos) + length(fijos), length(chequeos), nrow(prov), filas_vistas, franja_vista))
 })

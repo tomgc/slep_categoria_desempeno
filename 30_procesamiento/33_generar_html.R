@@ -63,14 +63,15 @@ source(here::here("10_utils", "10_alertas.R"))        # reglas de las alertas (#
 # Orden semántico de categorías: Insuficiente -> Alto (gobierna columnas y paleta).
 CAT_ORDEN <- c("INSUFICIENTE", "MEDIO-BAJO", "MEDIO", "ALTO")
 
-# Paleta fija de categorías (decisión sesión 3). Recalibrada por contraste el
-# 2026-09-25 (encargo a3): Insuficiente y Medio-Bajo pasan a tonos más oscuros
-# para llegar a 3:1 como marca; ver decisiones/20260925_decision_paleta_categorias_v2.md.
+# Paleta fija de categorías (#42, 2026-12-30): dos tonos cálidos y dos fríos que se
+# distinguen entre vecinos, también con daltonismo, y llegan a 3:1 como marca; ver
+# decisiones/20261230_decision_franjas_en_peldanos.md. La página de trayectorias
+# (35_trayectorias_template.html) usa los mismos cuatro.
 CAT_COLORS <- list(
-  "INSUFICIENTE" = "#D0112D",  # rojo recalibrado (antes mark-red)
-  "MEDIO-BAJO"   = "#E05D2F",  # naranjo recalibrado (antes coral)
-  "MEDIO"        = "#2A8FD9",  # mark-blue (azul claro)
-  "ALTO"         = "#0062A0"   # ocean (azul institucional)
+  "INSUFICIENTE" = "#8E1B3F",  # vino
+  "MEDIO-BAJO"   = "#CC6B2C",  # ocre
+  "MEDIO"        = "#4A90C8",  # celeste
+  "ALTO"         = "#0B3F6E"   # azul oscuro
 )
 
 CAT_LABELS <- list(

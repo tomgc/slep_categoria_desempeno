@@ -1089,76 +1089,88 @@ function EntityModal({
 }
 
 // ============================================================
-// Trayectoria (año arriba, marca de color abajo; antiguo -> reciente)
+// Trayectoria (año arriba, franja abajo; antiguo -> reciente)
 // ============================================================
-// a14-B: segunda señal. La altura de la marca codifica la categoría, en el orden de
-// CatData.CATEGORIAS (Insuficiente -> Alto); «sin categoría» usa la altura base.
-const TRAJ_ALTURA_BASE = 7; // px: Insuficiente y «sin categoría»
-const TRAJ_ALTURA_PASO = 6; // px entre categorías consecutivas
-function alturaTrayectoria(categoria) {
-  const i = CatData.CATEGORIAS.indexOf(categoria);
-  return TRAJ_ALTURA_BASE + (i < 0 ? 0 : i) * TRAJ_ALTURA_PASO;
-}
+// #42: franjas en peldaños (decisiones/20261230_decision_franjas_en_peldanos.md). Cada
+// año muestra los cuatro peldaños, de Alto (arriba) a Insuficiente (abajo), y el color
+// llena el de su categoría: la posición la dice sin depender del color. Todos los años
+// miden lo mismo, salvo el vigente, un poco más ancho y con su categoría escrita debajo.
+const PELDANOS = CatData.CATEGORIAS.slice().reverse();
 function Trayectoria({ serie, anioVigente, anios, nivel }) {
   // a4-O1: orden cronológico ascendente: el año más antiguo primero, el vigente al final.
-  const ordenada = serie.slice().sort((a, b) => a.anio - b.anio);
+  const porAnio = new Map(serie.map((p) => [p.anio, p]));
   // Con `anios` (tabla de Avances y alertas), cada fila dibuja todos esos años en el
   // mismo orden y un año sin registro deja su hueco vacío: los años forman columnas.
-  if (anios) {
-    const porAnio = new Map(ordenada.map((p) => [p.anio, p]));
-    return (
-      <span className="traj">
-        {anios.map((y) => {
-          const p = porAnio.get(y);
-          if (!p)
-            return (
-              <span key={y} className="traj-year is-vacio" aria-hidden="true">
-                <span className="traj-year-lbl">{y}</span>
-                <span className="traj-bar" />
-              </span>
-            );
-          return <TrayectoriaAnio key={y} p={p} anioVigente={anioVigente} nivel={nivel} />;
-        })}
-      </span>
-    );
-  }
+  const lista = anios || [...porAnio.keys()].sort((a, b) => a - b);
+  const vigente = porAnio.get(anioVigente);
   return (
     <span className="traj">
-      {ordenada.map((p) => (
-        <TrayectoriaAnio key={p.anio} p={p} anioVigente={anioVigente} />
-      ))}
+      <span className="traj-caja">
+        <span className="traj-anios">
+          {lista.map((y, i) => {
+            const p = porAnio.get(y);
+            // Entre el vigente y el anterior hubo años sin categorización: se separan más.
+            const salto = y === anioVigente && i > 0 && y - lista[i - 1] > 1;
+            if (!p)
+              return (
+                <span
+                  key={y}
+                  className={"traj-year is-vacio" + (y === anioVigente ? " is-vigente" : "") + (salto ? " is-salto" : "")}
+                  aria-hidden="true"
+                >
+                  <span className="traj-year-lbl">{y}</span>
+                  <span className="traj-bar" />
+                </span>
+              );
+            return <TrayectoriaAnio key={y} p={p} anioVigente={anioVigente} nivel={nivel} salto={salto} />;
+          })}
+        </span>
+        {vigente && (
+          <span className="traj-cat">
+            {esSinCategoria(vigente) ? "Sin categoría" : CatData.nombreCategoria(vigente)}
+          </span>
+        )}
+      </span>
     </span>
   );
 }
-// Con `nivel` (tabla de Avances y alertas), la marca es un botón con un recuadro
+function esSinCategoria(p) {
+  return p.categoria == null || p.categoria === "s/i";
+}
+// Con `nivel` (tabla de Avances y alertas), el año es un botón con un recuadro
 // emergente (cursor, toque o teclado) que da la categoría y su año.
-function TrayectoriaAnio({ p, anioVigente, nivel }) {
-  const esSi = p.categoria == null || p.categoria === "s/i";
-  const color = esSi ? null : CatData.CAT_COLORS[p.categoria];
+function TrayectoriaAnio({ p, anioVigente, nivel, salto }) {
+  const esSi = esSinCategoria(p);
   const esVigente = p.anio === anioVigente;
   const nombre = esSi ? "Sin categoría" : CatData.nombreCategoria(p);
   const motivo = esSi && p.motivo ? CatData.MOTIVOS[p.motivo] || p.motivo : null;
   const nuevo = p.provisorio ? "etiqueta provisoria por ser nuevo en el nivel, no un resultado" : null;
+  const cls = "traj-year" + (esVigente ? " is-vigente" : "") + (salto ? " is-salto" : "");
+  // En la tarjeta no hay botón por año: la franja misma dice su categoría a quien no la ve.
+  const dicho = nivel
+    ? undefined
+    : p.anio + ": " + nombre + (motivo ? " (" + motivo.toLowerCase() + ")" : "") + (nuevo ? ", " + nuevo : "") + (esVigente ? ", año vigente" : "");
   const marca = (
-    <span className="traj-bar">
-      <span
-        className={"traj-mark" + (esSi ? " is-si" : "") + (esVigente ? " is-vigente" : "")}
-        style={
-          esSi
-            ? { height: alturaTrayectoria(null) }
-            : {
-                background: color,
-                height: alturaTrayectoria(p.categoria),
-              }
-        }
-        title={nivel ? undefined : p.anio + ": " + nombre + (motivo ? " (" + motivo.toLowerCase() + ")" : "") + (nuevo ? ", " + nuevo : "") + (esVigente ? ", año vigente" : "")}
-      />
+    <span
+      className={"traj-bar" + (esSi ? " is-si" : "")}
+      role={nivel ? undefined : "img"}
+      aria-label={dicho}
+      title={dicho}
+    >
+      {!esSi &&
+        PELDANOS.map((c) => (
+          <span
+            key={c}
+            className="traj-paso"
+            style={c === p.categoria ? { background: CatData.CAT_COLORS[c] } : null}
+          />
+        ))}
     </span>
   );
   if (!nivel)
     return (
-      <span className="traj-year">
-        <span className={"traj-year-lbl" + (esVigente ? " is-vigente" : "")}>{p.anio}</span>
+      <span className={cls}>
+        <span className="traj-year-lbl">{p.anio}</span>
         {marca}
       </span>
     );
@@ -1166,10 +1178,10 @@ function TrayectoriaAnio({ p, anioVigente, nivel }) {
   return (
     <button
       type="button"
-      className="traj-year traj-boton"
+      className={cls + " traj-boton"}
       aria-label={p.anio + ": " + nombre + (motivo ? ", " + motivo.toLowerCase() : "") + (nuevo ? ", " + nuevo : "") + ". " + linea}
     >
-      <span className={"traj-year-lbl" + (esVigente ? " is-vigente" : "")} aria-hidden="true">
+      <span className="traj-year-lbl" aria-hidden="true">
         {p.anio}
       </span>
       {marca}
@@ -1365,7 +1377,7 @@ function EeRow({ ee }) {
 // Columna de categoría
 // ============================================================
 // a3-P11: fondo de cada cabecera de columna, un tono oscuro propio de su categoría,
-// con texto blanco en las cuatro (decisiones/20260925_decision_paleta_categorias_v2.md).
+// con texto blanco en las cuatro (decisiones/20261230_decision_franjas_en_peldanos.md).
 // Las marcas, la leyenda, los puntos del comparador y el mapa de calor siguen leyendo
 // CatData.CAT_COLORS.
 const CAT_CABECERA_FONDO = {
@@ -1681,7 +1693,7 @@ function ComparativaSheet({ nivel, depActiva, onDepChange }) {
   const fondoHeat = (categoria, pct) => {
     if (pct <= 0) return "transparent";
     const t = Math.min(1, pct / Math.max(0.0001, maxPctPorCat[categoria]));
-    const alfa = 0.1 + t * 0.55; // de tenue a intenso
+    const alfa = 0.1 + t * 0.42; // de tenue a intenso; el tope deja el texto sobre 4,5:1 en las cuatro
     return hexToRgba(CatData.CAT_COLORS[categoria], alfa);
   };
   const clsCol = (ci) => (hl.col === ci ? " is-hl-col" : "");
@@ -2375,25 +2387,20 @@ function resumenAlertas({ entity, niveles, porNivel, anio, filas, fuera = new Se
 // Filas visibles por tramo de la tabla: una región o el país pueden sumar
 // cientos (pendiente #24, decisión del titular de la sesión 35).
 const ALERTAS_PASO = 50;
-// Leyenda de la columna Trayectoria de la tabla de Avances y alertas.
-function AlertasLeyenda() {
+// Leyenda de las categorías, de la más alta a la más baja, en el mismo orden que los
+// peldaños. Va arriba a la derecha en «Por territorio» y en «Avances y alertas».
+function CategoriasLeyenda() {
   return (
-    <div className="alertas-leyenda">
-      <span className="alertas-leyenda-tit">Trayectoria</span>
-      <div className="alertas-leyenda-items">
-        {CatData.CATEGORIAS.map((c) => (
-          <span key={c} className="alertas-leyenda-item">
-            <span className="traj-legend-sw" style={{ background: CatData.CAT_COLORS[c], height: alturaTrayectoria(c) }} />
-            {CatData.CAT_LABELS[c]}
-          </span>
-        ))}
-        <span className="alertas-leyenda-item">
-          <span className="traj-legend-sw is-si" style={{ height: alturaTrayectoria(null) }} />
-          Sin categoría
+    <div className="cat-leyenda" role="group" aria-label="Colores de las categorías">
+      {PELDANOS.map((c) => (
+        <span key={c} className="cat-leyenda-item">
+          <span className="cat-leyenda-sw" style={{ background: CatData.CAT_COLORS[c] }} />
+          {CatData.CAT_LABELS[c]}
         </span>
-      </div>
-      <span className="alertas-leyenda-nota">
-        {"En negrita, el año vigente. Elige una marca para ver su detalle."}
+      ))}
+      <span className="cat-leyenda-item">
+        <span className="cat-leyenda-sw is-si" />
+        Sin categoría
       </span>
     </div>
   );
@@ -2612,7 +2619,7 @@ function AlertasSheet({ entity, nivel, porNivel: porNivelTodo, anio, onVerEstabl
             ? ""
             : quedan > 0 || activo
               ? "Mostrando " + fmtInt(filasVis.length) + " de " + fmtInt(filas.length) + " " + unidad(filas) +
-                (activo ? " de esta tarjeta" : " con avance o alerta, avances primero")
+                (activo ? " de esta tarjeta" : ", avances primero")
               : filas0.length === 1
                 ? "Mostrando el único establecimiento con avance o alerta"
                 : "Mostrando " +
@@ -2620,10 +2627,11 @@ function AlertasSheet({ entity, nivel, porNivel: porNivelTodo, anio, onVerEstabl
                   fmtInt(filas0.length) +
                   " " +
                   unidad(filas0) +
-                  " con avance o alerta, avances primero"}
+                  ", avances primero"}
         </span>
         </div>
         <div className="alertas-acciones">
+          {filas.length > 0 && <CategoriasLeyenda />}
           {activo && (
             <button className="cmp-clear-btn" onClick={() => setFiltro(null)}>
               Quitar filtro
@@ -2636,7 +2644,6 @@ function AlertasSheet({ entity, nivel, porNivel: porNivelTodo, anio, onVerEstabl
           )}
         </div>
       </div>
-      {filas.length > 0 && <AlertasLeyenda />}
       </div>
       {filas.length === 0 ? (
         <p className="alertas-vacia">
@@ -2750,7 +2757,7 @@ function AlertasSheet({ entity, nivel, porNivel: porNivelTodo, anio, onVerEstabl
       </details>
       <div className="alertas-notas">
         <p>
-          {"RBD: rol base de datos, el código con que el Ministerio de Educación identifica a cada establecimiento. Trayectoria: la altura y el color de cada marca indican la categoría de ese año; al elegirla se ve su detalle. Un hueco vacío es un año sin registro del establecimiento."}
+          {"RBD: rol base de datos, el código con que el Ministerio de Educación identifica a cada establecimiento. Trayectoria: cada año muestra los cuatro peldaños, de Alto (arriba) a Insuficiente (abajo), y el color llena el de su categoría; al elegir un año se ve su detalle. El año en negrita es el vigente. Un hueco vacío es un año sin registro del establecimiento."}
         </p>
         <p>
           {"Seguidas: evaluaciones consecutivas en Insuficiente que terminan en la última evaluación con categoría (" +
@@ -3217,28 +3224,7 @@ function App() {
             <span className="traj-legend-head">
               {"Trayectoria " + fmtRangoAnios(CatData.aniosDe(entity, nivel))}
             </span>
-            <div className="traj-legend-items">
-              {CatData.CATEGORIAS.map((c) => (
-                <span key={c} className="traj-legend-item">
-                  <span className="traj-bar">
-                    <span
-                      className="traj-legend-sw"
-                      style={{
-                        background: CatData.CAT_COLORS[c],
-                        height: alturaTrayectoria(c),
-                      }}
-                    />
-                  </span>
-                  {CatData.CAT_LABELS[c]}
-                </span>
-              ))}
-              <span className="traj-legend-item">
-                <span className="traj-bar">
-                  <span className="traj-legend-sw is-si" style={{ height: alturaTrayectoria(null) }} />
-                </span>
-                Sin categoría
-              </span>
-            </div>
+            <CategoriasLeyenda />
           </div>
           <div className="cat-grid">
             {CatData.CATEGORIAS.map((c) => (
