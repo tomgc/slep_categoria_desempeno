@@ -3,7 +3,7 @@
 **Fecha:** 2026-09-26
 **Sesión:** 32 (aprobación del titular de la opción B; ejecutada en el encargo a14)
 **Tipo:** decisión de diseño y accesibilidad. Cambia la forma de las marcas; no cambia ningún color ni ninguna cifra.
-**Estado:** vigente
+**Estado:** reemplazada por 20261230_decision_franjas_en_peldanos.md
 
 ## Contexto
 

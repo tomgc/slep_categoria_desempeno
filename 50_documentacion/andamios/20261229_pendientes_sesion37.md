@@ -181,3 +181,29 @@ Encargo `20261230_nunca_supero_medio_bajo`, publicado en `f566d6f`. La página s
 ## #31: aprobado por el titular (2026-12-30)
 
 Los puntos medios y las rayas largas que quedaban en la cabecera, la tarjeta de cada establecimiento y «Comparar territorios» pasan a comas, paréntesis o dos puntos. Decisión: `activa/decisiones/20261230_decision_separadores_y_palabras_completas.md`; maqueta: `20261230_maqueta_separadores.png`. Se instala con el encargo `20261230_separadores`.
+
+## #31: instalado y publicado (2026-12-30)
+
+Encargo `20261230_separadores`, publicado en `f34b9dd`. La página servida por el sitio es igual a `docs/index.html`.
+
+## #41: el motor muestra la Categoría 2026 con el directorio y la matrícula de 2025 (2026-12-30, abierto)
+
+- **Efecto medido:** 358 establecimientos con categoría en 2026 (409 filas de establecimiento y nivel) pertenecen a Servicios Locales que recibieron sus comunas en enero de 2026, y el motor los muestra y los filtra como «Municipal», porque así estaban el 30 de abril de 2025 (fuente: `categoria_rbd.parquet` y `sleps_chile.parquet`). Cambia el filtro por dependencia y la comparación cuando se quita una; no cambia la comparación por defecto ni el catálogo de cada Servicio Local.
+- **Qué hay disponible:** el directorio y la matrícula de 2026 están en `_canonico` (fuente: `bases_disponibles.md` del kit).
+- **Propuesta, sin medir ni aprobar:** leer el directorio desde `_canonico` y pasar a 2026 el directorio y la matrícula juntos.
+- **Qué falta:** medir el efecto con el directorio 2026, que está en la raíz de datos, y decidirlo con el titular, porque los tres productos comparten el catálogo de Servicios Locales.
+
+## #42: nueva forma de mostrar las categorías (2026-12-30, pedido por el titular)
+
+El titular recibió comentarios negativos sobre los tamaños y los colores de las marcas de cada año.
+
+- **Medido:** con visión normal, el rojo de Insuficiente (`#D0112D`) y el naranjo de Medio-Bajo (`#E05D2F`) quedan a una distancia de 11,4, bajo el mínimo de 15 para distinguirlos bien. La altura de la marca (`20260926_decision_segunda_senal_trayectoria.md`) hace que Insuficiente sea la más chica.
+- **Opciones presentadas** (`20261230_opciones_trayectoria.png`): A, peldaños (puntos iguales en cuatro alturas, unidos por una línea); B, franjas iguales; C, escala de cuatro niveles en un solo color. Recomendada: A.
+- **Colores propuestos para A y B:** Insuficiente `#8E1B3F`, Medio-Bajo `#CC6B2C`, Medio `#4A90C8`, Alto `#0B3F6E`. La distancia menor entre vecinos sube a 22,6 con visión normal, y los cuatro pasan 3:1 sobre crema.
+- **Alcance si se aprueba:** tarjetas, tabla de «Avances y alertas», leyendas, cabeceras de «Por territorio», mapa de calor de la comparación y la página de trayectorias. Reemplaza las decisiones de paleta y de segunda señal.
+- **Mezcla pedida por el titular** (`20261230_franjas_en_peldanos.png`): franjas del mismo tamaño, cada una en el peldaño de su categoría, con los cuatro peldaños en claro detrás y un espacio antes de 2026 por los años sin evaluaciones. Recomendada en lugar de A.
+- **Ajustes pedidos por el titular:** franjas más angostas, con énfasis en la última; una separación mínima entre años, pero que respire; y la leyenda de mejor a peor categoría, a la derecha de la pantalla. Maquetas: `20261230_franjas_por_territorio.png` y `20261230_franjas_avances_y_alertas.png` (2026 un poco más ancho que los años anteriores, 44 y 34 píxeles, porque el titular pidió menos diferencia que en la primera versión, con su categoría escrita debajo; leyenda en un panel que acompaña al bajar; cabeceras con los colores nuevos, con Medio-Bajo `#B0561C` y Medio `#2F74AC` para que el texto blanco pase 4,5:1).
+- **Aprobado por el titular (2026-12-30):** la forma de las franjas. La leyenda en panel lateral se descartó porque quita ancho: va arriba a la derecha, en una línea, a la izquierda de «Descargar lista (CSV)».
+- **Maquetas del código real:** las dos anteriores se reemplazaron y se suman `20261230_franjas_comparar_territorios.png` y `20261230_franjas_trayectorias.png`. La prioridad crítica usa el mismo color vino de Insuficiente. Las columnas de «Por territorio» siguen de Insuficiente a Alto: se propuso invertirlas dos veces y el titular no lo pidió.
+- **Aprobado por el titular (2026-12-30),** las cuatro pantallas, con un ajuste: el texto, la leyenda y la descarga quedan en la misma línea. Para que quepan en una sola, el texto se acortó («Mostrando las 35 filas (34 establecimientos), avances primero»).
+- **Decisión:** `activa/decisiones/20261230_decision_franjas_en_peldanos.md`. Se instala con el encargo `20261230_franjas_en_peldanos`.

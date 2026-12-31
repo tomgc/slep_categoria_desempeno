@@ -3,7 +3,7 @@
 **Fecha:** 2026-12-18
 **Sesión:** 36
 **Tipo:** decisión de producto (amplía `20261217_decision_avances_y_alertas.md`)
-**Estado:** vigente
+**Estado:** vigente, salvo el lugar de la leyenda (puntos 5, 6 y 9), que reemplaza 20261230_decision_franjas_en_peldanos.md
 
 ## Contexto
 

@@ -1,6 +1,6 @@
 # Decisión: un mismo resumen en las dos vistas, y más aire en «Avances y alertas»
 
-**Fecha:** 2026-12-30. **Sesión:** 37. **Tipo:** diseño. **Estado:** vigente; maqueta aprobada por el titular. Se instala con el encargo `20261230_comparacion_y_resumenes`.
+**Fecha:** 2026-12-30. **Sesión:** 37. **Tipo:** diseño. **Estado:** vigente, salvo el punto 6, que reemplaza 20261230_decision_franjas_en_peldanos.md (la leyenda va a la izquierda de la descarga y ya no es una franja de la tabla); maqueta aprobada por el titular. Se instala con el encargo `20261230_comparacion_y_resumenes`.
 
 Maqueta: `../../andamios/20261230_maqueta_filtro_dependencias.png`.
 

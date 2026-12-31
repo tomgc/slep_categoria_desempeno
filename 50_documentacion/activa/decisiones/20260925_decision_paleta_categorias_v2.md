@@ -3,7 +3,7 @@
 **Fecha:** 2026-09-25
 **Sesión:** 30 (aprobación del titular de la opción A más la variante P11 de la auditoría de contraste; ejecutada en el encargo a3)
 **Tipo:** decisión de diseño y accesibilidad. Cambia colores; no cambia ninguna cifra.
-**Estado:** vigente
+**Estado:** reemplazada en los colores de las categorías por 20261230_decision_franjas_en_peldanos.md; lo demás sigue vigente
 
 ## Contexto
 
