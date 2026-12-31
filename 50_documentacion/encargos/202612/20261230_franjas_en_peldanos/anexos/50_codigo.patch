@@ -1,0 +1,1082 @@
+diff --git a/30_procesamiento/33_app.jsx b/30_procesamiento/33_app.jsx
+index 445f21c..2d73930 100644
+--- a/30_procesamiento/33_app.jsx
++++ b/30_procesamiento/33_app.jsx
+@@ -1089,76 +1089,88 @@ function EntityModal({
+ }
+ 
+ // ============================================================
+-// Trayectoria (año arriba, marca de color abajo; antiguo -> reciente)
++// Trayectoria (año arriba, franja abajo; antiguo -> reciente)
+ // ============================================================
+-// a14-B: segunda señal. La altura de la marca codifica la categoría, en el orden de
+-// CatData.CATEGORIAS (Insuficiente -> Alto); «sin categoría» usa la altura base.
+-const TRAJ_ALTURA_BASE = 7; // px: Insuficiente y «sin categoría»
+-const TRAJ_ALTURA_PASO = 6; // px entre categorías consecutivas
+-function alturaTrayectoria(categoria) {
+-  const i = CatData.CATEGORIAS.indexOf(categoria);
+-  return TRAJ_ALTURA_BASE + (i < 0 ? 0 : i) * TRAJ_ALTURA_PASO;
+-}
++// #42: franjas en peldaños (decisiones/20261230_decision_franjas_en_peldanos.md). Cada
++// año muestra los cuatro peldaños, de Alto (arriba) a Insuficiente (abajo), y el color
++// llena el de su categoría: la posición la dice sin depender del color. Todos los años
++// miden lo mismo, salvo el vigente, un poco más ancho y con su categoría escrita debajo.
++const PELDANOS = CatData.CATEGORIAS.slice().reverse();
+ function Trayectoria({ serie, anioVigente, anios, nivel }) {
+   // a4-O1: orden cronológico ascendente: el año más antiguo primero, el vigente al final.
+-  const ordenada = serie.slice().sort((a, b) => a.anio - b.anio);
++  const porAnio = new Map(serie.map((p) => [p.anio, p]));
+   // Con `anios` (tabla de Avances y alertas), cada fila dibuja todos esos años en el
+   // mismo orden y un año sin registro deja su hueco vacío: los años forman columnas.
+-  if (anios) {
+-    const porAnio = new Map(ordenada.map((p) => [p.anio, p]));
+-    return (
+-      <span className="traj">
+-        {anios.map((y) => {
+-          const p = porAnio.get(y);
+-          if (!p)
+-            return (
+-              <span key={y} className="traj-year is-vacio" aria-hidden="true">
+-                <span className="traj-year-lbl">{y}</span>
+-                <span className="traj-bar" />
+-              </span>
+-            );
+-          return <TrayectoriaAnio key={y} p={p} anioVigente={anioVigente} nivel={nivel} />;
+-        })}
+-      </span>
+-    );
+-  }
++  const lista = anios || [...porAnio.keys()].sort((a, b) => a - b);
++  const vigente = porAnio.get(anioVigente);
+   return (
+     <span className="traj">
+-      {ordenada.map((p) => (
+-        <TrayectoriaAnio key={p.anio} p={p} anioVigente={anioVigente} />
+-      ))}
++      <span className="traj-caja">
++        <span className="traj-anios">
++          {lista.map((y, i) => {
++            const p = porAnio.get(y);
++            // Entre el vigente y el anterior hubo años sin categorización: se separan más.
++            const salto = y === anioVigente && i > 0 && y - lista[i - 1] > 1;
++            if (!p)
++              return (
++                <span
++                  key={y}
++                  className={"traj-year is-vacio" + (y === anioVigente ? " is-vigente" : "") + (salto ? " is-salto" : "")}
++                  aria-hidden="true"
++                >
++                  <span className="traj-year-lbl">{y}</span>
++                  <span className="traj-bar" />
++                </span>
++              );
++            return <TrayectoriaAnio key={y} p={p} anioVigente={anioVigente} nivel={nivel} salto={salto} />;
++          })}
++        </span>
++        {vigente && (
++          <span className="traj-cat">
++            {esSinCategoria(vigente) ? "Sin categoría" : CatData.nombreCategoria(vigente)}
++          </span>
++        )}
++      </span>
+     </span>
+   );
+ }
+-// Con `nivel` (tabla de Avances y alertas), la marca es un botón con un recuadro
++function esSinCategoria(p) {
++  return p.categoria == null || p.categoria === "s/i";
++}
++// Con `nivel` (tabla de Avances y alertas), el año es un botón con un recuadro
+ // emergente (cursor, toque o teclado) que da la categoría y su año.
+-function TrayectoriaAnio({ p, anioVigente, nivel }) {
+-  const esSi = p.categoria == null || p.categoria === "s/i";
+-  const color = esSi ? null : CatData.CAT_COLORS[p.categoria];
++function TrayectoriaAnio({ p, anioVigente, nivel, salto }) {
++  const esSi = esSinCategoria(p);
+   const esVigente = p.anio === anioVigente;
+   const nombre = esSi ? "Sin categoría" : CatData.nombreCategoria(p);
+   const motivo = esSi && p.motivo ? CatData.MOTIVOS[p.motivo] || p.motivo : null;
+   const nuevo = p.provisorio ? "etiqueta provisoria por ser nuevo en el nivel, no un resultado" : null;
++  const cls = "traj-year" + (esVigente ? " is-vigente" : "") + (salto ? " is-salto" : "");
++  // En la tarjeta no hay botón por año: la franja misma dice su categoría a quien no la ve.
++  const dicho = nivel
++    ? undefined
++    : p.anio + ": " + nombre + (motivo ? " (" + motivo.toLowerCase() + ")" : "") + (nuevo ? ", " + nuevo : "") + (esVigente ? ", año vigente" : "");
+   const marca = (
+-    <span className="traj-bar">
+-      <span
+-        className={"traj-mark" + (esSi ? " is-si" : "") + (esVigente ? " is-vigente" : "")}
+-        style={
+-          esSi
+-            ? { height: alturaTrayectoria(null) }
+-            : {
+-                background: color,
+-                height: alturaTrayectoria(p.categoria),
+-              }
+-        }
+-        title={nivel ? undefined : p.anio + ": " + nombre + (motivo ? " (" + motivo.toLowerCase() + ")" : "") + (nuevo ? ", " + nuevo : "") + (esVigente ? ", año vigente" : "")}
+-      />
++    <span
++      className={"traj-bar" + (esSi ? " is-si" : "")}
++      role={nivel ? undefined : "img"}
++      aria-label={dicho}
++      title={dicho}
++    >
++      {!esSi &&
++        PELDANOS.map((c) => (
++          <span
++            key={c}
++            className="traj-paso"
++            style={c === p.categoria ? { background: CatData.CAT_COLORS[c] } : null}
++          />
++        ))}
+     </span>
+   );
+   if (!nivel)
+     return (
+-      <span className="traj-year">
+-        <span className={"traj-year-lbl" + (esVigente ? " is-vigente" : "")}>{p.anio}</span>
++      <span className={cls}>
++        <span className="traj-year-lbl">{p.anio}</span>
+         {marca}
+       </span>
+     );
+@@ -1166,10 +1178,10 @@ function TrayectoriaAnio({ p, anioVigente, nivel }) {
+   return (
+     <button
+       type="button"
+-      className="traj-year traj-boton"
++      className={cls + " traj-boton"}
+       aria-label={p.anio + ": " + nombre + (motivo ? ", " + motivo.toLowerCase() : "") + (nuevo ? ", " + nuevo : "") + ". " + linea}
+     >
+-      <span className={"traj-year-lbl" + (esVigente ? " is-vigente" : "")} aria-hidden="true">
++      <span className="traj-year-lbl" aria-hidden="true">
+         {p.anio}
+       </span>
+       {marca}
+@@ -1365,7 +1377,7 @@ function EeRow({ ee }) {
+ // Columna de categoría
+ // ============================================================
+ // a3-P11: fondo de cada cabecera de columna, un tono oscuro propio de su categoría,
+-// con texto blanco en las cuatro (decisiones/20260925_decision_paleta_categorias_v2.md).
++// con texto blanco en las cuatro (decisiones/20261230_decision_franjas_en_peldanos.md).
+ // Las marcas, la leyenda, los puntos del comparador y el mapa de calor siguen leyendo
+ // CatData.CAT_COLORS.
+ const CAT_CABECERA_FONDO = {
+@@ -1681,7 +1693,7 @@ function ComparativaSheet({ nivel, depActiva, onDepChange }) {
+   const fondoHeat = (categoria, pct) => {
+     if (pct <= 0) return "transparent";
+     const t = Math.min(1, pct / Math.max(0.0001, maxPctPorCat[categoria]));
+-    const alfa = 0.1 + t * 0.55; // de tenue a intenso
++    const alfa = 0.1 + t * 0.42; // de tenue a intenso; el tope deja el texto sobre 4,5:1 en las cuatro
+     return hexToRgba(CatData.CAT_COLORS[categoria], alfa);
+   };
+   const clsCol = (ci) => (hl.col === ci ? " is-hl-col" : "");
+@@ -2375,25 +2387,20 @@ function resumenAlertas({ entity, niveles, porNivel, anio, filas, fuera = new Se
+ // Filas visibles por tramo de la tabla: una región o el país pueden sumar
+ // cientos (pendiente #24, decisión del titular de la sesión 35).
+ const ALERTAS_PASO = 50;
+-// Leyenda de la columna Trayectoria de la tabla de Avances y alertas.
+-function AlertasLeyenda() {
++// Leyenda de las categorías, de la más alta a la más baja, en el mismo orden que los
++// peldaños. Va arriba a la derecha en «Por territorio» y en «Avances y alertas».
++function CategoriasLeyenda() {
+   return (
+-    <div className="alertas-leyenda">
+-      <span className="alertas-leyenda-tit">Trayectoria</span>
+-      <div className="alertas-leyenda-items">
+-        {CatData.CATEGORIAS.map((c) => (
+-          <span key={c} className="alertas-leyenda-item">
+-            <span className="traj-legend-sw" style={{ background: CatData.CAT_COLORS[c], height: alturaTrayectoria(c) }} />
+-            {CatData.CAT_LABELS[c]}
+-          </span>
+-        ))}
+-        <span className="alertas-leyenda-item">
+-          <span className="traj-legend-sw is-si" style={{ height: alturaTrayectoria(null) }} />
+-          Sin categoría
++    <div className="cat-leyenda" role="group" aria-label="Colores de las categorías">
++      {PELDANOS.map((c) => (
++        <span key={c} className="cat-leyenda-item">
++          <span className="cat-leyenda-sw" style={{ background: CatData.CAT_COLORS[c] }} />
++          {CatData.CAT_LABELS[c]}
+         </span>
+-      </div>
+-      <span className="alertas-leyenda-nota">
+-        {"En negrita, el año vigente. Elige una marca para ver su detalle."}
++      ))}
++      <span className="cat-leyenda-item">
++        <span className="cat-leyenda-sw is-si" />
++        Sin categoría
+       </span>
+     </div>
+   );
+@@ -2612,7 +2619,7 @@ function AlertasSheet({ entity, nivel, porNivel: porNivelTodo, anio, onVerEstabl
+             ? ""
+             : quedan > 0 || activo
+               ? "Mostrando " + fmtInt(filasVis.length) + " de " + fmtInt(filas.length) + " " + unidad(filas) +
+-                (activo ? " de esta tarjeta" : " con avance o alerta, avances primero")
++                (activo ? " de esta tarjeta" : ", avances primero")
+               : filas0.length === 1
+                 ? "Mostrando el único establecimiento con avance o alerta"
+                 : "Mostrando " +
+@@ -2620,10 +2627,11 @@ function AlertasSheet({ entity, nivel, porNivel: porNivelTodo, anio, onVerEstabl
+                   fmtInt(filas0.length) +
+                   " " +
+                   unidad(filas0) +
+-                  " con avance o alerta, avances primero"}
++                  ", avances primero"}
+         </span>
+         </div>
+         <div className="alertas-acciones">
++          {filas.length > 0 && <CategoriasLeyenda />}
+           {activo && (
+             <button className="cmp-clear-btn" onClick={() => setFiltro(null)}>
+               Quitar filtro
+@@ -2636,7 +2644,6 @@ function AlertasSheet({ entity, nivel, porNivel: porNivelTodo, anio, onVerEstabl
+           )}
+         </div>
+       </div>
+-      {filas.length > 0 && <AlertasLeyenda />}
+       </div>
+       {filas.length === 0 ? (
+         <p className="alertas-vacia">
+@@ -2750,7 +2757,7 @@ function AlertasSheet({ entity, nivel, porNivel: porNivelTodo, anio, onVerEstabl
+       </details>
+       <div className="alertas-notas">
+         <p>
+-          {"RBD: rol base de datos, el código con que el Ministerio de Educación identifica a cada establecimiento. Trayectoria: la altura y el color de cada marca indican la categoría de ese año; al elegirla se ve su detalle. Un hueco vacío es un año sin registro del establecimiento."}
++          {"RBD: rol base de datos, el código con que el Ministerio de Educación identifica a cada establecimiento. Trayectoria: cada año muestra los cuatro peldaños, de Alto (arriba) a Insuficiente (abajo), y el color llena el de su categoría; al elegir un año se ve su detalle. El año en negrita es el vigente. Un hueco vacío es un año sin registro del establecimiento."}
+         </p>
+         <p>
+           {"Seguidas: evaluaciones consecutivas en Insuficiente que terminan en la última evaluación con categoría (" +
+@@ -3217,28 +3224,7 @@ function App() {
+             <span className="traj-legend-head">
+               {"Trayectoria " + fmtRangoAnios(CatData.aniosDe(entity, nivel))}
+             </span>
+-            <div className="traj-legend-items">
+-              {CatData.CATEGORIAS.map((c) => (
+-                <span key={c} className="traj-legend-item">
+-                  <span className="traj-bar">
+-                    <span
+-                      className="traj-legend-sw"
+-                      style={{
+-                        background: CatData.CAT_COLORS[c],
+-                        height: alturaTrayectoria(c),
+-                      }}
+-                    />
+-                  </span>
+-                  {CatData.CAT_LABELS[c]}
+-                </span>
+-              ))}
+-              <span className="traj-legend-item">
+-                <span className="traj-bar">
+-                  <span className="traj-legend-sw is-si" style={{ height: alturaTrayectoria(null) }} />
+-                </span>
+-                Sin categoría
+-              </span>
+-            </div>
++            <CategoriasLeyenda />
+           </div>
+           <div className="cat-grid">
+             {CatData.CATEGORIAS.map((c) => (
+diff --git a/30_procesamiento/33_generar_html.R b/30_procesamiento/33_generar_html.R
+index 5c17dc8..f64440a 100644
+--- a/30_procesamiento/33_generar_html.R
++++ b/30_procesamiento/33_generar_html.R
+@@ -63,14 +63,15 @@ source(here::here("10_utils", "10_alertas.R"))        # reglas de las alertas (#
+ # Orden semántico de categorías: Insuficiente -> Alto (gobierna columnas y paleta).
+ CAT_ORDEN <- c("INSUFICIENTE", "MEDIO-BAJO", "MEDIO", "ALTO")
+ 
+-# Paleta fija de categorías (decisión sesión 3). Recalibrada por contraste el
+-# 2026-09-25 (encargo a3): Insuficiente y Medio-Bajo pasan a tonos más oscuros
+-# para llegar a 3:1 como marca; ver decisiones/20260925_decision_paleta_categorias_v2.md.
++# Paleta fija de categorías (#42, 2026-12-30): dos tonos cálidos y dos fríos que se
++# distinguen entre vecinos, también con daltonismo, y llegan a 3:1 como marca; ver
++# decisiones/20261230_decision_franjas_en_peldanos.md. La página de trayectorias
++# (35_trayectorias_template.html) usa los mismos cuatro.
+ CAT_COLORS <- list(
+-  "INSUFICIENTE" = "#D0112D",  # rojo recalibrado (antes mark-red)
+-  "MEDIO-BAJO"   = "#E05D2F",  # naranjo recalibrado (antes coral)
+-  "MEDIO"        = "#2A8FD9",  # mark-blue (azul claro)
+-  "ALTO"         = "#0062A0"   # ocean (azul institucional)
++  "INSUFICIENTE" = "#8E1B3F",  # vino
++  "MEDIO-BAJO"   = "#CC6B2C",  # ocre
++  "MEDIO"        = "#4A90C8",  # celeste
++  "ALTO"         = "#0B3F6E"   # azul oscuro
+ )
+ 
+ CAT_LABELS <- list(
+diff --git a/30_procesamiento/33_motor_template.html b/30_procesamiento/33_motor_template.html
+index 8e2f824..a217bfb 100644
+--- a/30_procesamiento/33_motor_template.html
++++ b/30_procesamiento/33_motor_template.html
+@@ -49,12 +49,12 @@
+   --fg-on-dark: var(--cream);
+   --fg-on-plum: var(--cream);
+   --fg-on-dark-muted: #A9B7BB; /* a3-P3: texto secundario sobre el encabezado oscuro (5,74:1) */
+-  --cat-insuf: #D0112D; /* a3-P4: Insuficiente recalibrado (igual a CAT_COLORS en 33_generar_html.R) */
++  --cat-insuf: #8E1B3F; /* #42: Insuficiente (igual a CAT_COLORS en 33_generar_html.R) */
+   /* a3-P11: fondo de las cabeceras de columna (tono oscuro de cada categoría, texto blanco) */
+-  --cat-insuf-cab: #B30F27;
+-  --cat-mbajo-cab: #C1481D;
+-  --cat-medio-cab: #2074B2;
+-  --cat-alto-cab: #004976;
++  --cat-insuf-cab: #8E1B3F;
++  --cat-mbajo-cab: #B0561C;
++  --cat-medio-cab: #2F74AC;
++  --cat-alto-cab: #0B3F6E;
+   --fg-link: var(--ocean);
+   --bg-1: var(--cream);
+   --bg-2: var(--paper);
+@@ -556,31 +556,27 @@ code {
+ }
+ .ee-row-rbd { font-family: var(--font-mono); }
+ 
+-/* Trayectoria: año (rótulo) arriba, marca de color abajo; reciente -> antiguo */
++/* Trayectoria: franjas en peldaños (#42). Año arriba y cuatro peldaños debajo, de Alto a
++   Insuficiente; el color llena el de la categoría. El vigente es un poco más ancho. */
+ .traj {
+-  display: flex; gap: 8px; flex-shrink: 0; align-items: flex-end;
+-  justify-content: space-between;
+-  width: 100%; margin-top: 10px; padding-top: 10px;
++  display: block; width: 100%; margin-top: 10px; padding-top: 10px;
+   border-top: 1px dashed var(--border-1);
+ }
+-.traj-year { display: inline-flex; flex-direction: column; align-items: center; gap: 4px; }
+-.traj-year-lbl {
+-  font-family: var(--font-mono); font-size: var(--fs-overline); font-weight: var(--fw-medium);
+-  color: var(--fg-3); letter-spacing: -0.01em;
+-}
+-.traj-year-lbl.is-vigente { color: var(--ocean); font-weight: var(--fw-heavy); }
+-/* a14-B: contenedor de altura fija; la marca se apoya abajo y su altura codifica la categoria (25 = TRAJ_ALTURA_BASE + 3 x TRAJ_ALTURA_PASO en 33_app.jsx) */
+-.traj-bar { height: 25px; display: inline-flex; align-items: flex-end; }
+-.traj-mark {
+-  width: 16px; border-radius: var(--radius-1);
+-  border: 1px solid rgba(0,0,0,0.08);
+-}
+-.traj-mark.is-si {
+-  background: var(--cream-200);
+-  border: 1px dashed var(--border-2); /* a3-P2 (G2) */
+-}
+-.traj-mark.is-vigente {
+-  box-shadow: 0 0 0 2px var(--paper), 0 0 0 3.5px var(--ocean);
++.traj-caja { display: inline-flex; flex-direction: column; vertical-align: top; max-width: 100%; }
++.traj-anios { display: flex; gap: 5px; align-items: flex-end; }
++.traj-year { display: flex; flex-direction: column; align-items: center; gap: 5px; flex: 0 1 34px; min-width: 0; } /* en una tarjeta angosta se achican todos por igual */
++.traj-year.is-vigente { flex-basis: 44px; }
++.traj-year.is-salto { margin-left: 7px; } /* entre los dos hubo años sin categorización */
++.traj-year.is-vacio { visibility: hidden; } /* año sin registro: conserva su columna */
++.traj-year-lbl { font-size: var(--fs-overline); line-height: 1.2; font-weight: var(--fw-regular); color: var(--fg-3); font-variant-numeric: tabular-nums; }
++.traj-year.is-vigente .traj-year-lbl { font-size: 13px; font-weight: var(--fw-bold); color: var(--cat-alto-cab); }
++.traj-bar { width: 100%; height: 42px; display: flex; flex-direction: column; gap: 2px; }
++.traj-paso { flex: 1; border-radius: var(--radius-1); background: #F1EBDC; }
++.traj-bar.is-si { background: var(--paper); border: 1px dashed var(--border-2); border-radius: var(--radius-1); }
++/* La categoría del año vigente, en palabras y alineada con su franja. */
++.traj-cat {
++  display: flex; justify-content: flex-end; justify-content: safe flex-end; width: 0; min-width: 100%;
++  margin-top: 5px; font-size: var(--fs-overline); line-height: 1.3; font-weight: var(--fw-bold); color: var(--ink); white-space: nowrap;
+ }
+ 
+ /* Sección sin categoría vigente */
+@@ -681,7 +677,7 @@ code {
+   color: var(--fg-2);
+ }
+ .ee-detail-evol-delta.is-up { color: var(--ocean); }
+-.ee-detail-evol-delta.is-down { color: var(--cat-insuf, #D0112D); }
++.ee-detail-evol-delta.is-down { color: var(--cat-insuf); }
+ 
+ /* Lista de EE dentro del bloque sin categoría vigente */
+ .sin-vigente-lista { margin-top: 16px; }
+@@ -767,7 +763,7 @@ code {
+   font-size: var(--fs-body); line-height: 1; cursor: pointer;
+   transition: background 120ms, color 120ms;
+ }
+-.cmp-chip-x:hover { background: var(--cat-insuf, #D0112D); color: var(--paper); } /* a3-P7: blanco como token (misma tinta; evita un literal fuera de la lista en la línea tocada) */
++.cmp-chip-x:hover { background: var(--cat-insuf); color: var(--paper); } /* a3-P7: blanco como token (misma tinta; evita un literal fuera de la lista en la línea tocada) */
+ .cmp-add-btn {
+   background: var(--ocean); border: 1px solid var(--ocean);
+   border-radius: var(--radius-full); padding: 5px 14px;
+@@ -880,31 +876,19 @@ code {
+   border: 1px dashed var(--line-strong); border-radius: var(--radius-3); /* a3-P2: decorativa */
+ }
+ 
+-/* Leyenda de trayectoria (destacada) */
++/* Título de la trayectoria a la izquierda y leyenda de las categorías a la derecha */
+ .traj-legend {
+-  display: flex; align-items: center; gap: 18px; flex-wrap: wrap;
+-  justify-content: space-between;
+-  margin: 36px 0 0; padding: 14px 18px;
+-  background: var(--bg-2); border: 1px solid var(--border-1);
+-  border-radius: var(--radius-3);
++  display: flex; align-items: baseline; gap: 12px 24px; flex-wrap: wrap;
++  justify-content: space-between; margin: 40px 0 0;
+ }
+ .traj-legend-head {
+-  font-family: var(--font-display); font-weight: var(--fw-heavy); font-size: var(--fs-body-lg);
+-  color: var(--plum); letter-spacing: -0.005em;
+-}
+-.traj-legend-items { display: flex; align-items: baseline; gap: 26px; flex-wrap: wrap; flex: 0 1 auto; justify-content: flex-end; }
+-.traj-legend-item {
+-  display: inline-flex; align-items: baseline; gap: 7px;
+-  font-size: var(--fs-body); font-weight: var(--fw-medium); color: var(--fg-2);
+-}
+-.traj-legend-item .traj-bar { height: auto; }
+-.traj-legend-sw {
+-  width: 14px; border-radius: var(--radius-1);
+-  border: 1px solid rgba(0,0,0,0.08);
+-}
+-.traj-legend-sw.is-si {
+-  background: var(--cream-200); border: 1px dashed var(--border-2); /* a3-P2 (G2) */
++  font-family: var(--font-display); font-weight: var(--fw-bold); font-size: var(--fs-h4);
++  color: var(--plum);
+ }
++.cat-leyenda { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 13px; font-size: 13px; line-height: 1.3; color: var(--fg-1); }
++.cat-leyenda-item { display: inline-flex; align-items: baseline; gap: 6px; white-space: nowrap; }
++.cat-leyenda-sw { align-self: center; position: relative; top: -1px; width: 20px; height: 10px; border-radius: var(--radius-1); }
++.cat-leyenda-sw.is-si { height: 14px; box-sizing: border-box; background: var(--paper); border: 1px dashed var(--border-2); }
+ 
+ /* #20 (sesión 34) y sesión 36: pestaña Avances y alertas. Narrativa con datos
+    destacados, tarjetas de avances (borde y cifra azules) y de alertas por
+@@ -915,7 +899,8 @@ code {
+ .alertas-intro { display: flex; flex-direction: column; gap: 28px; }
+ .alertas-filtro-estado { margin: 12px 0 0; font-size: var(--fs-caption); line-height: 1.5; color: var(--fg-2); }
+ .alertas-lista { display: flex; flex-direction: column; }
+-.alertas-lista-cab { display: flex; flex-direction: column; gap: 6px; }
++.alertas-lista-cab { display: contents; }
++.alertas-lista-cab .alertas-grupo-tit { flex: 1 0 100%; }
+ .alertas .terr-narrativa { margin: 0; }
+ .alertas-grupo { display: flex; flex-direction: column; gap: 18px; }
+ .alertas-grupo-tit { margin: 0; font-family: var(--font-display); font-size: var(--fs-h4); font-weight: var(--fw-bold); color: var(--plum); }
+@@ -953,21 +938,8 @@ code {
+ .alertas-uso-cuerpo ol { padding-left: 22px; display: flex; flex-direction: column; gap: 6px; }
+ .alertas-fijo {
+   position: sticky; top: var(--alertas-top, 0px); z-index: 20;
+-  background: var(--cream); padding: 12px 0 0;
+-  display: flex; flex-direction: column; gap: 18px;
+-}
+-/* La leyenda es la franja superior de la tabla: mismo borde y sin espacio entre las dos.
+-   Las marcas y los textos se apoyan en la misma línea. */
+-.alertas-leyenda {
+-  background: #FFFDF7; border: 1px solid var(--border-1); border-bottom: 0;
+-  border-radius: var(--radius-3) var(--radius-3) 0 0;
+-  padding: 14px 14px 15px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 12px 28px;
+-  font-size: 13px; line-height: 1.3; color: var(--fg-1);
+-}
+-.alertas-leyenda-items { display: flex; flex-wrap: wrap; align-items: baseline; gap: 12px 20px; }
+-.alertas-leyenda-tit { font-weight: var(--fw-bold); color: var(--plum); }
+-.alertas-leyenda-item { display: inline-flex; align-items: baseline; gap: 7px; white-space: nowrap; }
+-.alertas-leyenda-nota { color: var(--fg-2); }
++  background: var(--cream); padding: 12px 0 16px;
++}
+ .traj-boton { position: relative; font: inherit; background: none; border: 0; padding: 0; margin: 0; cursor: help; color: inherit; }
+ .traj-boton:focus-visible { outline: 2px solid var(--ocean); outline-offset: 3px; border-radius: 3px; }
+ .alertas-tip {
+@@ -1005,14 +977,19 @@ code {
+ .alertas-card.is-grave .alertas-card-desc { color: var(--cream); }
+ .alertas-card.is-avance { border-color: var(--ocean); }
+ .alertas-card.is-avance .alertas-card-n { color: var(--ocean); }
+-.alertas-barra { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+-.alertas-estado { font-size: var(--fs-caption); color: var(--fg-2); }
+-.alertas-acciones { display: flex; align-items: center; gap: 10px; }
++/* El título va en su propia línea; debajo, el estado, la leyenda y la descarga se apoyan en la misma línea de texto. */
++.alertas-barra { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 24px; }
++.alertas-estado { flex: 1 1 300px; font-size: var(--fs-caption); color: var(--fg-2); }
++.alertas-acciones { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: flex-end; gap: 10px 12px; }
++.alertas-acciones .cat-leyenda { margin-right: 6px; }
++/* Si no caben en la misma línea, la leyenda y la descarga bajan, pero siguen a la derecha. */
++.alertas-acciones, .traj-legend .cat-leyenda { margin-left: auto; }
++@media (max-width: 560px) { .alertas-acciones, .traj-legend .cat-leyenda { margin-left: 0; justify-content: flex-start; } }
+ .alertas-vacia { margin: 0; font-size: var(--fs-body); color: var(--fg-3); }
+ .alertas-mas { display: flex; justify-content: center; margin-top: 24px; }
+ .alertas-tabla-wrap {
+   background: var(--paper);
+-  border: 1px solid var(--border-1); border-radius: 0 0 var(--radius-3) var(--radius-3);
++  border: 1px solid var(--border-1); border-radius: var(--radius-3);
+ }
+ .alertas-tabla { border-collapse: separate; border-spacing: 0; width: 100%; min-width: 960px; font-family: var(--font-body); }
+ .alertas-tabla thead { position: sticky; top: calc(var(--alertas-top, 0px) + var(--alertas-fijo-h, 0px)); z-index: 15; }
+@@ -1030,6 +1007,10 @@ code {
+   background: var(--cream-200); font-weight: var(--fw-medium); color: var(--fg-1);
+   white-space: nowrap;
+ }
++/* Esquinas redondeadas del encabezado, pintadas del color de la página: al bajar queda
++   fijo y por una esquina recortada se verían las filas que pasan por detrás. */
++.alertas-tabla thead tr:first-child th:first-child { background: radial-gradient(circle at 100% 100%, transparent 6.5px, var(--cream) 7.5px) left top / 7px 7px no-repeat, var(--cream-200); }
++.alertas-tabla thead tr:first-child th:last-child { background: radial-gradient(circle at 0 100%, transparent 6.5px, var(--cream) 7.5px) right top / 7px 7px no-repeat, var(--cream-200); }
+ .alertas-tabla thead .is-grupo { padding-bottom: 6px; border-bottom: 1px solid var(--border-1); }
+ .alertas-tabla thead th { box-shadow: 0 1px 0 var(--border-1); }
+ .alertas-tabla thead tr + tr th { padding-top: 6px; }
+@@ -1050,12 +1031,8 @@ code {
+ .alertas-tag.is-alta { background: #F7D4D9; color: #7A0A1B; }
+ .alertas-tag.is-seguimiento { background: #F4E9CC; color: #2E2230; }
+ .alertas-tag.is-avance { background: var(--paper); color: #00314F; box-shadow: inset 0 0 0 1px var(--ocean); }
+-/* La trayectoria de la tabla marca el año vigente solo con negrita (sin anillo ni color). */
+-.alertas-tabla .traj { margin-top: 0; padding-top: 0; border-top: none; justify-content: flex-start; gap: 10px; }
+-.alertas-tabla .traj-year-lbl { font-size: 13px; font-weight: var(--fw-regular); }
+-.alertas-tabla .traj-year-lbl.is-vigente { color: var(--ink); font-weight: var(--fw-bold); }
+-.alertas-tabla .traj-mark.is-vigente { box-shadow: none; }
+-.alertas-tabla .traj-year.is-vacio { visibility: hidden; } /* año sin registro: conserva su columna */
++.alertas-tabla .traj { width: auto; margin-top: 0; padding-top: 0; border-top: none; }
++.alertas-tabla .traj-year { flex-shrink: 0; } /* la tabla se desplaza: sus franjas no se achican */
+ .alertas-notas { display: flex; flex-direction: column; gap: 10px; font-size: var(--fs-overline); line-height: 1.5; color: var(--fg-3); }
+ .alertas-notas p { margin: 0; }
+ .alertas-sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+@@ -2051,16 +2028,13 @@ function EntityModal({
+ }
+ 
+ // ============================================================
+-// Trayectoria (año arriba, marca de color abajo; antiguo -> reciente)
++// Trayectoria (año arriba, franja abajo; antiguo -> reciente)
+ // ============================================================
+-// a14-B: segunda señal. La altura de la marca codifica la categoría, en el orden de
+-// CatData.CATEGORIAS (Insuficiente -> Alto); «sin categoría» usa la altura base.
+-const TRAJ_ALTURA_BASE = 7; // px: Insuficiente y «sin categoría»
+-const TRAJ_ALTURA_PASO = 6; // px entre categorías consecutivas
+-function alturaTrayectoria(categoria) {
+-  const i = CatData.CATEGORIAS.indexOf(categoria);
+-  return TRAJ_ALTURA_BASE + (i < 0 ? 0 : i) * TRAJ_ALTURA_PASO;
+-}
++// #42: franjas en peldaños (decisiones/20261230_decision_franjas_en_peldanos.md). Cada
++// año muestra los cuatro peldaños, de Alto (arriba) a Insuficiente (abajo), y el color
++// llena el de su categoría: la posición la dice sin depender del color. Todos los años
++// miden lo mismo, salvo el vigente, un poco más ancho y con su categoría escrita debajo.
++const PELDANOS = CatData.CATEGORIAS.slice().reverse();
+ function Trayectoria({
+   serie,
+   anioVigente,
+@@ -2068,77 +2042,84 @@ function Trayectoria({
+   nivel
+ }) {
+   // a4-O1: orden cronológico ascendente: el año más antiguo primero, el vigente al final.
+-  const ordenada = serie.slice().sort((a, b) => a.anio - b.anio);
++  const porAnio = new Map(serie.map(p => [p.anio, p]));
+   // Con `anios` (tabla de Avances y alertas), cada fila dibuja todos esos años en el
+   // mismo orden y un año sin registro deja su hueco vacío: los años forman columnas.
+-  if (anios) {
+-    const porAnio = new Map(ordenada.map(p => [p.anio, p]));
+-    return /*#__PURE__*/React.createElement("span", {
+-      className: "traj"
+-    }, anios.map(y => {
+-      const p = porAnio.get(y);
+-      if (!p) return /*#__PURE__*/React.createElement("span", {
+-        key: y,
+-        className: "traj-year is-vacio",
+-        "aria-hidden": "true"
+-      }, /*#__PURE__*/React.createElement("span", {
+-        className: "traj-year-lbl"
+-      }, y), /*#__PURE__*/React.createElement("span", {
+-        className: "traj-bar"
+-      }));
+-      return /*#__PURE__*/React.createElement(TrayectoriaAnio, {
+-        key: y,
+-        p: p,
+-        anioVigente: anioVigente,
+-        nivel: nivel
+-      });
+-    }));
+-  }
++  const lista = anios || [...porAnio.keys()].sort((a, b) => a - b);
++  const vigente = porAnio.get(anioVigente);
+   return /*#__PURE__*/React.createElement("span", {
+     className: "traj"
+-  }, ordenada.map(p => /*#__PURE__*/React.createElement(TrayectoriaAnio, {
+-    key: p.anio,
+-    p: p,
+-    anioVigente: anioVigente
+-  })));
++  }, /*#__PURE__*/React.createElement("span", {
++    className: "traj-caja"
++  }, /*#__PURE__*/React.createElement("span", {
++    className: "traj-anios"
++  }, lista.map((y, i) => {
++    const p = porAnio.get(y);
++    // Entre el vigente y el anterior hubo años sin categorización: se separan más.
++    const salto = y === anioVigente && i > 0 && y - lista[i - 1] > 1;
++    if (!p) return /*#__PURE__*/React.createElement("span", {
++      key: y,
++      className: "traj-year is-vacio" + (y === anioVigente ? " is-vigente" : "") + (salto ? " is-salto" : ""),
++      "aria-hidden": "true"
++    }, /*#__PURE__*/React.createElement("span", {
++      className: "traj-year-lbl"
++    }, y), /*#__PURE__*/React.createElement("span", {
++      className: "traj-bar"
++    }));
++    return /*#__PURE__*/React.createElement(TrayectoriaAnio, {
++      key: y,
++      p: p,
++      anioVigente: anioVigente,
++      nivel: nivel,
++      salto: salto
++    });
++  })), vigente && /*#__PURE__*/React.createElement("span", {
++    className: "traj-cat"
++  }, esSinCategoria(vigente) ? "Sin categoría" : CatData.nombreCategoria(vigente))));
+ }
+-// Con `nivel` (tabla de Avances y alertas), la marca es un botón con un recuadro
++function esSinCategoria(p) {
++  return p.categoria == null || p.categoria === "s/i";
++}
++// Con `nivel` (tabla de Avances y alertas), el año es un botón con un recuadro
+ // emergente (cursor, toque o teclado) que da la categoría y su año.
+ function TrayectoriaAnio({
+   p,
+   anioVigente,
+-  nivel
++  nivel,
++  salto
+ }) {
+-  const esSi = p.categoria == null || p.categoria === "s/i";
+-  const color = esSi ? null : CatData.CAT_COLORS[p.categoria];
++  const esSi = esSinCategoria(p);
+   const esVigente = p.anio === anioVigente;
+   const nombre = esSi ? "Sin categoría" : CatData.nombreCategoria(p);
+   const motivo = esSi && p.motivo ? CatData.MOTIVOS[p.motivo] || p.motivo : null;
+   const nuevo = p.provisorio ? "etiqueta provisoria por ser nuevo en el nivel, no un resultado" : null;
++  const cls = "traj-year" + (esVigente ? " is-vigente" : "") + (salto ? " is-salto" : "");
++  // En la tarjeta no hay botón por año: la franja misma dice su categoría a quien no la ve.
++  const dicho = nivel ? undefined : p.anio + ": " + nombre + (motivo ? " (" + motivo.toLowerCase() + ")" : "") + (nuevo ? ", " + nuevo : "") + (esVigente ? ", año vigente" : "");
+   const marca = /*#__PURE__*/React.createElement("span", {
+-    className: "traj-bar"
+-  }, /*#__PURE__*/React.createElement("span", {
+-    className: "traj-mark" + (esSi ? " is-si" : "") + (esVigente ? " is-vigente" : ""),
+-    style: esSi ? {
+-      height: alturaTrayectoria(null)
+-    } : {
+-      background: color,
+-      height: alturaTrayectoria(p.categoria)
+-    },
+-    title: nivel ? undefined : p.anio + ": " + nombre + (motivo ? " (" + motivo.toLowerCase() + ")" : "") + (nuevo ? ", " + nuevo : "") + (esVigente ? ", año vigente" : "")
+-  }));
++    className: "traj-bar" + (esSi ? " is-si" : ""),
++    role: nivel ? undefined : "img",
++    "aria-label": dicho,
++    title: dicho
++  }, !esSi && PELDANOS.map(c => /*#__PURE__*/React.createElement("span", {
++    key: c,
++    className: "traj-paso",
++    style: c === p.categoria ? {
++      background: CatData.CAT_COLORS[c]
++    } : null
++  })));
+   if (!nivel) return /*#__PURE__*/React.createElement("span", {
+-    className: "traj-year"
++    className: cls
+   }, /*#__PURE__*/React.createElement("span", {
+-    className: "traj-year-lbl" + (esVigente ? " is-vigente" : "")
++    className: "traj-year-lbl"
+   }, p.anio), marca);
+   const linea = "Categoría de Desempeño " + p.anio + " en " + CatData.NIVELES[nivel] + (esVigente ? ", el año vigente" : "") + ".";
+   return /*#__PURE__*/React.createElement("button", {
+     type: "button",
+-    className: "traj-year traj-boton",
++    className: cls + " traj-boton",
+     "aria-label": p.anio + ": " + nombre + (motivo ? ", " + motivo.toLowerCase() : "") + (nuevo ? ", " + nuevo : "") + ". " + linea
+   }, /*#__PURE__*/React.createElement("span", {
+-    className: "traj-year-lbl" + (esVigente ? " is-vigente" : ""),
++    className: "traj-year-lbl",
+     "aria-hidden": "true"
+   }, p.anio), marca, /*#__PURE__*/React.createElement("span", {
+     className: "alertas-tip",
+@@ -2291,7 +2272,7 @@ function EeRow({
+ // Columna de categoría
+ // ============================================================
+ // a3-P11: fondo de cada cabecera de columna, un tono oscuro propio de su categoría,
+-// con texto blanco en las cuatro (decisiones/20260925_decision_paleta_categorias_v2.md).
++// con texto blanco en las cuatro (decisiones/20261230_decision_franjas_en_peldanos.md).
+ // Las marcas, la leyenda, los puntos del comparador y el mapa de calor siguen leyendo
+ // CatData.CAT_COLORS.
+ const CAT_CABECERA_FONDO = {
+@@ -2588,7 +2569,7 @@ function ComparativaSheet({
+   const fondoHeat = (categoria, pct) => {
+     if (pct <= 0) return "transparent";
+     const t = Math.min(1, pct / Math.max(0.0001, maxPctPorCat[categoria]));
+-    const alfa = 0.1 + t * 0.55; // de tenue a intenso
++    const alfa = 0.1 + t * 0.42; // de tenue a intenso; el tope deja el texto sobre 4,5:1 en las cuatro
+     return hexToRgba(CatData.CAT_COLORS[categoria], alfa);
+   };
+   const clsCol = ci => hl.col === ci ? " is-hl-col" : "";
+@@ -3216,33 +3197,26 @@ function resumenAlertas({
+ // Filas visibles por tramo de la tabla: una región o el país pueden sumar
+ // cientos (pendiente #24, decisión del titular de la sesión 35).
+ const ALERTAS_PASO = 50;
+-// Leyenda de la columna Trayectoria de la tabla de Avances y alertas.
+-function AlertasLeyenda() {
++// Leyenda de las categorías, de la más alta a la más baja, en el mismo orden que los
++// peldaños. Va arriba a la derecha en «Por territorio» y en «Avances y alertas».
++function CategoriasLeyenda() {
+   return /*#__PURE__*/React.createElement("div", {
+-    className: "alertas-leyenda"
+-  }, /*#__PURE__*/React.createElement("span", {
+-    className: "alertas-leyenda-tit"
+-  }, "Trayectoria"), /*#__PURE__*/React.createElement("div", {
+-    className: "alertas-leyenda-items"
+-  }, CatData.CATEGORIAS.map(c => /*#__PURE__*/React.createElement("span", {
++    className: "cat-leyenda",
++    role: "group",
++    "aria-label": "Colores de las categorías"
++  }, PELDANOS.map(c => /*#__PURE__*/React.createElement("span", {
+     key: c,
+-    className: "alertas-leyenda-item"
++    className: "cat-leyenda-item"
+   }, /*#__PURE__*/React.createElement("span", {
+-    className: "traj-legend-sw",
++    className: "cat-leyenda-sw",
+     style: {
+-      background: CatData.CAT_COLORS[c],
+-      height: alturaTrayectoria(c)
++      background: CatData.CAT_COLORS[c]
+     }
+   }), CatData.CAT_LABELS[c])), /*#__PURE__*/React.createElement("span", {
+-    className: "alertas-leyenda-item"
++    className: "cat-leyenda-item"
+   }, /*#__PURE__*/React.createElement("span", {
+-    className: "traj-legend-sw is-si",
+-    style: {
+-      height: alturaTrayectoria(null)
+-    }
+-  }), "Sin categoría")), /*#__PURE__*/React.createElement("span", {
+-    className: "alertas-leyenda-nota"
+-  }, "En negrita, el año vigente. Elige una marca para ver su detalle."));
++    className: "cat-leyenda-sw is-si"
++  }), "Sin categoría"));
+ }
+ function AlertasSheet({
+   entity,
+@@ -3443,15 +3417,15 @@ function AlertasSheet({
+   }, "Establecimientos"), /*#__PURE__*/React.createElement("span", {
+     className: "alertas-estado",
+     role: "status"
+-  }, filas0.length === 0 ? "" : quedan > 0 || activo ? "Mostrando " + fmtInt(filasVis.length) + " de " + fmtInt(filas.length) + " " + unidad(filas) + (activo ? " de esta tarjeta" : " con avance o alerta, avances primero") : filas0.length === 1 ? "Mostrando el único establecimiento con avance o alerta" : "Mostrando " + (nEE(filas0) === filas0.length ? "los " : "las ") + fmtInt(filas0.length) + " " + unidad(filas0) + " con avance o alerta, avances primero")), /*#__PURE__*/React.createElement("div", {
++  }, filas0.length === 0 ? "" : quedan > 0 || activo ? "Mostrando " + fmtInt(filasVis.length) + " de " + fmtInt(filas.length) + " " + unidad(filas) + (activo ? " de esta tarjeta" : ", avances primero") : filas0.length === 1 ? "Mostrando el único establecimiento con avance o alerta" : "Mostrando " + (nEE(filas0) === filas0.length ? "los " : "las ") + fmtInt(filas0.length) + " " + unidad(filas0) + ", avances primero")), /*#__PURE__*/React.createElement("div", {
+     className: "alertas-acciones"
+-  }, activo && /*#__PURE__*/React.createElement("button", {
++  }, filas.length > 0 && /*#__PURE__*/React.createElement(CategoriasLeyenda, null), activo && /*#__PURE__*/React.createElement("button", {
+     className: "cmp-clear-btn",
+     onClick: () => setFiltro(null)
+   }, "Quitar filtro"), filas.length > 0 && /*#__PURE__*/React.createElement("button", {
+     className: "cmp-clear-btn",
+     onClick: () => descargarCsv(filas, anio, nomTerr)
+-  }, "Descargar lista (CSV)"))), filas.length > 0 && /*#__PURE__*/React.createElement(AlertasLeyenda, null)), filas.length === 0 ? /*#__PURE__*/React.createElement("p", {
++  }, "Descargar lista (CSV)")))), filas.length === 0 ? /*#__PURE__*/React.createElement("p", {
+     className: "alertas-vacia"
+   }, entity.kind === "establecimiento" ? "Este establecimiento no tiene " + (activo ? "esta tarjeta" : "un avance ni una alerta en " + anio) + nivelTxt + "." : activo ? "Ningún establecimiento de este territorio" + nivelTxt + " está en esta tarjeta." : "Ningún establecimiento de este territorio" + nivelTxt + " tiene un avance o una alerta en " + anio + ".") : /*#__PURE__*/React.createElement("div", {
+     className: "alertas-tabla-wrap"
+@@ -3552,7 +3526,7 @@ function AlertasSheet({
+     className: "alertas-uso-cuerpo"
+   }, /*#__PURE__*/React.createElement("p", null, "Sigue los cuatro pasos del Modelo de uso de datos para el mejoramiento escolar de la Agencia de Calidad de la Educación (2021):"), /*#__PURE__*/React.createElement("ol", null, /*#__PURE__*/React.createElement("li", null, "Definir el problema: elegir un establecimiento o un grupo de la lista y formular la pregunta del equipo, por ejemplo, qué explica una racha en Insuficiente."), /*#__PURE__*/React.createElement("li", null, "Seleccionar datos válidos y relevantes: sumar los resultados Simce por Estándares de Aprendizaje, los Indicadores de Desarrollo Personal y Social (IDPS), la asistencia y el informe de la visita de la Agencia."), /*#__PURE__*/React.createElement("li", null, "Analizar e interpretar las causas en equipo, junto con el establecimiento."), /*#__PURE__*/React.createElement("li", null, "Decidir y planificar acciones con seguimiento. La lista es un insumo del diagnóstico del Plan de Mejoramiento Educativo (PME) y de la planificación del Servicio, no un veredicto.")), /*#__PURE__*/React.createElement("p", null, "Cautelas de lectura: la categoría ya considera el contexto de los estudiantes, así que no es un ranking ni se vuelve a comparar por grupo socioeconómico. La ley prevé medidas especiales para los establecimientos que se mantienen varios años en Insuficiente (Ley 20.529, artículos 28 a 31). Para esas medidas la cuenta parte de nuevo en 2026 (Resolución Exenta 2089 de la Agencia de Calidad de la Educación, de diciembre de 2026). El historial anterior se sigue usando para priorizar el apoyo, y por eso aquí 2019 y " + anio + " se cuentan seguidas, aunque entre ellas no hubo categorización."))), /*#__PURE__*/React.createElement("div", {
+     className: "alertas-notas"
+-  }, /*#__PURE__*/React.createElement("p", null, "RBD: rol base de datos, el código con que el Ministerio de Educación identifica a cada establecimiento. Trayectoria: la altura y el color de cada marca indican la categoría de ese año; al elegirla se ve su detalle. Un hueco vacío es un año sin registro del establecimiento."), /*#__PURE__*/React.createElement("p", null, "Seguidas: evaluaciones consecutivas en Insuficiente que terminan en la última evaluación con categoría (" + anio + ", salvo en la alerta «sin categoría tras Insuficiente sostenido»). Un año sin categoría dentro de la racha (por baja matrícula, por falta de información, sin registro o con «Medio-Bajo provisorio») la marca «con interrupción» y conserva su gravedad. Total: evaluaciones en Insuficiente de la serie. Entre 2020 y 2025 no hubo categorización, así que 2019 y " + anio + " son evaluaciones seguidas."), /*#__PURE__*/React.createElement("p", null, "Evaluación anterior: la última categoría antes de " + anio + "; los años sin categoría o con «Medio-Bajo provisorio» se saltan. En «Todos», básica y media se suman solo en conteos de establecimientos; los porcentajes de la comparación con la región y el país van por separado para cada nivel. Cada fila de la tabla es un establecimiento en un nivel (así cuentan también las tarjetas y el cambio), y el total en Insuficiente cuenta establecimientos distintos y va siempre con su desglose por nivel.")));
++  }, /*#__PURE__*/React.createElement("p", null, "RBD: rol base de datos, el código con que el Ministerio de Educación identifica a cada establecimiento. Trayectoria: cada año muestra los cuatro peldaños, de Alto (arriba) a Insuficiente (abajo), y el color llena el de su categoría; al elegir un año se ve su detalle. El año en negrita es el vigente. Un hueco vacío es un año sin registro del establecimiento."), /*#__PURE__*/React.createElement("p", null, "Seguidas: evaluaciones consecutivas en Insuficiente que terminan en la última evaluación con categoría (" + anio + ", salvo en la alerta «sin categoría tras Insuficiente sostenido»). Un año sin categoría dentro de la racha (por baja matrícula, por falta de información, sin registro o con «Medio-Bajo provisorio») la marca «con interrupción» y conserva su gravedad. Total: evaluaciones en Insuficiente de la serie. Entre 2020 y 2025 no hubo categorización, así que 2019 y " + anio + " son evaluaciones seguidas."), /*#__PURE__*/React.createElement("p", null, "Evaluación anterior: la última categoría antes de " + anio + "; los años sin categoría o con «Medio-Bajo provisorio» se saltan. En «Todos», básica y media se suman solo en conteos de establecimientos; los porcentajes de la comparación con la región y el país van por separado para cada nivel. Cada fila de la tabla es un establecimiento en un nivel (así cuentan también las tarjetas y el cambio), y el total en Insuficiente cuenta establecimientos distintos y va siempre con su desglose por nivel.")));
+ }
+ 
+ // ============================================================
+@@ -3815,29 +3789,7 @@ function App() {
+     className: "traj-legend"
+   }, /*#__PURE__*/React.createElement("span", {
+     className: "traj-legend-head"
+-  }, "Trayectoria " + fmtRangoAnios(CatData.aniosDe(entity, nivel))), /*#__PURE__*/React.createElement("div", {
+-    className: "traj-legend-items"
+-  }, CatData.CATEGORIAS.map(c => /*#__PURE__*/React.createElement("span", {
+-    key: c,
+-    className: "traj-legend-item"
+-  }, /*#__PURE__*/React.createElement("span", {
+-    className: "traj-bar"
+-  }, /*#__PURE__*/React.createElement("span", {
+-    className: "traj-legend-sw",
+-    style: {
+-      background: CatData.CAT_COLORS[c],
+-      height: alturaTrayectoria(c)
+-    }
+-  })), CatData.CAT_LABELS[c])), /*#__PURE__*/React.createElement("span", {
+-    className: "traj-legend-item"
+-  }, /*#__PURE__*/React.createElement("span", {
+-    className: "traj-bar"
+-  }, /*#__PURE__*/React.createElement("span", {
+-    className: "traj-legend-sw is-si",
+-    style: {
+-      height: alturaTrayectoria(null)
+-    }
+-  })), "Sin categoría"))), /*#__PURE__*/React.createElement("div", {
++  }, "Trayectoria " + fmtRangoAnios(CatData.aniosDe(entity, nivel))), /*#__PURE__*/React.createElement(CategoriasLeyenda, null)), /*#__PURE__*/React.createElement("div", {
+     className: "cat-grid"
+   }, CatData.CATEGORIAS.map(c => /*#__PURE__*/React.createElement(CatColumn, {
+     key: c,
+diff --git a/30_procesamiento/35_trayectorias_template.html b/30_procesamiento/35_trayectorias_template.html
+index 4d7c3da..3eb90d8 100644
+--- a/30_procesamiento/35_trayectorias_template.html
++++ b/30_procesamiento/35_trayectorias_template.html
+@@ -7,7 +7,7 @@
+ <style>
+ :root{--cream:#FFF6E0;--paper:#FFFFFF;--line:#E7DFC9;--ink:#1C1212;--ink2:#2E2230;--fg3:#5E5E5E;--b2:#8A7F68;
+ --hdr:#0B3A5C;--coral:#E88663;--plum:#4A2746;--cream200:#F4E9CC;--cream50:#FFFBEF;
+---ins:#D0112D;--mb:#E05D2F;--med:#2A8FD9;--alto:#0062A0;--ins-txt:#B30F27;
++--ins:#8E1B3F;--mb:#CC6B2C;--med:#4A90C8;--alto:#0B3F6E;--ins-txt:#8E1B3F;
+ --font:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+ *{box-sizing:border-box}
+ body{margin:0;background:var(--cream);color:var(--ink);font:15px/1.5 var(--font)}
+diff --git a/50_documentacion/suite/documentacion_proyecto_slep_categoria_desempeno_standalone.html b/50_documentacion/suite/documentacion_proyecto_slep_categoria_desempeno_standalone.html
+index 04fc473..17e527f 100644
+--- a/50_documentacion/suite/documentacion_proyecto_slep_categoria_desempeno_standalone.html
++++ b/50_documentacion/suite/documentacion_proyecto_slep_categoria_desempeno_standalone.html
+@@ -359,7 +359,7 @@ h4{ font-family:var(--body); font-weight:700; font-size:13.5px; color:var(--ink)
+ <div class="dec"><h3> Sin categoría vigente, en sección aparte</h3><p>Los establecimientos sin categoría en el último año (s/i) no se fuerzan dentro de las cuatro columnas: van a una sección <strong>“Sin categoría vigente”</strong>, con su motivo (baja matrícula o falta de información).</p><div class="why"><strong>Por qué.</strong> El conteo y los porcentajes consideran solo las cuatro categorías reales. Si los s/i entraran en la mezcla, un territorio con muchos establecimientos sin clasificar diluiría las proporciones de las categorías reales y la lectura sería engañosa.</div></div>
+ <div class="dec"><h3> Establecimientos identificados por nombre (agregados públicos)</h3><p>El motor lista cada establecimiento con su <strong>nombre</strong>, no solo su RBD.</p><div class="why"><strong>Por qué.</strong> La Categoría de Desempeño por establecimiento es información <strong>pública por diseño</strong>: la Agencia de Calidad la difunde nominalmente en su portal y en “Localiza tu colegio”. La restricción de las Condiciones de Uso protege datos por estudiante, no clasificaciones institucionales abiertas. Mismo criterio que el proyecto hermano.</div></div>
+ <div class="dec"><h3> Portabilidad cross-OS (fin de línea normalizado)</h3><p>El repositorio fija fin de línea <strong>LF</strong> para todo archivo de texto vía <span class="inl">.gitattributes</span> (<span class="code-sm">* text=auto eol=lf</span>), y marca como binarios los formatos de datos, fuentes e imágenes. El proyecto se clona y se ejecuta igual en <strong>macOS y Windows</strong>.</p><div class="why"><strong>Por qué.</strong> El código ya era agnóstico al sistema operativo (rutas vía <span class="code-sm">here::here()</span> y <span class="code-sm">file.path()</span>, UTF-8 explícito en toda lectura y escritura, literales no-ASCII como <span class="code-sm">\uXXXX</span> para no depender del locale, escritura binaria del HTML que evita la conversión de fin de línea). Faltaba blindar los fin de línea: sin <span class="inl">.gitattributes</span>, un clon en Windows podía materializar CRLF y ensuciar el motor ensamblado, romper la verificación por AST de la fuente JSX o generar diffs espurios en los snapshots versionados. La normalización a LF cierra ese único punto y completa la portabilidad.</div></div>
+-<div class="dec"><h3> Paleta de categorías con contraste WCAG 2.1 AA</h3><p>Cada categoría tiene un color fijo en todas las vistas, en orden de Insuficiente a Alto: Insuficiente <span class="inl">#D0112D</span>, Medio-Bajo <span class="inl">#E05D2F</span>, Medio <span class="inl">#2A8FD9</span> y Alto <span class="inl">#0062A0</span>. Las cabeceras de columna usan tonos más oscuros de la misma familia, con texto blanco.</p><div class="why"><strong>Por qué.</strong> Una auditoría figura-fondo del motor en 19 estados (septiembre de 2026) encontró textos, marcas y controles bajo los umbrales de WCAG 2.1 AA (4,5:1 para texto; 3:1 para gráficos y controles). Se recalibraron Insuficiente y Medio-Bajo, los grises de texto secundario y los bordes de los controles, y las cabeceras pasaron a tonos oscuros con texto blanco; tras el cambio no queda ninguna falla activa. Es un cambio de color: ninguna cifra cambia. Ver <span class="code-sm">50_documentacion/activa/decisiones/20260925_decision_paleta_categorias_v2.md</span>.</div></div>
++<div class="dec"><h3> Franjas en peldaños y paleta de categorías</h3><p>Cada categoría tiene un color fijo en todas las vistas: Alto <span class="inl">#0B3F6E</span>, Medio <span class="inl">#4A90C8</span>, Medio-Bajo <span class="inl">#CC6B2C</span> e Insuficiente <span class="inl">#8E1B3F</span>. La trayectoria muestra cada año como una franja del mismo alto, puesta en el peldaño de su categoría: Alto arriba, Insuficiente abajo. El año vigente es un poco más ancho y lleva su categoría escrita. Las cabeceras de columna usan los mismos tonos o uno más oscuro, con texto blanco.</p><div class="why"><strong>Por qué.</strong> La posición y el nombre escrito dicen la categoría sin depender del color, y los cuatro colores se distinguen entre vecinos también con daltonismo. Las marcas llegan a 3:1 sobre blanco y los textos a 4,5:1 (WCAG 2.1 AA). Reemplaza la forma anterior, en la que el tamaño de la marca indicaba la categoría e Insuficiente era la más chica. Ninguna cifra cambia. Ver <span class="code-sm">50_documentacion/activa/decisiones/20261230_decision_franjas_en_peldanos.md</span>.</div></div>
+ <div class="dec"><h3> Orden temporal según la forma de la vista</h3><p>La trayectoria de cada establecimiento se lee de izquierda a derecha, de 2016 a 2026, con el año vigente a la derecha. El detalle por año, que es una lista vertical, empieza por el año vigente. La evolución de la matrícula va de lo más antiguo a lo más reciente.</p><div class="why"><strong>Por qué.</strong> Una línea de tiempo horizontal y corta se lee como un texto, de izquierda a derecha. Una lista vertical larga pone lo vigente arriba para no obligar a desplazarse hasta el final. Decisión de la sesión 30, registrada en el traspaso v30 y en el backlog del proyecto.</div></div>
+ <div class="dec"><h3> Comunas que postergaron su traspaso</h3><p>El año de traspaso de cada comuna sale de la planilla de Servicios Locales de la Dirección de Educación Pública, que no se modifica. Las postergaciones que esa planilla todavía no recoge van en un archivo aparte, con su norma y su fuente, y esas comunas no se cuentan en ningún Servicio Local.</p><div class="why"><strong>Por qué.</strong> Un Servicio Local que muestra establecimientos que no va a recibir lleva a conclusiones equivocadas. Cuando la planilla recoge la postergación, el pipeline se detiene y avisa que la fila sobra. Decisión de la sesión 37, 2026-12-29.</div></div>
+ <div class="dec"><h3> Nombres de establecimientos bien escritos</h3><p>El directorio oficial trae los nombres en mayúsculas y muchas veces sin tildes. El pipeline los escribe con una función común a los proyectos del equipo (<span class="inl">10_utils/10_nombres_canonico.R</span>): «ESCUELA BASICA JOSE JOAQUIN PRIETO» queda «Escuela Básica José Joaquín Prieto», y las siglas siguen en mayúsculas. En Costa Central parte del nombre que usa el equipo.</p><div class="why"><strong>Por qué.</strong> Un nombre bien escrito se lee mejor y se puede copiar a un documento sin corregirlo. La función y sus listas se mantienen en un solo lugar para todos los proyectos. Decisión de la sesión 37, 2026-12-30.</div></div>
+diff --git a/50_documentacion/suite/documentar.R b/50_documentacion/suite/documentar.R
+index 7e6275f..bca82be 100644
+--- a/50_documentacion/suite/documentar.R
++++ b/50_documentacion/suite/documentar.R
+@@ -180,9 +180,9 @@ cfg <- list(
+     list(id='', titulo='Portabilidad cross-OS (fin de línea normalizado)',
+          cuerpo='<p>El repositorio fija fin de línea <strong>LF</strong> para todo archivo de texto vía <span class="inl">.gitattributes</span> (<span class="code-sm">* text=auto eol=lf</span>), y marca como binarios los formatos de datos, fuentes e imágenes. El proyecto se clona y se ejecuta igual en <strong>macOS y Windows</strong>.</p>',
+          por_que='<strong>Por qué.</strong> El código ya era agnóstico al sistema operativo (rutas vía <span class="code-sm">here::here()</span> y <span class="code-sm">file.path()</span>, UTF-8 explícito en toda lectura y escritura, literales no-ASCII como <span class="code-sm">\\uXXXX</span> para no depender del locale, escritura binaria del HTML que evita la conversión de fin de línea). Faltaba blindar los fin de línea: sin <span class="inl">.gitattributes</span>, un clon en Windows podía materializar CRLF y ensuciar el motor ensamblado, romper la verificación por AST de la fuente JSX o generar diffs espurios en los snapshots versionados. La normalización a LF cierra ese único punto y completa la portabilidad.'),
+-    list(id='', titulo='Paleta de categorías con contraste WCAG 2.1 AA',
+-         cuerpo='<p>Cada categoría tiene un color fijo en todas las vistas, en orden de Insuficiente a Alto: Insuficiente <span class="inl">#D0112D</span>, Medio-Bajo <span class="inl">#E05D2F</span>, Medio <span class="inl">#2A8FD9</span> y Alto <span class="inl">#0062A0</span>. Las cabeceras de columna usan tonos más oscuros de la misma familia, con texto blanco.</p>',
+-         por_que='<strong>Por qué.</strong> Una auditoría figura-fondo del motor en 19 estados (septiembre de 2026) encontró textos, marcas y controles bajo los umbrales de WCAG 2.1 AA (4,5:1 para texto; 3:1 para gráficos y controles). Se recalibraron Insuficiente y Medio-Bajo, los grises de texto secundario y los bordes de los controles, y las cabeceras pasaron a tonos oscuros con texto blanco; tras el cambio no queda ninguna falla activa. Es un cambio de color: ninguna cifra cambia. Ver <span class="code-sm">50_documentacion/activa/decisiones/20260925_decision_paleta_categorias_v2.md</span>.'),
++    list(id='', titulo='Franjas en peldaños y paleta de categorías',
++         cuerpo='<p>Cada categoría tiene un color fijo en todas las vistas: Alto <span class="inl">#0B3F6E</span>, Medio <span class="inl">#4A90C8</span>, Medio-Bajo <span class="inl">#CC6B2C</span> e Insuficiente <span class="inl">#8E1B3F</span>. La trayectoria muestra cada año como una franja del mismo alto, puesta en el peldaño de su categoría: Alto arriba, Insuficiente abajo. El año vigente es un poco más ancho y lleva su categoría escrita. Las cabeceras de columna usan los mismos tonos o uno más oscuro, con texto blanco.</p>',
++         por_que='<strong>Por qué.</strong> La posición y el nombre escrito dicen la categoría sin depender del color, y los cuatro colores se distinguen entre vecinos también con daltonismo. Las marcas llegan a 3:1 sobre blanco y los textos a 4,5:1 (WCAG 2.1 AA). Reemplaza la forma anterior, en la que el tamaño de la marca indicaba la categoría e Insuficiente era la más chica. Ninguna cifra cambia. Ver <span class="code-sm">50_documentacion/activa/decisiones/20261230_decision_franjas_en_peldanos.md</span>.'),
+     list(id='', titulo='Orden temporal según la forma de la vista',
+          cuerpo='<p>La trayectoria de cada establecimiento se lee de izquierda a derecha, de 2016 a 2026, con el año vigente a la derecha. El detalle por año, que es una lista vertical, empieza por el año vigente. La evolución de la matrícula va de lo más antiguo a lo más reciente.</p>',
+          por_que='<strong>Por qué.</strong> Una línea de tiempo horizontal y corta se lee como un texto, de izquierda a derecha. Una lista vertical larga pone lo vigente arriba para no obligar a desplazarse hasta el final. Decisión de la sesión 30, registrada en el traspaso v30 y en el backlog del proyecto.'),
+diff --git a/tests/test_resumenes.R b/tests/test_resumenes.R
+index af942dd..b221078 100644
+--- a/tests/test_resumenes.R
++++ b/tests/test_resumenes.R
+@@ -25,6 +25,14 @@
+ #      en la Region Metropolitana, que tiene todos los tipos: la cifra y el texto
+ #      de cada tarjeta, y la prioridad, el tipo, el detalle y el orden de cada
+ #      fila. Tambien los umbrales que dice la nota metodologica.
++#   8. Las franjas en peldanios (#42), en las mismas dos tablas y en las tarjetas
++#      de la Region de Valparaiso: cada anio llena un solo peldanio, el de su
++#      categoria en el parquet y con su color; el anio vigente es el mas ancho,
++#      sin llegar a una vez y media, y lleva su categoria escrita; un anio sin
++#      categoria no llena ninguno; y caben enteras en una tarjeta angosta. La
++#      leyenda va de Alto a Insuficiente, a la izquierda de la descarga, y el
++#      estado, la leyenda y la descarga comparten linea de texto. Los colores llegan a 3:1 como marca y las cabeceras a
++#      4,5:1 con texto blanco; trayectorias.html usa los mismos cuatro.
+ # Insumos : docs/index.html, 40_salidas/intermedios/ y 20_insumos/.
+ # Salidas : ninguna (la copia de la pagina y el perfil van al temporal de R).
+ # Uso     : Rscript --no-init-file tests/test_resumenes.R [<html>]
+@@ -71,6 +79,7 @@ SONDA <- r"---(
+     for (let i = 0; i < 400 && !document.querySelector(".controls-bar"); i++) await espera(50);
+     if (typeof CatData === "undefined" || !CatData.getReferencia || typeof resumenTerritorio === "undefined")
+       return salir({ error: "la pagina no trae la comparacion por dependencia" });
++    if (typeof CategoriasLeyenda === "undefined") return salir({ error: "la pagina no trae las franjas en peldanios" });
+     const anio = CatData.ANIO_VIGENTE;
+     const niveles = ["basica", "media"];
+     const deps = ["1", "2", "3", "4", "5"];
+@@ -132,6 +141,49 @@ SONDA <- r"---(
+       });
+     });
+ 
++    // Las franjas de cada establecimiento tal como se ven: por anio, los peldanios llenos.
++    const VACIO = "rgb(241, 235, 220)";
++    const fondo = (x) => getComputedStyle(x).backgroundColor;
++    const franjas = (filas, clave) => filas.map((f) => {
++      const t = f.querySelector(".traj");
++      return clave(f).concat([
++        Array.from(t.querySelectorAll(".traj-year:not(.is-vacio)")).map((y) => {
++          const b = y.querySelector(".traj-bar");
++          const p = Array.from(b.children);
++          const llenos = p.map((x, i) => [i + 1, fondo(x)]).filter((x) => x[1] !== VACIO);
++          return [y.querySelector(".traj-year-lbl").textContent, b.classList.contains("is-si") ? "si" : String(p.length),
++            llenos.map((x) => x[0]).join("+"), llenos.map((x) => x[1]).join("+"), Math.round(b.getBoundingClientRect().width),
++            y.getAttribute("aria-label") || b.getAttribute("aria-label")].join("|");
++        }).join(";"),
++        (t.querySelector(".traj-cat") || {}).textContent || "", mal(t)]);
++    });
++    // Lo que se ve, y no lo que dice el codigo: la posicion y el tamanio de cada pieza.
++    const caja = (x) => x.getBoundingClientRect();
++    const crece = (v) => v.every((x, i) => i === 0 || x > v[i - 1]);
++    const parejo = (v) => Math.max(...v) - Math.min(...v) < 0.6;
++    const mal = (t) => {
++      const an = Array.from(t.querySelectorAll(".traj-year:not(.is-vacio)"));
++      const cat = t.querySelector(".traj-cat");
++      const vig = an.filter((y) => y.classList.contains("is-vigente"));
++      if (!crece(an.map((y) => caja(y).left))) return "los anios no van de izquierda a derecha";
++      if (!parejo(an.map((y) => caja(y.querySelector(".traj-bar")).height))) return "las franjas no tienen el mismo alto";
++      if (!an.every((y) => { const p = Array.from(y.querySelectorAll(".traj-paso")).map(caja);
++        return p.length === 0 || (crece(p.map((x) => x.top)) && parejo(p.map((x) => x.height)) && p[0].height > 4); })) return "los peldanios no van de arriba abajo con el mismo alto";
++      if (cat && !(caja(cat).height > 8 && caja(cat).top > caja(vig[0]).bottom - 1 && getComputedStyle(cat).visibility === "visible")) return "no se ve la categoria vigente bajo su franja";
++      if (!an.every((y) => (Number(getComputedStyle(y.querySelector(".traj-year-lbl")).fontWeight) >= 700) === y.classList.contains("is-vigente"))) return "la negrita no marca el anio vigente";
++      return "";
++    };
++    const leyenda = (raiz) => Array.from(document.querySelectorAll(raiz + " .cat-leyenda-item")).map((x) =>
++      [x.textContent, fondo(x.querySelector(".cat-leyenda-sw")), caja(x).left]);
++    // La linea de texto de un elemento: la primera, si ocupa mas de una.
++    const linea = (x) => {
++      const m = document.createElement("span");
++      m.style.cssText = "display:inline-block;width:0;height:0";
++      x.insertBefore(m, x.lastChild);
++      const y = m.getBoundingClientRect().bottom;
++      m.remove();
++      return y;
++    };
+     const ui = {};
+     const boton = (t) => Array.from(document.querySelectorAll("button")).find((b) => b.textContent.trim() === t);
+     const chips = () => Array.from(document.querySelectorAll(".alertas-filtro .filter-chip"));
+@@ -158,7 +210,14 @@ SONDA <- r"---(
+       HTMLAnchorElement.prototype.click = abrir;
+       URL.createObjectURL = crear;
+       const q = (x, s) => x.querySelector(s).textContent;
++      const barra = [".alertas-estado", ".alertas-acciones .cat-leyenda-item", ".alertas-acciones > button:last-child"]
++        .map((x) => document.querySelector(x));
+       return {
++        franjas: franjas(Array.from(document.querySelectorAll(".alertas-lista tbody tr")),
++          (f) => [q(f, "th .alertas-sub").replace("RBD ", ""), f.children[2].textContent]),
++        leyenda: leyenda(".alertas-acciones"),
++        lineas: barra.map(linea),
++        izquierda: barra.map((x) => x.getBoundingClientRect().left),
+         tarjetas: Array.from(document.querySelectorAll(".alertas-card")).map((c) =>
+           [q(c, ".alertas-card-n"), q(c, ".alertas-card-tit"), q(c, ".alertas-card-desc")]),
+         tabla: Array.from(document.querySelectorAll(".alertas-lista tbody tr")).map((f) => {
+@@ -236,10 +295,15 @@ SONDA <- r"---(
+     await agregar("Comuna", 2);
+     await agregar("Región", 1);
+     ui.columnas = document.querySelectorAll(".cmp-th-kind").length;
++    ui.puntos = Array.from(document.querySelectorAll(".cmp-cat-cell")).filter((x) => x.querySelector(".cmp-cat-dot"))
++      .map((x) => [x.textContent, fondo(x.querySelector(".cmp-cat-dot"))]);
++    ui.calor = Array.from(document.querySelectorAll(".cmp-cell-heat")).map((x) => [fondo(x), getComputedStyle(x.querySelector(".cmp-cell-n")).color]);
+     leer();
+     boton("Por territorio").click(); await espera(300);
+     document.querySelector(".ee-row").click(); await espera(200);
+     ui.detalle = document.querySelectorAll(".ee-detail-list li").length;
++    ui.cuadros = Array.from(document.querySelectorAll(".ee-detail-row")).filter((x) => !x.querySelector(".ee-detail-mark").dataset.si)
++      .map((x) => [x.querySelector(".ee-detail-cat").textContent, fondo(x.querySelector(".ee-detail-mark"))]);
+     leer();
+     ui.terr0 = panel();
+     const ch = Array.from(document.querySelectorAll(".chip-filter .filter-chip"));
+@@ -249,10 +313,21 @@ SONDA <- r"---(
+     document.querySelector(".entity-select-btn").click(); await espera(200);
+     Array.from(document.querySelectorAll(".modal button")).find((b) => b.textContent.trim() === "Región").click(); await espera(200);
+     Array.from(document.querySelectorAll(".modal *")).filter((x) => x.children.length === 0 && x.textContent.trim() === "Valparaíso")[0].click(); await espera(400);
++    // Con las cuatro columnas en una pantalla mediana, las franjas caben en la tarjeta.
++    const grilla = document.querySelector(".cat-grid");
++    grilla.style.width = "880px"; await espera(200);
++    ui.cortadas = Array.from(document.querySelectorAll(".cat-grid .ee-row")).filter((x) =>
++      x.querySelector(".traj-anios").lastElementChild.getBoundingClientRect().right > x.getBoundingClientRect().right - 12).length;
++    grilla.style.width = "";
+     boton("Media").click(); await espera(400);
+     ui.region = (document.querySelector(".entity-select-nom") || {}).textContent;
+     ui.marcas = Array.from(document.querySelectorAll(".ee-row-li")).filter((x) => x.querySelector(".ee-row-nuevo"))
+       .map((x) => [x.querySelector(".ee-row-rbd").textContent.replace("RBD ", ""), x.querySelector(".ee-row-nuevo").textContent]);
++    ui.franjas = franjas(Array.from(document.querySelectorAll(".ee-row-li")),
++      (x) => [x.querySelector(".ee-row-rbd").textContent.replace("RBD ", ""), "Media"]);
++    ui.leyenda = leyenda(".traj-legend");
++    ui.titulo = [".traj-legend-head", ".traj-legend .cat-leyenda-item"].map((x) => document.querySelector(x)).map((x) => [linea(x), caja(x).left]);
++    ui.cabeceras = Array.from(document.querySelectorAll(".cat-col-head")).map((x) => [x.querySelector(".cat-col-title").textContent, fondo(x)]);
+     boton("Avances y alertas").click(); await espera(300);
+     document.querySelector(".entity-select-btn").click(); await espera(200);
+     Array.from(document.querySelectorAll(".modal button")).find((b) => b.textContent.trim() === "Región").click(); await espera(200);
+@@ -282,7 +357,7 @@ consultar_pagina <- function(ruta_html, navegadores) {
+     dir.create(perfil)
+     salida <- tempfile("salida_", fileext = ".txt")
+     args <- c("--headless=new", "--disable-gpu", "--no-first-run", "--no-default-browser-check",
+-              "--disable-extensions", "--disable-sync", "--run-all-compositor-stages-before-draw",
++              "--disable-extensions", "--disable-sync", "--window-size=1440,1000", "--run-all-compositor-stages-before-draw",
+               if (.Platform$OS.type != "windows" && Sys.info()[["user"]] == "root") "--no-sandbox",
+               shQuote(paste0("--user-data-dir=", perfil)),
+               "--virtual-time-budget=120000", "--dump-dom", shQuote(url))
+@@ -655,8 +730,94 @@ local({
+     if (!grepl(x, nota, fixed = TRUE)) falla("La nota metodologica no dice: %s", x)
+   }
+ 
++  # --- 8. Las franjas en peldanios --------------------------------------------
++  ORDEN <- c("ALTO", "MEDIO", "MEDIO-BAJO", "INSUFICIENTE")
++  ley <- tabla(u$leyenda, c("nombre", "color", "x"))
++  for (l in c(list(ley), lapply(u$listas, \(x) tabla(x$leyenda, c("nombre", "color", "x"))))) {
++    l <- l[order(as.numeric(l$x)), ]
++    if (!identical(l$nombre, c(unname(ETIQ[ORDEN]), "Sin categor\u{00ED}a")) || !identical(l$color, ley$color)) {
++      falla("Leyenda: no va de Alto a Insuficiente con los mismos colores (%s).", paste(l$nombre, collapse = ", "))
++    }
++  }
++  canales <- function(x) as.numeric(regmatches(x, gregexpr("[0-9]+", x))[[1]])[1:3]
++  luz <- function(x) {
++    v <- canales(x) / 255
++    sum(c(0.2126, 0.7152, 0.0722) * ifelse(v <= 0.03928, v / 12.92, ((v + 0.055) / 1.055)^2.4))
++  }
++  con_blanco <- function(x) 1.05 / (luz(x) + 0.05)
++  marcas_c <- vapply(ley$color[1:4], con_blanco, 0)
++  cab <- tabla(u$cabeceras, c("nombre", "color"))
++  if (length(unique(ley$color[1:4])) != 4 || any(marcas_c < 3)) falla("Leyenda: un color no llega a 3:1 sobre blanco (minimo %.2f).", min(marcas_c))
++  if (nrow(cab) != 4 || any(vapply(cab$color, con_blanco, 0) < 4.5)) falla("Cabeceras: el texto blanco no llega a 4,5:1.")
++  cercano <- vapply(cab$color, \(x) ley$nombre[which.min(vapply(ley$color[1:4], \(z) sum((canales(x) - canales(z))^2), 0))], "")
++  if (!identical(unname(cercano), cab$nombre)) falla("Cabeceras: una lleva el color de otra categoria (%s).", paste(cercano, collapse = ", "))
++  for (x in list(u$puntos, u$cuadros)) {
++    x <- tabla(x, c("nombre", "color"))
++    if (nrow(x) == 0 || !identical(x$color, ley$color[match(sub(" provisorio", "", x$nombre), ley$nombre)])) {
++      falla("Un cuadro de color no es el de su categoria (%s).", paste(x$nombre, collapse = ", "))
++    }
++  }
++  # El mapa de calor: el numero, que es el texto mas claro, se lee sobre cada celda.
++  calor <- vapply(u$calor, \(x) {
++    v <- as.numeric(regmatches(x[[1]], gregexpr("[0-9.]+", x[[1]]))[[1]])
++    alfa <- if (length(v) == 4) v[4] else 1
++    mezcla <- sprintf("%d %d %d", round(255 + alfa * (v[1] - 255)), round(255 + alfa * (v[2] - 255)), round(255 + alfa * (v[3] - 255)))
++    (luz(mezcla) + 0.05) / (luz(x[[2]]) + 0.05)
++  }, 0)
++  if (length(calor) == 0 || min(calor) < 4.5) falla("Mapa de calor: un texto queda en %.2f:1 sobre su celda.", min(calor))
++  cabe <- tabla(u$titulo, c("linea", "x"))
++  if (abs(diff(as.numeric(cabe$linea))) > 0.5 || is.unsorted(as.numeric(cabe$x), strictly = TRUE)) {
++    falla("Por territorio: la leyenda no va a la derecha del titulo y en su misma linea.")
++  }
++  if (length(arg) == 0) {
++    tray <- paste(readLines(here::here("docs", "trayectorias.html"), warn = FALSE, encoding = "UTF-8"), collapse = "\n")
++    hexa <- vapply(ley$color[1:4], \(x) sprintf("#%02X%02X%02X", canales(x)[1], canales(x)[2], canales(x)[3]), "")
++    for (i in 1:4) if (!grepl(paste0(c("--alto:", "--med:", "--mb:", "--ins:")[i], hexa[i], ";"), tray, fixed = TRUE)) {
++      falla("trayectorias.html no usa el mismo color para %s.", ley$nombre[i])
++    }
++  }
++  for (l in u$listas) {
++    y <- unlist(l$lineas); x <- unlist(l$izquierda)
++    if (diff(range(y)) > 0.5) falla("El estado, la leyenda y la descarga no comparten linea (%.1f px de diferencia).", diff(range(y)))
++    if (is.unsorted(x, strictly = TRUE)) falla("La leyenda no va entre el estado y la descarga.")
++  }
++  if (u$cortadas > 0) falla("Franjas: %d tarjetas las cortan en una pantalla mediana.", u$cortadas)
++  serie_de <- split(cat_todo[, c("anio", "categoria", "provisorio")], paste(cat_todo$rbd, c(basica = "B\u{00E1}sica", media = "Media")[cat_todo$nivel]))
++  franja_vista <- 0L
++  for (g in list(u$listas[[1]]$franjas, u$listas[[2]]$franjas, u$franjas)) {
++    fr <- tabla(g, c("rbd", "nivel", "anios", "vigente", "mal"))
++    if (nrow(fr) == 0) falla("Franjas: no hay establecimientos que revisar.")
++    for (i in seq_len(nrow(fr))) {
++      quien <- paste(fr$rbd[i], fr$nivel[i])
++      e <- serie_de[[quien]]
++      if (nzchar(fr$mal[i])) falla("Franjas de %s: %s.", quien, fr$mal[i])
++      v <- do.call(rbind, strsplit(strsplit(fr$anios[i], ";", fixed = TRUE)[[1]], "|", fixed = TRUE))
++      if (!all(e$anio %in% v[, 1])) falla("Franjas de %s: falta un anio (%s).", quien, fr$anios[i])
++      # Un anio que la pagina muestra y el parquet no trae es un anio sin medicion: sin categoria.
++      e <- e[match(v[, 1], e$anio), ]
++      e$anio <- as.integer(v[, 1])
++      if (is.unsorted(e$anio, strictly = TRUE)) falla("Franjas de %s: los anios no van en orden.", quien)
++      n <- match(e$categoria, ORDEN)
++      debe <- cbind(as.character(e$anio), ifelse(is.na(n), "si", "4"), ifelse(is.na(n), "", n), ifelse(is.na(n), "", ley$color[n]))
++      if (!identical(unname(v[, 1:4, drop = FALSE]), unname(debe))) {
++        falla("Franjas de %s: la pagina muestra %s.", quien, fr$anios[i])
++      }
++      dice <- paste0(e$anio, ": ", ifelse(is.na(n), "Sin categor\u{00ED}a", ETIQ[e$categoria]))
++      if (!all(startsWith(v[, 6], dice) & grepl("^( provisorio)?([.,]| \\(|$)", substring(v[, 6], nchar(dice) + 1)))) {
++        falla("Franjas de %s: el nombre de un anio no dice su categoria (%s).", quien, paste(v[, 6], collapse = " / "))
++      }
++      ancho <- as.numeric(v[, 5]); es <- e$anio == anio
++      if (any(es) && any(!es) && (any(ancho[!es] >= ancho[es]) || ancho[es] > 1.5 * min(ancho) || length(unique(ancho[!es])) > 1)) {
++        falla("Franjas de %s: los anchos son %s.", quien, paste(ancho, collapse = ", "))
++      }
++      igual(paste("Categoria vigente de", quien), fr$vigente[i],
++            if (!any(es)) "" else if (is.na(n[es])) "Sin categor\u{00ED}a" else paste0(ETIQ[[e$categoria[es]]], if (isTRUE(e$provisorio[es])) " provisorio"))
++      franja_vista <- franja_vista + nrow(e)
++    }
++  }
++
+   if (!all(chequeos)) falla("Filtro: falla «%s».", names(chequeos)[!chequeos][1])
+ 
+-  cat(sprintf("=== RESUMENES OK: %d referencias, %d comparaciones, %d resumenes por territorio y %d textos; %d comprobaciones de uso; %d provisorios marcados; %d filas de avances y alertas ===\n",
+-              nrow(ref), nrow(comp), nrow(terr), length(textos) + length(fijos), length(chequeos), nrow(prov), filas_vistas))
++  cat(sprintf("=== RESUMENES OK: %d referencias, %d comparaciones, %d resumenes por territorio y %d textos; %d comprobaciones de uso; %d provisorios marcados; %d filas de avances y alertas; %d franjas ===\n",
++              nrow(ref), nrow(comp), nrow(terr), length(textos) + length(fijos), length(chequeos), nrow(prov), filas_vistas, franja_vista))
+ })

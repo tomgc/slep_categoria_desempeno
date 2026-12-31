@@ -1,0 +1,7 @@
+0e0073fb60c5d690406aa495a74b46d4  30_procesamiento/33_app.jsx
+c6cd160851bd952af17ac9df9e873bab  30_procesamiento/33_generar_html.R
+798691a2fee55a457b383fd8c48dbf5f  30_procesamiento/33_motor_template.html
+e10b0fb8b11789f9cfd562fdb6b0a473  30_procesamiento/35_trayectorias_template.html
+91c2fc264ce3a9f33b0406bda9693b2b  50_documentacion/suite/documentacion_proyecto_slep_categoria_desempeno_standalone.html
+e34209ea97691a48daaa420c3f8fd08a  50_documentacion/suite/documentar.R
+18db5667629e0c5543724ae2a5949675  tests/test_resumenes.R
